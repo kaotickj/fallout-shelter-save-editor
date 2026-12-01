@@ -458,7 +458,24 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.unlockrecipes = function () {
-    $scope.save.survivalW.recipes = [
+    var survival = $scope.save && $scope.save.survivalW;
+    if (!survival || typeof survival !== "object" || Array.isArray(survival)) {
+      alert("Unable to unlock recipes: unsupported save format. No recipes changed.");
+      return;
+    }
+
+    var existing = survival.recipes;
+    // Older saves and the bundled presets may omit the recipes field.
+    if (existing === undefined) {
+      existing = [];
+    } else if (!Array.isArray(existing) || existing.some(function (recipe) {
+      return typeof recipe !== "string";
+    })) {
+      alert("Unable to unlock recipes: unsupported recipe format. No recipes changed.");
+      return;
+    }
+
+    var knownRecipes = [
       "Shotgun_Rusty",
       "Railgun",
       "LaserPistol_Focused",
@@ -760,8 +777,18 @@ app.controller('dwellerController', function ($scope) {
       "SawedOffShotgun_Enhanced",
       "SawedOffShotgun_Rusty",
       "Shotgun"];
-      alert("Unlocked Recipes!");
-  }
+
+    // Preserve existing IDs and their order, including recipes from newer game versions.
+    // Only append missing catalog IDs; repeated activation must not add duplicates.
+    var merged = existing.slice();
+    knownRecipes.forEach(function (recipe) {
+      if (merged.indexOf(recipe) === -1) {
+        merged.push(recipe);
+      }
+    });
+    survival.recipes = merged;
+    alert("Unlocked all recipes known to the editor. Existing unlocks preserved!");
+  };
 
   function extractCount() {
     if ($scope.save.vault.LunchBoxesByType.toString().indexOf("0") > -1) {
