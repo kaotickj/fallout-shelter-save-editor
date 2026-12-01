@@ -68,6 +68,19 @@ async function main() {
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-dweller.png"),fullPage:true});
       await page.getByRole("button",{name:/^Others/}).click();
       await visible(page.getByText("No records found.",{exact:true}).filter({visible:true}));
+      await page.getByRole("button",{name:"Inventory",exact:true}).click();
+      await visible(page.getByRole("heading",{name:"Vault inventory"}));
+      await page.locator("#inv-item").selectOption({label:".32 Pistol [032Pistol]"});
+      await page.locator("#inv-count").fill("2");
+      await page.getByRole("button",{name:"Add to inventory"}).click();
+      await visible(page.locator(".terminal-table tbody tr").filter({hasText:"032Pistol"}).first());
+      await noOverflow(page,width+" inventory");
+      await page.getByRole("button",{name:"Management",exact:true}).click();
+      await visible(page.getByRole("heading",{name:"Personnel & records"}));
+      await page.getByRole("button",{name:"Create resident"}).click();
+      assert.ok(dialogs.some(m=>/entrance queue/.test(m)));
+      await page.getByRole("button",{name:"Add missing collection entries"}).click();
+      await noOverflow(page,width+" management");
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await visible(page.getByRole("heading",{name:"Terminal tools"}));
       await noOverflow(page,width + " tools");
@@ -87,6 +100,10 @@ async function main() {
       const expectedPet = {id:"sphynx_l",type:"Pet",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false,extraData:{uniqueName:"Bastet",bonus:"FasterWastelandReturnSpeed",bonusValue:4}};
       assert.deepEqual(decoded.dwellers.dwellers[0].equippedPet,expectedPet);
       assert.deepEqual(decoded.vault.inventory.items[0],expectedPet);
+      assert.equal(decoded.vault.inventory.items.filter(x=>x.id==="032Pistol"&&x.type==="Weapon").length,2);
+      assert.equal(decoded.dwellers.dwellers.length,10);
+      assert.equal(decoded.dwellerSpawner.dwellersWaiting[9].dwellerId,10);
+      assert.ok(decoded.survivalW.weapons.includes("N0"));
       // The new persistent file control must allow reopening from Tools.
       await page.locator("#sav_file").setInputFiles({name:"Vault2.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
       await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
