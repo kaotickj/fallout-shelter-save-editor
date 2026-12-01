@@ -1,0 +1,79 @@
+name: Sign Android release APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sign:
+    if: github.repository == 'kaotickj/fallout-shelter-save-editor' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: 'false'
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - name: Validate and build non-debug release
+        run: |
+          node tests/unlock-recipes.test.js
+          node tests/pet-instances.test.js
+          node tests/management-suite.test.js
+          node scripts/stage-platform.js android
+          gradle --no-daemon -p platforms/android :app:assembleRelease
+      - name: Sign release with repository-scoped credentials
+        env:
+          KEYSTORE_B64: ${{ secrets.KTUNES_RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KTUNES_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KTUNES_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KTUNES_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          : "${KEYSTORE_B64:?Missing release keystore secret}"
+          : "${KEYSTORE_PASSWORD:?Missing keystore password secret}"
+          : "${KEY_ALIAS:?Missing key alias secret}"
+          : "${KEY_PASSWORD:?Missing key password secret}"
+          ks="$(mktemp "$RUNNER_TEMP/android-release.XXXXXXXX")"
+          trap 'rm -f "$ks"' EXIT
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ks"
+          unset KEYSTORE_B64
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          unsigned=platforms/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          test -s "$unsigned"
+          "$tools/zipalign" -P 16 -f 4 "$unsigned" "$RUNNER_TEMP/release-aligned.apk"
+          mkdir -p signed
+          apk=signed/Fallout-Shelter-Save-Editor-0.1.0-android-release.apk
+          "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$KEY_ALIAS" --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/release-aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump badging "$apk" > "$RUNNER_TEMP/badging.txt"
+          grep -F "package: name='com.kaotickj.falloutsheltersaveeditor'" "$RUNNER_TEMP/badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/badging.txt"; then
+            echo 'Refusing debuggable release APK'
+            exit 1
+          fi
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries.txt"
+          grep -Fx 'assets/index.html' "$RUNNER_TEMP/apk-entries.txt"
+          grep -Fx 'assets/js/native-save.js' "$RUNNER_TEMP/apk-entries.txt"
+          (cd signed && sha256sum *.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fallout-editor-android-release
+          path: signed/
+          if-no-files-found: error
