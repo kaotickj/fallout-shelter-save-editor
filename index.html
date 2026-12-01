@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, width=device-width, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fallout Shelter Save Editor</title>
   <meta name="description" content="Easily edit Fallout Shelter save games with this web app. Customize dweller stats like SPECIAL and other attributes, and manage your vault's resources effortlessly.">
   <link rel="canonical" href="https://kaotickj.github.io/fallout-shelter-save-editor/">
@@ -26,111 +26,154 @@
   <meta name="twitter:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/bg.png">
 
   <link rel="stylesheet" href="css/bootstrap.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
-  <div class="container">
-    <div class="row box" ng-show="section == 'vault'">
-      <div class="col-sm-12 vault_info">
+  <div class="container terminal-shell">
+    <a class="skip-link" href="#editor-main">Skip to editor</a>
+    <header class="terminal-header">
+      <div class="brand">
+        <div class="vault-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" width="62" height="62" fill="none"><circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="4" stroke-dasharray="8 5"/><circle cx="40" cy="40" r="25" stroke="currentColor" stroke-width="2"/><path d="M40 15v12M40 53v12M15 40h12M53 40h12M31 31h18v18H31z" stroke="currentColor" stroke-width="3"/><circle cx="40" cy="40" r="4" fill="currentColor"/></svg></div>
+        <div><p class="eyebrow">VAULT ADMINISTRATION SYSTEM / V.A.S.</p><h1>Fallout Shelter <span>Save Editor</span></h1><p class="brand-subtitle">Overseer terminal &bull; Offline save management</p></div>
+      </div>
+      <div class="terminal-status" ng-cloak>
+        <span class="status-light" ng-class="{ 'online': fileName }"></span>
+        <div><span class="eyebrow">SYSTEM STATUS</span><strong>{{ fileName ? 'VAULT CONNECTED' : 'AWAITING SAVE' }}</strong></div>
+      </div>
+    </header>
+    <div class="command-bar">
+      <div class="file-command">
+        <label class="btn btn-default file-trigger" for="sav_file"><span class="glyphicon glyphicon-folder-open" aria-hidden="true"></span> Open save</label>
+        <input class="file-input" type="file" id="sav_file" name="sav_file" accept=".sav" aria-label="Open Fallout Shelter save">
+        <span class="file-status" ng-cloak>{{ fileName || 'No save loaded' }}</span>
+      </div>
+      <div class="export-command" ng-show="fileName" ng-cloak>
+        <label for="presetSaveName">Export filename</label>
+        <input class="form-control export-name" type="text" name="presetSaveName" id="presetSaveName" placeholder="Vault1.sav" value="Vault2.sav">
+        <button type="button" class="btn btn-primary" ng-click="download()"><span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span> Save vault</button>
+      </div>
+    </div>
+    <nav class="row tabs" aria-label="Editor sections" ng-cloak>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'vault'" ng-class="{ 'active': section == 'vault' }" ng-attr-aria-current="{{section == 'vault' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Vault <small>{{ save.vault.VaultName }}</small></button>
+      <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'dwellers'" ng-class="{ 'active': section == 'dwellers' }" ng-attr-aria-current="{{section == 'dwellers' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-user" aria-hidden="true"></span> Dwellers <small>{{ save.dwellers.dwellers.length }}</small></button>
+      <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'Others'" ng-class="{ 'active': section == 'Others' }" ng-attr-aria-current="{{section == 'Others' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Others <small>{{ save.dwellers.actors.length }}</small></button>
+      <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
+      <button type="button" class="tab" ng-hide="!wastelandTeams2.length" ng-click="section = 'wastelandH'" ng-class="{ 'active': section == 'wastelandH' }" ng-attr-aria-current="{{section == 'wastelandH' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> Mr. Handies <small>{{ wastelandTeams2.length }}</small></button>
+      <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
+    </nav>
+    <main id="editor-main" ng-cloak>
+    <div class="row box vault-panel" ng-show="section == 'vault'">
+      <div class="instructions" ng-hide="fileName">
+        <div class="upload-mark" aria-hidden="true"><span class="glyphicon glyphicon-save"></span></div>
+        <p class="eyebrow">TERMINAL READY / AWAITING INPUT</p>
+        <h2>Welcome, Overseer.</h2>
+        <p>Import your vault save to manage resources, residents and wasteland expeditions.</p>
+        <div class="drop-target"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><label for="sav_file" class="btn btn-primary">Choose save file <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></label></div>
+        <p class="privacy-note">Your save is processed in this browser. Keep a backup of the original file.</p>
+        <a href="SaveDecrypt.html">Need to decrypt or encrypt a save?</a>
+      </div>
+      <div class="col-sm-12 vault_info" ng-show="fileName">
+        <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p></div>
         <form ng-show="fileName" name="vaultForm">
+          <h3 class="section-heading">Vault resources &amp; supplies</h3>
           <div class="form-group row" ng-class="{ 'has-error': vaultForm.vaultName.$invalid }">
             <div class="col-sm-4">
-              <label>Name</label>
-              <input type="number" class="form-control" name="vaultName" placeholder="Vault Name" ng-model="vaultName"
+              <label for="field-1">Name</label>
+              <input id="field-1" type="number" class="form-control" name="vaultName" placeholder="Vault Name" ng-model="vaultName"
                 min="0" max="999">
             </div>
 
             <div class="col-sm-4">
-              <label>Caps</label>
-              <input type="number" class="form-control" min="0" name="caps"
+              <label for="field-2">Caps</label>
+              <input id="field-2" type="number" class="form-control" min="0" name="caps"
                 ng-model="save.vault.storage.resources.Nuka">
             </div>
 
             <div class="col-sm-4">
-              <label>Nuka Cola Quantums</label>
-              <input type="number" class="form-control" min="0" name="nuka"
+              <label for="field-3">Nuka Cola Quantums</label>
+              <input id="field-3" type="number" class="form-control" min="0" name="nuka"
                 ng-model="save.vault.storage.resources.NukaColaQuantum">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Lunch Boxes</label>
-              <input type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount">
+              <label for="field-4">Lunch Boxes</label>
+              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount">
             </div>
 
             <div class="col-sm-4">
-              <label>Mr. Handies</label>
-              <input type="number" class="form-control" min="0" name="handy" ng-model="handyCount">
+              <label for="field-5">Mr. Handies</label>
+              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount">
             </div>
 
             <div class="col-sm-4">
-              <label>Pet Carrier</label>
-              <input type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount">
+              <label for="field-6">Pet Carrier</label>
+              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Starter Pack</label>
-              <input type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount">
+              <label for="field-7">Starter Pack</label>
+              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount">
             </div>
           </div>
 
-          <hr />
+          <h3 class="section-heading">Vault configuration &amp; reserves</h3>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Vault Mode</label>
-              <select class="form-control" name="VaultMode" ng-model="save.vault.VaultMode"
+              <label for="field-8">Vault Mode</label>
+              <select id="field-8" class="form-control" name="VaultMode" ng-model="save.vault.VaultMode"
                 ng-options="label as value for (label,value) in { Normal: 'Normal', Survival: 'Survival' }"></select>
             </div>
 
             <div class="col-sm-4">
-              <label>Vault Theme</label>
-              <select class="form-control" name="VaultTheme" ng-model="save.vault.VaultTheme"
+              <label for="field-9">Vault Theme</label>
+              <select id="field-9" class="form-control" name="VaultTheme" ng-model="save.vault.VaultTheme"
                 ng-options="key*1 as value for (key,value) in { 0: 'Normal', 1: 'Xmas', 2: 'Halloween', 3: 'ThanksGiving' }"></select>
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Food</label>
-              <input type="number" class="form-control" min="0" name="caps"
+              <label for="field-10">Food</label>
+              <input id="field-10" type="number" class="form-control" min="0" name="caps"
                 ng-model="save.vault.storage.resources.Food">
             </div>
 
             <div class="col-sm-4">
-              <label>Energy</label>
-              <input type="number" class="form-control" min="0" name="energy"
+              <label for="field-11">Energy</label>
+              <input id="field-11" type="number" class="form-control" min="0" name="energy"
                 ng-model="save.vault.storage.resources.Energy">
             </div>
 
             <div class="col-sm-4">
-              <label>Water</label>
-              <input type="number" class="form-control" min="0" name="water"
+              <label for="field-12">Water</label>
+              <input id="field-12" type="number" class="form-control" min="0" name="water"
                 ng-model="save.vault.storage.resources.Water">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Stimpack</label>
-              <input type="number" class="form-control" min="0" name="stimpack"
+              <label for="field-13">Stimpak</label>
+              <input id="field-13" type="number" class="form-control" min="0" name="stimpack"
                 ng-model="save.vault.storage.resources.StimPack">
             </div>
 
             <div class="col-sm-6">
-              <label>RadAway</label>
-              <input type="number" class="form-control" min="0" name="radaway"
+              <label for="field-14">RadAway</label>
+              <input id="field-14" type="number" class="form-control" min="0" name="radaway"
                 ng-model="save.vault.storage.resources.RadAway">
             </div>
           </div>
 
-          <hr />
+          <h3 class="section-heading">Facilities &amp; crafting</h3>
 
-          <div class="form-group row">
+          <div class="form-group row quick-actions">
             <div class="col-sm-4">
               <label>Remove Rocks</label><br>
               <button type="button" class="btn btn-primary" ng-click="removeRocks()">Activate</button>
@@ -149,9 +192,9 @@
             </div>
           </div>
 
-          <hr />
+          <h3 class="section-heading">Dweller &amp; emergency protocols</h3>
 
-          <div class="form-group row">
+          <div class="form-group row quick-actions">
             <div class="col-sm-4">
               <label>Max All Dweller Stats</label><br>
               <button type="button" class="btn btn-primary" ng-click="maxSpecialAll()">Activate</button>
@@ -168,7 +211,7 @@
             </div>
           </div>
 
-          <div class="form-group row">
+          <div class="form-group row quick-actions">
             <div class="col-sm-4">
               <label>Clear Emergency on all rooms</label><br>
               <button type="button" class="btn btn-primary" ng-click="clearemergency()">Activate</button>
@@ -185,11 +228,6 @@
             </div>
           </div>
 
-          <div class="form-group row">
-            <div class="col-sm-4">
-            </div>
-          </div>
-
         </form>
 
       </div>
@@ -197,119 +235,123 @@
 
 
 
-    <div class="row box" ng-show="section == 'dwellers'">
-      <div class="dwellers list-group col-sm-4">
-        <a ng-repeat="d in save.dwellers.dwellers" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }"
-          class="list-group-item">{{ d.name }} {{ d.lastName }}</a>
+    <div class="row box detail-panel" ng-show="section == 'dwellers'">
+      <div class="panel-heading"><span class="eyebrow">02 / PERSONNEL</span><h2>Dweller registry</h2><p>Select a dweller to inspect their record.</p></div>
+      <div class="dwellers list-group col-sm-4 record-list" aria-label="Dweller registry">
+        <div class="list-heading">RECORDS <span>{{ save.dwellers.dwellers.length }}</span></div>
+        <p class="empty-records" ng-show="!(save.dwellers.dwellers.length)">No records found.</p>
+        <button type="button" ng-repeat="d in save.dwellers.dwellers" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }"
+          class="list-group-item">{{ d.name }} {{ d.lastName }}</button>
       </div>
       <div class="dweller_info col-sm-8" ng-hide="!dweller.name">
-        <a href="#" class="back_button glyphicon glyphicon-chevron-left" ng-click="closeDweller()">Back</a>
+        <button type="button" class="btn btn-default back_button" ng-click="closeDweller()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
+        <h3 class="record-title">{{ dweller.name }} {{ dweller.lastName }}</h3>
         <form name="dwellerForm">
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>First Name</label>
-              <input type="text" class="form-control" name="firstName" placeholder="First Name" ng-model="firstName">
+              <label for="field-15">First Name</label>
+              <input id="field-15" type="text" class="form-control" name="firstName" placeholder="First Name" ng-model="firstName">
             </div>
 
             <div class="col-sm-4">
-              <label>Last Name</label>
-              <input type="text" class="form-control" name="lastName" placeholder="Last Name"
+              <label for="field-16">Last Name</label>
+              <input id="field-16" type="text" class="form-control" name="lastName" placeholder="Last Name"
                 ng-model="dweller.lastName">
             </div>
 
             <div class="col-sm-4">
-              <label>Gender</label>
-              <select class="form-control" name="gender" ng-model="dweller.gender"
+              <label for="field-17">Gender</label>
+              <select id="field-17" class="form-control" name="gender" ng-model="dweller.gender"
                 ng-options="key*1 as value for (key,value) in { 1: 'Female', 2: 'Male' }"></select>
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Happiness</label>
-              <input type="number" min="0" max="100" class="form-control" name="happiness"
+              <label for="field-18">Happiness</label>
+              <input id="field-18" type="number" min="0" max="100" class="form-control" name="happiness"
                 ng-model="dweller.happiness.happinessValue">
             </div>
 
             <div class="col-sm-4">
-              <label>Health</label>
-              <input type="number" class="form-control" name="health" min="0" max="{{dweller.health.maxHealth}}"
+              <label for="field-19">Health</label>
+              <input id="field-19" type="number" class="form-control" name="health" min="0" max="{{dweller.health.maxHealth}}"
                 ng-model="dweller.health.healthValue">
             </div>
 
             <div class="col-sm-4">
-              <label>Max Health</label>
-              <input type="number" class="form-control" name="maxhealth" ng-model="dweller.health.maxHealth">
+              <label for="field-20">Max Health</label>
+              <input id="field-20" type="number" class="form-control" name="maxhealth" ng-model="dweller.health.maxHealth">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Radiation</label>
-              <input type="number" class="form-control" min="0" max="{{dweller.health.maxHealth}}" name="radiation"
+              <label for="field-21">Radiation</label>
+              <input id="field-21" type="number" class="form-control" min="0" max="{{dweller.health.maxHealth}}" name="radiation"
                 ng-model="dweller.health.radiationValue">
             </div>
 
             <div class="col-sm-4">
-              <label>Level</label>
-              <input type="number" class="form-control" name="level" min="1" ng-model="dweller.experience.currentLevel">
+              <label for="field-22">Level</label>
+              <input id="field-22" type="number" class="form-control" name="level" min="1" ng-model="dweller.experience.currentLevel">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Skin Color</label>
+              <label for="skinColor">Skin Color</label>
               <input class="form-control jscolor" id="skinColor" name="skincolor" ng-model="skinColor">
             </div>
 
             <div class="col-sm-4">
-              <label>Hair Color</label>
-              <input class="form-control jscolor" name="hairColor" ng-model="hairColor">
+              <label for="field-23">Hair Color</label>
+              <input id="field-23" class="form-control jscolor" name="hairColor" ng-model="hairColor">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4" ng-if="dweller.gender==1">
-              <label>Pregnant</label>
-              <select class="form-control" name="pregnant" ng-model="dweller.pregnant"
+              <label for="field-24">Pregnant</label>
+              <select id="field-24" class="form-control" name="pregnant" ng-model="dweller.pregnant"
                 ng-options="o.v as o.n for o in [{ n: 'Not Pregnant', v: false }, { n: 'Pregnant', v: true }]"></select>
             </div>
 
             <div class="col-sm-4" ng-if="dweller.pregnant">
-              <label>Baby Ready</label>
-              <select class="form-control" name="babyReady" ng-model="dweller.babyReady"
+              <label for="field-25">Baby Ready</label>
+              <select id="field-25" class="form-control" name="babyReady" ng-model="dweller.babyReady"
                 ng-options="o.v as o.n for o in [{ n: 'Not Ready', v: false }, { n: 'Ready', v: true }]"></select>
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Equiped Outfit</label>
-              <select class="form-control" name="equipedOutfit" ng-model="dweller.equipedOutfit.id"
+              <label for="field-26">Equipped Outfit</label>
+              <select id="field-26" class="form-control" name="equipedOutfit" ng-model="dweller.equipedOutfit.id"
                 ng-options="label as value for (label,value) in dwelleroutfitslist"></select>
             </div>
           
             <div class="col-sm-4">
-              <label>Equiped Weapon</label>
-              <select class="form-control" name="equipedWeaponid" ng-model="dweller.equipedWeapon.id"
+              <label for="field-27">Equipped Weapon</label>
+              <select id="field-27" class="form-control" name="equipedWeaponid" ng-model="dweller.equipedWeapon.id"
                 ng-options="label as value for (label,value) in dwellerweaponlist"></select>
             </div>
 
             <!-- expreminetal/need to have already equiped a pet-->
             <div class="col-sm-4">
-              <label>Equiped Pet</label>
-              <select class="form-control" name="equippedPet" ng-model="dweller.equippedPet.id"
+              <label for="field-28">Equipped Pet</label>
+              <select id="field-28" class="form-control" name="equippedPet" ng-model="dweller.equippedPet.id"
                 ng-options="label as value for (label,value) in { sphynx_l: 'sphynx_l' }"></select>
             </div>
           </div>
 
-          <hr />
+          <h3 class="section-heading">S.P.E.C.I.A.L. attributes</h3>
 
-          <div class="form-group row">
+          <div class="form-group row special-grid">
             <div class="col-sm-1 stat" ng-repeat="stat in dweller.stats.stats">
-              <label ng-bind="statsName[$index]" class="center"></label>
+              <label for="special-{{$index}}" ng-bind="statsName[$index]" class="center"></label>
               <div class="bar" ng-class="'value' + stat.value"></div>
-              <input type="number" class="form-control" ng-model="stat.value" min="0" max="10">
+              <input type="number" class="form-control" id="special-{{$index}}" ng-model="stat.value" min="0" max="10">
             </div>
           </div>
 
@@ -325,29 +367,33 @@
       </div>
     </div>
 
-    <div class="row box" ng-show="section == 'Others'">
-      <div class="Others list-group col-sm-4">
-        <a ng-repeat="o in save.dwellers.actors" ng-click="editOthers(o);" ng-class="{ 'active': other == o }"
-          class="list-group-item">{{ o.name }}</a>
+    <div class="row box detail-panel" ng-show="section == 'Others'">
+      <div class="panel-heading"><span class="eyebrow">03 / ACTORS</span><h2>Other residents</h2><p>Select a resident to inspect their record.</p></div>
+      <div class="Others list-group col-sm-4 record-list" aria-label="Other residents">
+        <div class="list-heading">RECORDS <span>{{ save.dwellers.actors.length }}</span></div>
+        <p class="empty-records" ng-show="!(save.dwellers.actors.length)">No records found.</p>
+        <button type="button" ng-repeat="o in save.dwellers.actors" ng-click="editOthers(o);" ng-class="{ 'active': other == o }"
+          class="list-group-item">{{ o.name }}</button>
       </div>
       <div class="other_info col-sm-8" ng-hide="!other.name">
-        <a href="#" class="back_button glyphicon glyphicon-chevron-left" ng-click="closeOther()">Back</a>
+        <button type="button" class="btn btn-default back_button" ng-click="closeOther()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
+        <h3 class="record-title">{{ other.name }}</h3>
         <form name="otherForm">
           <div class="form-group row">
             <div class="col-sm-4">
-              <label>Name</label>
-              <input type="text" class="form-control" name="otherName" placeholder="Name"
+              <label for="field-29">Name</label>
+              <input id="field-29" type="text" class="form-control" name="otherName" placeholder="Name"
                 ng-model="otherName">
             </div>
     
             <div class="col-sm-4">
-              <label>Health</label>
-              <input type="number" class="form-control" name="healthother" min="0" ng-model="other.health">
+              <label for="field-30">Health</label>
+              <input id="field-30" type="number" class="form-control" name="healthother" min="0" ng-model="other.health">
             </div>
     
             <div class="col-sm-4">
-              <label>Is Dead?</label>
-              <select class="form-control" name="death" ng-model="other.death"
+              <label for="field-31">Is Dead?</label>
+              <select id="field-31" class="form-control" name="death" ng-model="other.death"
                 ng-options="o.v as o.n for o in [{ n: 'Not Dead', v: false }, { n: 'Dead', v: true }]"></select>
             </div>
           </div>
@@ -355,38 +401,31 @@
       </div>
     </div>
 
-    <div class="row box" ng-show="section == 'extras'">
+    <div class="row box tools-panel" ng-show="section == 'extras'">
       <div class="col-sm-12 vault_info">
-
-        <label title="Savefile names can only be 'Vault1.sav', 'Vault2.sav' or 'Vault3.sav'">Savefile Name: </label>
-        <input type="text" name="presetSaveName" id="presetSaveName" placeholder="Vault1.sav" value="Vault2.sav"><br>
-
-        <br>
-        <center><b><a href="SaveDecrypt.html">Fallout Shelter Save Decryptor</a></b></center>
-
-        <hr />
-
-        <br>
-        <center><b><a href="https://github.com/kaotickj/fallout-shelter-save-editor">View the Source Code</a></b></center>
-        <br>
-        <center><label>Updated by <a href="https://github.com/kaotickj/">Kaotick Jay</a> &amp; <a
-              href="https://github.com/TheCreatorJames/">TheCreatorJames</a></label></center>
-        <br>
-        <center><label>Project Originally by <a
-              href=""></a>.</label></center>
-
+        <div class="panel-heading"><span class="eyebrow">06 / UTILITIES</span><h2>Terminal tools</h2><p>Save conversion and project resources.</p></div>
+        <div class="tools-grid">
+          <a class="tool-card" href="SaveDecrypt.html"><span class="glyphicon glyphicon-lock" aria-hidden="true"></span><strong>Save decryptor</strong><span>Convert between encrypted .sav and JSON files.</span></a>
+          <a class="tool-card" href="https://github.com/kaotickj/fallout-shelter-save-editor"><span class="glyphicon glyphicon-console" aria-hidden="true"></span><strong>Source code</strong><span>Inspect the project, report bugs and view updates.</span></a>
+          <a class="tool-card" href="./disclaimer.html"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span><strong>Disclaimer</strong><span>Read the project's purpose and responsible-use notes.</span></a>
+        </div>
+        <p class="credit-line">Updated by <a href="https://github.com/kaotickj/">Kaotick Jay</a> and <a href="https://github.com/TheCreatorJames/">TheCreatorJames</a>.</p>
       </div>
     </div>
 
-    <div class="row box" ng-show="section == 'wastelandD'">
-      <div class="dwellers list-group col-sm-4">
-        <a ng-repeat="t in wastelandTeams" ng-click="editTeam(t);" ng-class="{ 'active': team == t }"
-          class="list-group-item">{{ t.dweller.name }} {{ t.dweller.lastName }}</a>
+    <div class="row box detail-panel" ng-show="section == 'wastelandD'">
+      <div class="panel-heading"><span class="eyebrow">04 / EXPLORATION</span><h2>Wasteland explorers</h2><p>Select an explorer to inspect their expedition.</p></div>
+      <div class="dwellers list-group col-sm-4 record-list" aria-label="Wasteland explorers">
+        <div class="list-heading">RECORDS <span>{{ wastelandTeams.length }}</span></div>
+        <p class="empty-records" ng-show="!(wastelandTeams.length)">No records found.</p>
+        <button type="button" ng-repeat="t in wastelandTeams" ng-click="editTeam(t);" ng-class="{ 'active': team == t }"
+          class="list-group-item">{{ t.dweller.name }} {{ t.dweller.lastName }}</button>
       </div>
 
       <div class="wasteland_info col-sm-8" ng-hide="!team.dweller">
-        <a href="#" class="back_button glyphicon glyphicon-chevron-left" ng-click="closeTeam()">Back</a>
+        <button type="button" class="btn btn-default back_button" ng-click="closeTeam()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
 
+        <h3 class="record-title">{{ team.dweller.name }} {{ team.dweller.lastName }}</h3>
         <form name="wastelandForm">
           <div class="form-group row">
             <div class="col-sm-6">
@@ -402,39 +441,39 @@
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Health</label>
-              <input type="number" class="form-control" name="health" ng-model="team.dweller.health.healthValue">
+              <label for="field-32">Health</label>
+              <input id="field-32" type="number" class="form-control" name="health" ng-model="team.dweller.health.healthValue">
             </div>
 
             <div class="col-sm-6">
-              <label>Radiation</label>
-              <input type="number" class="form-control" name="radiation" ng-model="team.dweller.health.radiationValue">
+              <label for="field-33">Radiation</label>
+              <input id="field-33" type="number" class="form-control" name="radiation" ng-model="team.dweller.health.radiationValue">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Stimpack</label>
-              <input type="number" class="form-control" name="stimpack"
+              <label for="field-34">Stimpack</label>
+              <input id="field-34" type="number" class="form-control" name="stimpack"
                 ng-model="teamEquipment.storage.resources.StimPack">
             </div>
 
             <div class="col-sm-6">
-              <label>RadAway</label>
-              <input type="number" class="form-control" name="radaway"
+              <label for="field-35">RadAway</label>
+              <input id="field-35" type="number" class="form-control" name="radaway"
                 ng-model="teamEquipment.storage.resources.RadAway">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Caps</label>
-              <input type="number" class="form-control" name="wcaps" ng-model="teamEquipment.storage.resources.Nuka">
+              <label for="field-36">Caps</label>
+              <input id="field-36" type="number" class="form-control" name="wcaps" ng-model="teamEquipment.storage.resources.Nuka">
             </div>
 
             <div class="col-sm-6">
-              <label>Nuka Cola Quantum</label>
-              <input type="number" class="form-control" name="wquantum"
+              <label for="field-37">Nuka Cola Quantum</label>
+              <input id="field-37" type="number" class="form-control" name="wquantum"
                 ng-model="teamEquipment.storage.resources.NukaColaQuantum">
             </div>
           </div>
@@ -444,15 +483,19 @@
       </div>
     </div>
 
-    <div class="row box" ng-show="section == 'wastelandH'">
-      <div class="actors list-group col-sm-4">
-        <a ng-repeat="t in wastelandTeams2" ng-click="editTeam(t);" ng-class="{ 'active': team == t }"
-          class="list-group-item">{{ t.actor.name }}</a>
+    <div class="row box detail-panel" ng-show="section == 'wastelandH'">
+      <div class="panel-heading"><span class="eyebrow">05 / AUTOMATION</span><h2>Wasteland Mr. Handies</h2><p>Select a Mr. Handy to inspect its expedition.</p></div>
+      <div class="actors list-group col-sm-4 record-list" aria-label="Wasteland Mr. Handies">
+        <div class="list-heading">RECORDS <span>{{ wastelandTeams2.length }}</span></div>
+        <p class="empty-records" ng-show="!(wastelandTeams2.length)">No records found.</p>
+        <button type="button" ng-repeat="t in wastelandTeams2" ng-click="editTeam(t);" ng-class="{ 'active': team == t }"
+          class="list-group-item">{{ t.actor.name }}</button>
       </div>
 
       <div class="wasteland_info col-sm-8" ng-hide="!team.actor">
-        <a href="#" class="back_button glyphicon glyphicon-chevron-left" ng-click="closeTeam()">Back</a>
+        <button type="button" class="btn btn-default back_button" ng-click="closeTeam()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
 
+        <h3 class="record-title">{{ team.actor.name }}</h3>
         <form name="wastelandForm">
           <div class="form-group row">
             <div class="col-sm-6">
@@ -468,36 +511,36 @@
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Health</label>
-              <input type="number" class="form-control" name="health" ng-model="team.actor.health">
+              <label for="field-38">Health</label>
+              <input id="field-38" type="number" class="form-control" name="health" ng-model="team.actor.health">
             </div>
 
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Stimpack</label>
-              <input type="number" class="form-control" name="stimpack"
+              <label for="field-39">Stimpack</label>
+              <input id="field-39" type="number" class="form-control" name="stimpack"
                 ng-model="team.actor.equipment.storage.resources.StimPack">
             </div>
 
             <div class="col-sm-6">
-              <label>RadAway</label>
-              <input type="number" class="form-control" name="radaway"
+              <label for="field-40">RadAway</label>
+              <input id="field-40" type="number" class="form-control" name="radaway"
                 ng-model="team.actor.equipment.storage.resources.RadAway">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Caps</label>
-              <input type="number" class="form-control" name="wcaps"
+              <label for="field-41">Caps</label>
+              <input id="field-41" type="number" class="form-control" name="wcaps"
                 ng-model="team.actor.equipment.storage.resources.Nuka">
             </div>
 
             <div class="col-sm-6">
-              <label>Nuka Cola Quantum</label>
-              <input type="number" class="form-control" name="wquantum"
+              <label for="field-42">Nuka Cola Quantum</label>
+              <input id="field-42" type="number" class="form-control" name="wquantum"
                 ng-model="team.actor.equipment.storage.resources.NukaColaQuantum">
             </div>
           </div>
@@ -507,49 +550,15 @@
       </div>
     </div>
 
-    <div class="row tabs">
-      <a href="" class="btn btn-primary" style="color:#fff;"><img src="fallout-shelter-save-editor.png" alt="Fallout Shelter Save Editor Icon">&nbsp;&nbsp;Fallout Shelter Save Editor</a>
-      <a href="" ng-hide="!save.dwellers" class="tab" ng-click="section = 'vault'"
-        ng-class="{ 'active': section == 'vault' }">Vault {{ save.vault.VaultName }}<small></small></a>
-      <a href="" ng-hide="!save.dwellers" class="tab" ng-click="section = 'dwellers'"
-        ng-class="{ 'active': section == 'dwellers' }">Dwellers <small>({{ save.dwellers.dwellers.length }})</small></a>
-      <a href="" ng-hide="!save.dwellers" class="tab" ng-click="section = 'Others'"
-        ng-class="{ 'active': section == 'Others' }">Others <small>({{ save.dwellers.actors.length }})</small></a>
-      <a href="" ng-hide="!wastelandTeams.length" class="tab" ng-click="section = 'wastelandD'"
-        ng-class="{ 'active': section == 'wastelandD' }">WastelandD <small>({{ wastelandTeams.length }})</small></a>
-      <a href="" ng-hide="!wastelandTeams2.length" class="tab" ng-click="section = 'wastelandH'"
-        ng-class="{ 'active': section == 'wastelandH' }">WastelandH <small>({{ wastelandTeams2.length }})</small></a>
-    <!--  <a href="" ng-hide="!save.dwellers" class="tab" ng-click="section = 'extras'"
-        ng-class="{ 'active': section == 'extras' }">Extras</a> -->
-    </div>
-
-    <div class="row save">
-      <button class="btn btn-primary pull-right" ng-click="download()" ng-show="fileName">Save</button>
-    </div>
-    <br>
-    <div class="instructions">
-      <br><br>
-	  <p>
-      Drop a Fallout Shelter .sav file here <br>
-      or choose .sav file to edit: <br><br><input type="file" id="sav_file" name="sav_file" />
-	  </p>
-	  <br><b><a class="btn btn-primary" href="SaveDecrypt.html">Fallout Shelter Save Decryptor</a></b>
-	</div>
-
-
-
-
-	<footer>
-		<center>
-		<br>
-			<a href="./disclaimer.html" target="_blank" title="Read our discalimer regarding cheating in games and our justification for writng this save editor."><span class="footer">Disclaimer on Cheating and Our Justification for this Editor</span></a>
-		<br>
-		<br>
-			<a href="https://github.com/kaotickj"><span class="footer"> Courtesy of <b style="color: goldenrod;">Kaotick Jay 👽</b> </span></a>
-		</center>
-	</footer>
-    <br>
-    <br>
+    </main>
+    <footer class="site-footer">
+      <div><span class="footer-dot"></span> LOCAL PROCESSING / NO SAVE UPLOADS</div>
+      <div class="footer-links">
+        <a href="./disclaimer.html" target="_blank" rel="noopener">Disclaimer</a>
+        <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source code</a>
+        <a href="https://github.com/kaotickj">Kaotick Jay</a>
+      </div>
+    </footer>
   </div>
 
   <script src="js/jquery-2.1.4.min.js"></script>

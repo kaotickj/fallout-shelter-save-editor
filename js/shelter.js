@@ -117,7 +117,7 @@ function encrypt(fileName, save) {
 
 document.getElementById("sav_file").addEventListener("change", function (e) {
   $('.box').removeClass('hover').addClass('ready');
-  $('.instructions').hide();
+
   handleFileSelect(e);
 }, false);
 
@@ -129,15 +129,15 @@ document.ondragover = document.ondrop = function (e) {
 $('body .container .box')
   .on('dragover', function (e) {
     $('.box').addClass('hover');
-    $('.instructions').hide();
+
   })
   .on('dragleave', function (e) {
     $('.box').removeClass('hover');
-    $('.instructions').show();
+
   })
   .on('drop', function (e) {
     $('.box').removeClass('hover').addClass('ready');
-    $('.instructions').hide();
+
     var file = e.originalEvent.dataTransfer.files[0],
       fileName = file.name,
       reader = new FileReader();
@@ -161,6 +161,10 @@ function edit(fileName, save) {
   scope.$apply(function () {
     scope.save = save;
     scope.fileName = fileName;
+    scope.section = "vault";
+    scope.closeDweller();
+    scope.closeOther();
+    scope.closeTeam();
   });
 }
 
@@ -259,6 +263,9 @@ app.controller('dwellerController', function ($scope) {
     },
     set: function (val) {
       _save = val;
+      $scope.wastelandTeams = [];
+      $scope.wastelandTeams2 = [];
+      _vaultName = -1;
       extractCount();
       extractTeams();
     }
@@ -1285,7 +1292,6 @@ function preset(preset, saveFileName) {
   function readPreset() {
     if (xhr.readyState == 4) {
       var resp = JSON.parse(xhr.responseText);
-      $('.instructions').hide();
 
       edit(saveFileName, resp);
     }

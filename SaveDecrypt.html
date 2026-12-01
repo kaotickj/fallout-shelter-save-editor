@@ -1,7 +1,9 @@
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="initial-scale=1.0, maximum-scale=1.0, width=device-width, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fallout Shelter Save Editor - Save File Decryptor</title>
   <meta name="description" content="Easily edit Fallout Shelter save games with this web app. Customize dweller stats like SPECIAL and other attributes, and manage your vault's resources effortlessly.">
   <link rel="canonical" href="https://kaotickj.github.io/fallout-shelter-save-editor/SaveDecrypt.html">  
@@ -23,7 +25,7 @@
   <meta name="twitter:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/bg.png">
 
   <link rel="stylesheet" href="css/bootstrap.min.css">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <script src="js/DeEn.js"></script>
   <script src="js/json2.min.js"></script>
   <script src="js/jquery-2.1.4.min.js"></script>
@@ -31,16 +33,19 @@
 </head>
 
 <body onload="fossdLoad();">
-    <h1>Large Files can take more time to Decrypt/Encrypt!</h1>
-    <p>Decrypt Save (.sav file)
-        <input type="file" id="sav_file2" name="sav_file2">
-    </p>
-    <br>
-    <p>Encrypt Save (.json file)
-        <input type="file" id="json_file2" name="json_file2">
-    </p>
-    
-    <hr>
-    <br><center><b><a href="https://kaotickj.github.io/fallout-shelter-save-editor/">Go back to Fallout Shelter Save Editor</a></b></center>
-    
+  <div class="container terminal-shell decrypt-card">
+    <header class="terminal-header"><div><p class="eyebrow">VAULT ADMINISTRATION SYSTEM / UTILITIES</p><h1>Save <span>Decryptor</span></h1><p class="brand-subtitle">Local save conversion terminal</p></div></header>
+    <main class="row box">
+      <div class="panel-heading"><h2>Convert a save file</h2><p>Large files can take longer to process. Keep a backup before converting.</p></div>
+      <h3 class="section-heading">Decrypt / SAV to JSON</h3>
+      <label for="sav_file2">Choose encrypted save (.sav)</label>
+      <input type="file" id="sav_file2" name="sav_file2" accept=".sav">
+      <h3 class="section-heading">Encrypt / JSON to SAV</h3>
+      <label for="json_file2">Choose decrypted save (.json)</label>
+      <input type="file" id="json_file2" name="json_file2" accept=".json">
+      <hr>
+      <a class="btn btn-default" href="./"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Return to editor</a>
+    </main>
+    <footer class="site-footer"><span><span class="footer-dot"></span> LOCAL PROCESSING / NO SAVE UPLOADS</span></footer>
+  </div>
 </body></html>
