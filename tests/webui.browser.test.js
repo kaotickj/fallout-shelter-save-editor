@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
 const { chromium } = require("playwright");
+const axePath = require.resolve("axe-core/axe.min.js");
 const root = path.resolve(__dirname, "..");
 const screenshots = path.join(root, "test-artifacts");
 const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
@@ -20,6 +21,13 @@ async function noOverflow(page, label) {
   const actual = await page.evaluate(() => ({ width:document.documentElement.scrollWidth, viewport:window.innerWidth }));
   assert.ok(actual.width <= actual.viewport + 1, label + ": horizontal overflow " + JSON.stringify(actual));
 }
+const accessibilityFailures = [];
+async function audit(page, label) {
+  await page.addScriptTag({path:axePath});
+  const violations = await page.evaluate(async () => (await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}})).violations);
+  const findings = violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
+  if(findings.length) { console.error(label + " axe accessibility violations: " + JSON.stringify(findings,null,2)); accessibilityFailures.push({label,findings}); }
+}
 async function visible(locator) { await locator.waitFor({state:"visible"}); }
 async function main() {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -27,6 +35,12 @@ async function main() {
   const browser = await chromium.launch({headless:true});
   fs.mkdirSync(screenshots, {recursive:true});
   try {
+    const staticPage = await browser.newPage({javaScriptEnabled:false});
+    await staticPage.goto(url);
+    await visible(staticPage.getByRole("heading",{name:"How to edit a Fallout Shelter save file"}));
+    await visible(staticPage.getByText(/JavaScript is required to open/));
+    assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute("href"),"https://kaotickj.github.io/fallout-shelter-save-editor/");
+    await staticPage.close();
     for (const width of [1440, 390, 320]) {
       const page = await browser.newPage({viewport:{width,height:width > 1000 ? 1000 : 844}, acceptDownloads:true});
       const errors = [];
@@ -37,6 +51,19 @@ async function main() {
       await visible(page.getByRole("heading",{name:"Welcome, Overseer."}));
       assert.ok(await page.evaluate(async()=>{const fonts=await document.fonts.load('20px "Vault CRT"',"TERMINAL");return fonts.length===1&&fonts[0].status==="loaded";}),"Local CRT font failed to load");
       await noOverflow(page, width + " welcome");
+      await page.keyboard.press("Tab");
+      assert.equal(await page.evaluate(()=>document.activeElement.className),"skip-link");
+      await page.keyboard.press("Enter");
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"editor-main");
+      const nativePicker = page.getByLabel("Open save",{exact:true});
+      await nativePicker.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"sav_file");
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        nativePicker.press("Space")
+      ]);
+      assert.equal(await chooser.element().getAttribute("id"),"sav_file");
+      if(width===1440) await audit(page,"welcome");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
       // Real encryption and file-input path, rather than injecting Angular save state.
       const preset = JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
@@ -44,13 +71,14 @@ async function main() {
         const bits = sjcl.codec.utf8String.toBits(JSON.stringify(save));
         return sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),bits,iv));
       }, preset);
-      await page.locator("#sav_file").setInputFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
+      await chooser.setFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
       await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
       assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
       await page.getByLabel("Caps",{exact:true}).first().fill("4242");
       await page.getByRole("button",{name:/^Catalog \d+\.\d+\.\d+ \(\d+\)$/}).click();
       assert.ok(dialogs.some(m=>/Existing unlocks preserved/.test(m)), "recipe action did not execute");
       await noOverflow(page,width + " vault");
+      if(width===1440) await audit(page,"vault");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-vault.png"),fullPage:true});
       await page.getByRole("button",{name:/^Dwellers/}).click();
       await visible(page.getByRole("heading",{name:"Dweller registry"}));
@@ -66,6 +94,7 @@ async function main() {
       await visible(page.getByText("No pet equipped.",{exact:true}));
       await page.getByRole("button",{name:"Equip selected pet"}).click();
       await noOverflow(page,width + " dweller");
+      if(width===1440) await audit(page,"dweller");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-dweller.png"),fullPage:true});
       await page.getByRole("button",{name:/^Others/}).click();
       await visible(page.getByText("No records found.",{exact:true}).filter({visible:true}));
@@ -76,12 +105,14 @@ async function main() {
       await page.getByRole("button",{name:"Add to inventory"}).click();
       await visible(page.locator(".terminal-table tbody tr").filter({hasText:"032Pistol"}).first());
       await noOverflow(page,width+" inventory");
+      if(width===1440) await audit(page,"inventory");
       await page.getByRole("button",{name:"Management",exact:true}).click();
       await visible(page.getByRole("heading",{name:"Personnel & records"}));
       await page.getByRole("button",{name:"Create resident"}).click();
       assert.ok(dialogs.some(m=>/entrance queue/.test(m)));
       await page.getByRole("button",{name:"Add missing collection entries"}).click();
       await noOverflow(page,width+" management");
+      if(width===1440) await audit(page,"management");
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await visible(page.getByRole("heading",{name:"Terminal tools"}));
       await noOverflow(page,width + " tools");
@@ -110,6 +141,7 @@ async function main() {
       assert.equal(fs.readFileSync(await convertedSave.path(),"utf8"),encoded);
       await visible(page.getByText("[OK] fixture.sav generated. Active vault unchanged.",{exact:true}));
       await noOverflow(page,width+" converter");
+      if(width===1440) await audit(page,"converter");
       if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-converter.png"),fullPage:true});
       await page.getByRole("button",{name:"Return to vault"}).click();
       assert.equal(await page.getByLabel("Caps",{exact:true}).first().inputValue(),"4242");
@@ -165,6 +197,7 @@ async function main() {
       console.log("PASS " + width + "px: upload, edit, recipes, navigation, export round-trip, reopen, decryptor, overflow");
       await page.close();
     }
+    assert.deepEqual(accessibilityFailures, [], "WCAG accessibility violations in sampled views");
   } finally { await browser.close(); server.close(); }
 }
 main().catch(error => { console.error(error); server.close(); process.exitCode = 1; });

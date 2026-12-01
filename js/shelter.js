@@ -4,11 +4,12 @@ sjcl.beware["CBC mode is dangerous because it doesn't protect message integrity.
 var isLoaded = false;
 
 function colorHack() {
+  // Refresh the color preview without stealing keyboard focus.
   $('.jscolor').each(function () {
-    $(this).focus();
+    if (this.jscolor && typeof this.jscolor.fromString === "function") {
+      this.jscolor.fromString(this.value);
+    }
   });
-
-  $("input").blur();
 }
 
 function colorConverter(colorhex, mode) {
@@ -57,6 +58,7 @@ function handleFileSelect(evt) {
     evt.stopPropagation();
     evt.preventDefault();
     var f = evt.target.files[0];
+    if (!f) return;
     var fileName = f.name;
     if (f.size > 3e7) {
       throw "File exceeds maximum size of 30MB"

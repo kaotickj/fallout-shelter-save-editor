@@ -1,6 +1,10 @@
 # Fallout Shelter Save Editor
 
-A browser-based save file editor for *Fallout Shelter*. This web app allows users to modify their game saves directly from the browser, with no downloads required. Hosted on GitHub Pages, it provides an easy way to edit vault data, dweller attributes, and more, all online.
+**[Open the free Fallout Shelter Save Editor online](https://kaotickj.github.io/fallout-shelter-save-editor/)**
+
+An unofficial, open-source Fallout Shelter save editor for compatible PC and mobile .sav files. Edit vault resources, dweller SPECIAL stats, weapons, outfits, pets and crafting recipes in your browser. No installation or account is required. Save contents are processed locally.
+
+For save conversion, use the [Fallout Shelter save decryptor and encryptor](https://kaotickj.github.io/fallout-shelter-save-editor/?view=decryptor).
 
 ## Features
 
@@ -8,7 +12,7 @@ A browser-based save file editor for *Fallout Shelter*. This web app allows user
 - Edit dweller stats (health, happiness, strength, etc.).
 - Unlock items and outfits.
 - Change room layouts and capacities.
-- Full compatibility with *Fallout Shelter* save files from multiple platforms.
+- Compatible encrypted saves from PC and mobile editions; access and version compatibility vary.
 
 ## Requirements
 
@@ -16,7 +20,7 @@ A browser-based save file editor for *Fallout Shelter*. This web app allows user
 - **Save File**: A compatible *Fallout Shelter* save file (Android, iOS, or PC).
   - Android: Save files can be extracted via ADB or from the device's storage.
   - iOS: Use iTunes or access files on a jailbroken device.
-  - PC: Located in ':/Users/<username>/AppData/Fallout Shelter/files'.
+  - PC: Located in `%LOCALAPPDATA%/Fallout Shelter/` (location varies by edition).
 
 ## Usage
 
@@ -27,10 +31,10 @@ Navigate to the web app hosted on GitHub Pages:
 
 ### Step 2: Upload Your Save File
 
-1. Click on the "Upload Save" button.
+1. Click **Open save** or **Choose save file**.
 2. Select the save file from your device:
    - **Android/iOS**: Extract the save file using the appropriate method (ADB for Android, iTunes for iOS).
-   - **PC**: Find your save file in ':/Users/<username>/AppData/Fallout Shelter/files'.
+   - **PC**: Find your save file in `%LOCALAPPDATA%/Fallout Shelter/` (location varies by edition).
 
 ### Step 3: Edit Your Save File
 
@@ -44,13 +48,13 @@ Once the save file is loaded into the app:
 ### Step 4: Save Your Changes
 
 After making changes:
-- Click the "Save" button to download the modified save file.
-- Overwrite your original file or create a backup before applying it in the game.
+- Click **Save vault** to download the modified save file.
+- Keep a separate backup of the original before replacing any game files.
 
 ### Step 5: Load the Edited Save File in Your Game
 
 - **Android/iOS**: Transfer the modified save file back to your device using the reverse method you used to extract it.
-- **PC**: Place the file back in ':/Users/<username>/AppData/Fallout Shelter/files'.
+- **PC**: Place the file back in `%LOCALAPPDATA%/Fallout Shelter/` (location varies by edition).
 
 Pet companions: create any of 130 catalog pets with legal bonus values, equip or add to storage, repair mismatched records, and unequip safely. See [pet compatibility](docs/pet-compatibility.md).
 
@@ -61,6 +65,10 @@ Pet companions: create any of 130 catalog pets with legal bonus values, equip or
 - Unlock All Recipes uses a refreshable weapon/outfit catalog (initially 381 IDs from Fallout Shelter 2.5.0), with a Legacy option (301 IDs). Both preserve existing unlocks. The [recipe catalog guide](docs/recipe-catalog.md) explains automatic upstream checks, local game-data extraction, and compatibility limits.
 
 To run the recipe regression tests locally, use `node tests/unlock-recipes.test.js` and `node tests/refresh-recipe-catalog.test.js` (no dependencies required).
+
+## Accessibility
+
+The terminal interface is being improved toward WCAG 2.2 AA. See the [accessibility statement and testing scope](ACCESSIBILITY.md) and report barriers through [GitHub Issues](https://github.com/kaotickj/fallout-shelter-save-editor/issues).
 
 ## Contributing
 
