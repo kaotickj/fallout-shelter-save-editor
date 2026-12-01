@@ -1,0 +1,96 @@
+// Browser smoke tests using only bundled, synthetic save data.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const http = require("node:http");
+const { chromium } = require("playwright");
+const root = path.resolve(__dirname, "..");
+const screenshots = path.join(root, "test-artifacts");
+const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
+const server = http.createServer((req, res) => {
+  const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+  const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
+  if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404).end(); return; }
+    res.writeHead(200, {"Content-Type":mime[path.extname(file)] || "application/octet-stream"}).end(data);
+  });
+});
+async function noOverflow(page, label) {
+  const actual = await page.evaluate(() => ({ width:document.documentElement.scrollWidth, viewport:window.innerWidth }));
+  assert.ok(actual.width <= actual.viewport + 1, label + ": horizontal overflow " + JSON.stringify(actual));
+}
+async function visible(locator) { await locator.waitFor({state:"visible"}); }
+async function main() {
+  await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+  const url = "http://127.0.0.1:" + server.address().port;
+  const browser = await chromium.launch({headless:true});
+  fs.mkdirSync(screenshots, {recursive:true});
+  try {
+    for (const width of [1440, 390, 320]) {
+      const page = await browser.newPage({viewport:{width,height:width > 1000 ? 1000 : 844}, acceptDownloads:true});
+      const errors = [];
+      const dialogs = [];
+      page.on("pageerror", e => errors.push(e.message));
+      page.on("dialog", async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });
+      await page.goto(url);
+      await visible(page.getByRole("heading",{name:"Welcome, Overseer."}));
+      await noOverflow(page, width + " welcome");
+      if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
+      // Real encryption and file-input path, rather than injecting Angular save state.
+      const preset = JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
+      const encoded = await page.evaluate(save => {
+        const bits = sjcl.codec.utf8String.toBits(JSON.stringify(save));
+        return sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),bits,iv));
+      }, preset);
+      await page.locator("#sav_file").setInputFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
+      await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
+      assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
+      await page.getByLabel("Caps",{exact:true}).first().fill("4242");
+      await page.getByRole("button",{name:/Catalog .*381/}).click();
+      assert.ok(dialogs.some(m=>/Existing unlocks preserved/.test(m)), "recipe action did not execute");
+      await noOverflow(page,width + " vault");
+      if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-vault.png"),fullPage:true});
+      await page.getByRole("button",{name:/^Dwellers/}).click();
+      await visible(page.getByRole("heading",{name:"Dweller registry"}));
+      await page.locator(".record-list:visible .list-group-item").first().click();
+      await visible(page.getByLabel("First Name",{exact:true}));
+      await page.getByLabel("First Name",{exact:true}).fill("Overseer");
+      await page.getByRole("button",{name:"Max Stats"}).click();
+      await noOverflow(page,width + " dweller");
+      if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-dweller.png"),fullPage:true});
+      await page.getByRole("button",{name:/^Others/}).click();
+      await visible(page.getByText("No records found.",{exact:true}).filter({visible:true}));
+      await page.getByRole("button",{name:"Tools",exact:true}).click();
+      await visible(page.getByRole("heading",{name:"Terminal tools"}));
+      await noOverflow(page,width + " tools");
+      // Check the download uses the actual editor and round-trips the modified save.
+      const downloadPromise = page.waitForEvent("download");
+      await page.getByRole("button",{name:"Save vault"}).click();
+      const download = await downloadPromise;
+      assert.equal(download.suggestedFilename(),"Vault1.sav");
+      const output = fs.readFileSync(await download.path(),"utf8");
+      const decoded = await page.evaluate(data => {
+        const bits = sjcl.mode.cbc.decrypt(new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(data),iv);
+        return JSON.parse(sjcl.codec.utf8String.fromBits(bits));
+      },output);
+      assert.equal(decoded.vault.storage.resources.Nuka,4242);
+      assert.equal(decoded.dwellers.dwellers[0].name,"Overseer");
+      assert.ok(decoded.survivalW.recipes.includes("Vault33Suit"));
+      // The new persistent file control must allow reopening from Tools.
+      await page.locator("#sav_file").setInputFiles({name:"Vault2.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
+      await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
+      assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault2.sav");
+      await page.getByRole("button",{name:"Tools",exact:true}).click();
+      await page.getByRole("link",{name:/Save decryptor/}).click();
+      await visible(page.getByRole("heading",{name:"Convert a save file"}));
+      await visible(page.locator("#sav_file2"));
+      await visible(page.locator("#json_file2"));
+      await noOverflow(page,width + " decryptor");
+      assert.deepEqual(errors, [], "browser errors at " + width);
+      console.log("PASS " + width + "px: upload, edit, recipes, navigation, export round-trip, reopen, decryptor, overflow");
+      await page.close();
+    }
+  } finally { await browser.close(); server.close(); }
+}
+main().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
