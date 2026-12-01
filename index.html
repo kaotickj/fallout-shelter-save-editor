@@ -26,11 +26,12 @@
   <meta name="twitter:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/bg.png">
 
   <link rel="stylesheet" href="css/bootstrap.min.css">
-  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/terminal-font.css?v=1">
+  <link rel="stylesheet" href="css/style.css?v=4">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
-  <div class="container terminal-shell">
+  <div class="container terminal-shell"><div class="terminal-bezel-label" aria-hidden="true"><span>VAULT-TEC / OVERSEER ACCESS</span><span>CRT-01 &nbsp; &#9679;</span></div><div class="terminal-screen">
     <a class="skip-link" href="#editor-main">Skip to editor</a>
     <header class="terminal-header">
       <div class="brand">
@@ -55,7 +56,7 @@
       </div>
     </div>
     <nav class="row tabs" aria-label="Editor sections" ng-cloak>
-      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'vault'" ng-class="{ 'active': section == 'vault' }" ng-attr-aria-current="{{section == 'vault' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Vault <small>{{ save.vault.VaultName }}</small></button>
+      <button type="button" class="tab" ng-click="section = 'vault'" ng-class="{ 'active': section == 'vault' }" ng-attr-aria-current="{{section == 'vault' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Vault <small>{{ save.vault.VaultName }}</small></button>
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'dwellers'" ng-class="{ 'active': section == 'dwellers' }" ng-attr-aria-current="{{section == 'dwellers' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-user" aria-hidden="true"></span> Dwellers <small>{{ save.dwellers.dwellers.length }}</small></button>
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'Others'" ng-class="{ 'active': section == 'Others' }" ng-attr-aria-current="{{section == 'Others' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Others <small>{{ save.dwellers.actors.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
@@ -64,6 +65,7 @@
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
     </nav>
+    <div class="terminal-prompt" ng-cloak><span>V.A.S. &gt; {{section | uppercase}}</span><span class="prompt-cursor" aria-hidden="true">&#9608;</span></div>
     <main id="editor-main" ng-cloak>
     <div class="row box vault-panel" ng-show="section == 'vault'">
       <div class="instructions" ng-hide="fileName">
@@ -73,7 +75,7 @@
         <p>Import your vault save to manage resources, residents and wasteland expeditions.</p>
         <div class="drop-target"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><label for="sav_file" class="btn btn-primary">Choose save file <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></label></div>
         <p class="privacy-note">Your save is processed in this browser. Keep a backup of the original file.</p>
-        <a href="SaveDecrypt.html">Need to decrypt or encrypt a save?</a>
+        <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
       </div>
       <div class="col-sm-12 vault_info" ng-show="fileName">
         <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p></div>
@@ -471,9 +473,9 @@
       <div class="col-sm-12 vault_info">
         <div class="panel-heading"><span class="eyebrow">06 / UTILITIES</span><h2>Terminal tools</h2><p>Save conversion and project resources.</p></div>
         <div class="tools-grid">
-          <a class="tool-card" href="SaveDecrypt.html"><span class="glyphicon glyphicon-lock" aria-hidden="true"></span><strong>Save decryptor</strong><span>Convert between encrypted .sav and JSON files.</span></a>
+          <a class="tool-card" href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()"><span class="glyphicon glyphicon-lock" aria-hidden="true"></span><strong>Save decryptor</strong><span>Convert between encrypted .sav and JSON files.</span></a>
           <a class="tool-card" href="https://github.com/kaotickj/fallout-shelter-save-editor"><span class="glyphicon glyphicon-console" aria-hidden="true"></span><strong>Source code</strong><span>Inspect the project, report bugs and view updates.</span></a>
-          <a class="tool-card" href="./disclaimer.html"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span><strong>Disclaimer</strong><span>Read the project's purpose and responsible-use notes.</span></a>
+          <a class="tool-card" href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span><strong>Disclaimer</strong><span>Read the project's purpose and responsible-use notes.</span></a>
         </div>
         <p class="credit-line">Updated by <a href="https://github.com/kaotickj/">Kaotick Jay</a> and <a href="https://github.com/TheCreatorJames/">TheCreatorJames</a>.</p>
       </div>
@@ -616,15 +618,46 @@
       </div>
     </div>
 
+    <div class="row box terminal-document" ng-show="section == 'disclaimer'">
+      <div class="panel-heading"><span class="eyebrow">09 / ARCHIVED DOCUMENT</span><h2>Disclaimer and Justification</h2><p>VAULT ADMINISTRATION SYSTEM / DEVELOPER NOTICE</p></div>
+      <article><h3 class="section-heading">Disclaimer on Cheating in Games</h3>
+      <p>While the ability to modify or manipulate game data, such as through save file editors or cheats, can provide temporary advantages or fun diversions, it’s important to acknowledge the negative impact such practices can have on the gaming experience. Cheating can diminish the sense of accomplishment and challenge that games are designed to provide. When players bypass challenges or use cheats to achieve success, it undermines the core of the game’s design - skill development, strategic thinking, and the reward of progress earned through effort.</p>
+      <p>Furthermore, cheating can lead to a disrupted multiplayer environment. When players use cheats in online games, it creates an uneven playing field, ruining the experience for others who are playing legitimately. This can lead to frustration, reduced enjoyment, and ultimately the loss of a healthy, competitive gaming community. It also encourages unethical behavior, which may be reflected in the broader online gaming culture.</p>
+      <p>It is recommended that players engage with games in the spirit in which they were designed, respecting the balance and integrity that make games enjoyable for all players. Using cheats or save editors in single-player contexts may be a personal choice, but it should be done with full awareness of the impact it may have on the overall gaming experience. When playing multiplayer games, however, cheating is strongly discouraged and may violate game terms of service, leading to penalties such as account bans.</p>
+      <p>In summary, cheating may offer a fleeting sense of accomplishment but ultimately harms the enjoyment and longevity of the gaming experience for both the individual and the broader community. We encourage players to embrace challenges and experience games as they were intended to be played.</p>
+      <h3 class="section-heading">Why did we write this if cheating is so bad?</h3>
+      <p>Pay-to-play and pay-to-win game models have become increasingly prevalent, but they undermine the core principles of fair competition and player engagement. These models typically lock essential content, features, or advantages behind a paywall, allowing players who can afford to spend money to progress faster or access exclusive benefits. This creates an imbalance in the game, where players who cannot afford to spend money are at a disadvantage, often diminishing their enjoyment and sense of accomplishment.</p>
+      <p>The pay-to-win model especially fosters an environment where monetary investment, rather than skill or strategy, determines success. This leads to a situation where players who might be skilled or dedicated but lack financial resources are unfairly excluded from competitive play. Moreover, such practices can encourage players to focus more on microtransactions rather than meaningful gameplay, ultimately detracting from the long-term enjoyment and value of the game. In the worst cases, this results in a “pay-to-play” experience, where games no longer serve as a fair platform for all players but as profit-driven ventures that alienate the player base.</p>
+      <p>Many players and critics argue that these models exploit consumers, especially younger audiences, by encouraging them to spend money on in-game purchases that offer little long-term value or satisfaction. Games should focus on rewarding player skill, effort, and strategy rather than incentivizing financial expenditure. The rise of pay-to-win games can also contribute to a broader culture of monetization over player experience, leading to frustration and disengagement.</p>
+      <p>In short, pay to play games ruin the fun for everyone, so hack away to your heart's content. Enjoy the free paid resources!</p>
+      <p>Sincerely,<br>
+ - The Developers
+</p></article>
+      <button type="button" class="btn btn-default" ng-click="section = 'extras'">Return to tools</button>
+    </div>
+    <div class="row box terminal-document converter-panel" ng-show="section == 'decryptor'">
+      <div class="panel-heading"><span class="eyebrow">10 / FILE SYSTEM UTILITY</span><h2>Convert a save file</h2><p>Local conversion only. The loaded vault is not changed.</p></div>
+      <h3 class="section-heading">01 / DECRYPT : SAV &gt; JSON</h3>
+      <label for="sav_file2">Choose encrypted save (.sav)</label>
+      <input class="form-control converter-file" type="file" id="sav_file2" name="sav_file2" accept=".sav">
+      <h3 class="section-heading">02 / ENCRYPT : JSON &gt; SAV</h3>
+      <label for="json_file2">Choose decrypted save (.json)</label>
+      <input class="form-control converter-file" type="file" id="json_file2" name="json_file2" accept=".json">
+      <p class="help-block">Keep a backup of the original. Files larger than 30 MB are refused.</p>
+      <div id="conversion-status" class="terminal-log" role="status" aria-live="polite">[READY] Awaiting file input.</div>
+      <button type="button" class="btn btn-default" ng-click="section = 'extras'">Return to tools</button>
+      <button type="button" class="btn btn-default" ng-click="section = 'vault'">Return to vault</button>
+    </div>
     </main>
     <footer class="site-footer">
       <div><span class="footer-dot"></span> LOCAL PROCESSING / NO SAVE UPLOADS</div>
       <div class="footer-links">
-        <a href="./disclaimer.html" target="_blank" rel="noopener">Disclaimer</a>
+        <a href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()">Disclaimer</a>
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source code</a>
         <a href="https://github.com/kaotickj">Kaotick Jay</a>
       </div>
     </footer>
+    </div><div class="terminal-bezel-label terminal-bezel-bottom" aria-hidden="true"><span>STANDALONE ACCESS TERMINAL</span><span>POWER &#9679;</span></div>
   </div>
 
   <script src="js/jquery-2.1.4.min.js"></script>
@@ -639,6 +672,7 @@
   <script src="js/overseer-ops.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/jscolor.js"></script>
+  <script src="js/terminal-converter.js"></script>
 </body>
 
 
