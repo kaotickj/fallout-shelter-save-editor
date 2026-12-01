@@ -178,3 +178,10 @@ button.list-group-item.active:hover, button.list-group-item.active:focus { backg
 }
 @media (max-width: 380px) { .terminal-header { padding: 12px; } .brand h1 { font-size: 21px; } .box { padding: 12px; } .tab { font-size: 11px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+
+.pet-companion { padding: 16px; border: 1px solid var(--line); border-radius: 5px; background: var(--field); overflow-wrap: anywhere; }
+.pet-companion p { margin: 0 0 10px; }
+.pet-companion .help-block { margin-top: 10px; }
+.pet-name { font-weight: bold; color: var(--green); }
+.pet-name small { color: var(--muted); font-weight: normal; }
+.pet-companion .btn { margin: 0 6px 6px 0; }

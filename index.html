@@ -337,12 +337,33 @@
                 ng-options="label as value for (label,value) in dwellerweaponlist"></select>
             </div>
 
-            <!-- expreminetal/need to have already equiped a pet-->
-            <div class="col-sm-4">
-              <label for="field-28">Equipped Pet</label>
-              <select id="field-28" class="form-control" name="equippedPet" ng-model="dweller.equippedPet.id"
-                ng-options="label as value for (label,value) in { sphynx_l: 'sphynx_l' }"></select>
+          </div>
+          <h3 class="section-heading">Pet companion</h3>
+          <div class="pet-companion">
+            <div ng-show="!hasPetSlot()"><p>No pet equipped.</p></div>
+            <div ng-show="hasPetSlot()">
+              <p class="pet-name" ng-show="hasCompletePet()">{{ dweller.equippedPet.extraData.uniqueName || dweller.equippedPet.id }} <small>({{ dweller.equippedPet.id }})</small></p>
+              <p ng-show="hasCompletePet()">Bonus: {{ dweller.equippedPet.extraData.bonus }} &bull; {{ dweller.equippedPet.extraData.bonusValue }}</p>
+              <button type="button" class="btn btn-default" ng-show="hasCompletePet()" ng-click="unequipPet()">Unequip to storage</button>
+              <div ng-show="!hasCompletePet()">
+                <p class="help-block">Invalid or incomplete pet: {{ dweller.equippedPet.id || 'unknown ID' }}. Repair or remove it before loading the vault in the game.</p>
+                <button type="button" class="btn btn-primary" ng-show="canRepairPet()" ng-click="repairPet()">Repair pet</button>
+                <button type="button" class="btn btn-default" ng-click="removeInvalidPet()">Remove invalid pet</button>
+              </div>
             </div>
+            <hr>
+            <p class="eyebrow">CREATE PET / CATALOG {{petCatalogVersion}} / {{petCatalog.length}} ENTRIES</p>
+            <label for="pet-catalog-select">Pet type</label>
+            <select id="pet-catalog-select" class="form-control" ng-model="petDraft.id" ng-options="p.id as petLabel(p) group by p.type for p in petCatalog"><option value="">Choose a pet</option></select>
+            <div ng-show="selectedPetDefinition()">
+              <p class="help-block">Effect: {{selectedPetDefinition().bonus}} &bull; Allowed range: {{selectedPetDefinition().min}} to {{selectedPetDefinition().max}}</p>
+              <label for="pet-strength">Bonus strength</label>
+              <select id="pet-strength" class="form-control" ng-model="petDraft.strength"><option value="max">Maximum legal value</option><option value="min">Minimum legal value</option></select>
+              <p class="help-block" ng-show="selectedPetDefinition().hidden">Hidden game-data entry; in-game compatibility not verified.</p>
+              <button type="button" class="btn btn-primary" ng-disabled="!canEquipPet()" ng-click="equipPet()">Equip selected pet</button>
+              <button type="button" class="btn btn-default" ng-click="addPetToStorage()">Add to storage</button>
+            </div>
+            <p class="help-block">Equipping requires an empty slot on a living adult dweller. Existing pets are never overwritten. Some entries require a newer game version or special acquisition conditions.</p>
           </div>
 
           <h3 class="section-heading">S.P.E.C.I.A.L. attributes</h3>
@@ -568,6 +589,7 @@
   <script src="js/aes.js"></script>
   <script src="js/FileSaver.js"></script>
   <script src="js/recipe-catalog.js"></script>
+  <script src="js/pet-catalog.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/jscolor.js"></script>
 </body>

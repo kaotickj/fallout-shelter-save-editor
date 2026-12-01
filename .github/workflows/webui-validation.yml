@@ -19,6 +19,7 @@ jobs:
         run: |
           node tests/refresh-recipe-catalog.test.js
           node tests/unlock-recipes.test.js
+          node tests/pet-instances.test.js
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1

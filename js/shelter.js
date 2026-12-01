@@ -342,6 +342,96 @@ app.controller('dwellerController', function ($scope) {
   });
 
 
+  // Pet instances use catalog-bound effects, not ID-only writes.
+  var petDefinitions = Object.create(null);
+  $scope.petCatalog = typeof shelterPetCatalog !== "undefined" ? shelterPetCatalog.pets : [];
+  $scope.petCatalogVersion = typeof shelterPetCatalog !== "undefined" ? shelterPetCatalog.gameVersion : "";
+  $scope.petCatalog.forEach(function (p) { petDefinitions[p.id] = p; });
+  $scope.petDraft = {id: "", strength: "max"};
+  $scope.petLabel = function (p) {
+    return p.name + " | " + p.breed + " | " + (p.rarity === "None" ? "Unspecified rarity" : p.rarity) +
+      (p.hidden ? " | Hidden" : "") + (p.craftOnly ? " | Craft-only" : "") +
+      (p.lunchboxOnly ? " | Carrier-only" : "") + " [" + p.id + "]";
+  };
+  $scope.selectedPetDefinition = function () { return petDefinitions[$scope.petDraft.id]; };
+  function selectedDweller() {
+    var list = $scope.save && $scope.save.dwellers && $scope.save.dwellers.dwellers;
+    return Array.isArray(list) && list.indexOf($scope.dweller) !== -1 ? $scope.dweller : null;
+  }
+  function completePet(pet) {
+    return !!(pet && typeof pet === "object" && !Array.isArray(pet) &&
+      typeof pet.id === "string" && pet.id.trim() && pet.type === "Pet" &&
+      pet.extraData && typeof pet.extraData === "object" && !Array.isArray(pet.extraData) &&
+      typeof pet.extraData.uniqueName === "string" && typeof pet.extraData.bonus === "string" &&
+      pet.extraData.bonus.trim() && typeof pet.extraData.bonusValue === "number" && isFinite(pet.extraData.bonusValue));
+  }
+  function compatiblePet(pet) {
+    if (!completePet(pet)) return false;
+    var p = petDefinitions[pet.id];
+    return !p || (pet.extraData.bonus === p.bonus && pet.extraData.bonusValue >= p.min && pet.extraData.bonusValue <= p.max);
+  }
+  function newPet(p, strength) {
+    return {id:p.id,type:"Pet",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false,
+      extraData:{uniqueName:p.name,bonus:p.bonus,bonusValue:strength==="min"?p.min:p.max}};
+  }
+  function inventoryItems() {
+    var inventory = $scope.save && $scope.save.vault && $scope.save.vault.inventory;
+    return inventory && Array.isArray(inventory.items) ? inventory.items : null;
+  }
+  function approveSpecial(p) {
+    return !p.hidden || confirm("This pet is marked hidden in the extracted game data. Compatibility is not verified. Create it anyway?");
+  }
+  $scope.hasPetSlot = function () {
+    var d=selectedDweller();
+    return !!d && Object.prototype.hasOwnProperty.call(d,"equippedPet");
+  };
+  $scope.hasCompletePet = function () {
+    var d=selectedDweller();
+    return !!d && compatiblePet(d.equippedPet);
+  };
+  $scope.canEquipPet = function () {
+    var d=selectedDweller();
+    return !!d && !$scope.hasPetSlot() && !!$scope.selectedPetDefinition() &&
+      (!d.experience || d.experience.currentLevel !== 0) && (!d.health || d.health.healthValue > 0);
+  };
+  $scope.canRepairPet = function () {
+    var d=selectedDweller(), pet=d && d.equippedPet;
+    return !!(pet && petDefinitions[pet.id] && !compatiblePet(pet));
+  };
+  $scope.equipPet = function () {
+    var p=$scope.selectedPetDefinition();
+    if ($scope.canEquipPet() && approveSpecial(p)) $scope.dweller.equippedPet=newPet(p,$scope.petDraft.strength);
+  };
+  $scope.addPetToStorage = function () {
+    var p=$scope.selectedPetDefinition();
+    if (!p || !selectedDweller()) return;
+    var items=inventoryItems();
+    if (!items) { alert("Unable to create pet: unsupported inventory format. No changes made."); return; }
+    if (approveSpecial(p)) items.push(newPet(p,$scope.petDraft.strength));
+  };
+  $scope.repairPet = function () {
+    if (!$scope.canRepairPet() || !confirm("Repair this pet using its verified catalog definition?")) return;
+    var old=$scope.dweller.equippedPet, canonical=newPet(petDefinitions[old.id],"max");
+    var repaired=Object.assign({},old,canonical);
+    repaired.extraData=Object.assign({},old.extraData && typeof old.extraData==="object" &&
+      !Array.isArray(old.extraData)?old.extraData:{},canonical.extraData);
+    if (old.extraData && typeof old.extraData.uniqueName==="string" && old.extraData.uniqueName.trim())
+      repaired.extraData.uniqueName=old.extraData.uniqueName;
+    $scope.dweller.equippedPet=repaired;
+  };
+  $scope.unequipPet = function () {
+    var d=selectedDweller();
+    if (!d || !compatiblePet(d.equippedPet)) return;
+    var items=inventoryItems();
+    if (!items) { alert("Unable to return pet to storage: unsupported inventory format. No changes made."); return; }
+    items.push(d.equippedPet); delete d.equippedPet;
+  };
+  $scope.removeInvalidPet = function () {
+    var d=selectedDweller();
+    if (!d || !$scope.hasPetSlot() || compatiblePet(d.equippedPet)) return;
+    if (confirm("Remove this invalid pet record? It cannot safely be moved to storage.")) delete d.equippedPet;
+  };
+
   $scope.editDweller = function (dweller) {
     $scope.dweller = dweller;
     _firstName = $scope.dweller.name;
