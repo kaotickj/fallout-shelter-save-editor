@@ -60,6 +60,8 @@
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'Others'" ng-class="{ 'active': section == 'Others' }" ng-attr-aria-current="{{section == 'Others' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Others <small>{{ save.dwellers.actors.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams2.length" ng-click="section = 'wastelandH'" ng-class="{ 'active': section == 'wastelandH' }" ng-attr-aria-current="{{section == 'wastelandH' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> Mr. Handies <small>{{ wastelandTeams2.length }}</small></button>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
     </nav>
     <main id="editor-main" ng-cloak>
@@ -240,7 +242,10 @@
       <div class="dwellers list-group col-sm-4 record-list" aria-label="Dweller registry">
         <div class="list-heading">RECORDS <span>{{ save.dwellers.dwellers.length }}</span></div>
         <p class="empty-records" ng-show="!(save.dwellers.dwellers.length)">No records found.</p>
-        <button type="button" ng-repeat="d in save.dwellers.dwellers" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }"
+        <label for="resident-search">Find resident</label><input id="resident-search" class="form-control" ng-model="management.query" placeholder="Name or ID">
+        <label for="resident-rarity">Rarity</label><select id="resident-rarity" class="form-control" ng-model="management.rarityFilter"><option value="">All</option><option>Normal</option><option>Common</option><option>Rare</option><option>Legendary</option></select>
+        <label for="resident-sort">Sort by</label><select id="resident-sort" class="form-control" ng-model="management.sort"><option value="name">Name</option><option value="-experience.currentLevel">Level (highest)</option><option value="serializeId">ID</option></select>
+        <button type="button" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }"
           class="list-group-item">{{ d.name }} {{ d.lastName }}</button>
       </div>
       <div class="dweller_info col-sm-8" ng-hide="!dweller.name">
@@ -338,6 +343,12 @@
             </div>
 
           </div>
+          <h3 class="section-heading">Appearance &amp; resident tools</h3>
+          <div class="form-group row">
+            <div class="col-sm-6"><label for="hair-choice">Hair</label><select id="hair-choice" class="form-control" ng-model="management.hairChoice" ng-options="p.id as p.name for p in appearanceChoices('Hair')" ng-change="setAppearance('Hair',management.hairChoice)"><option value="">Choose hairstyle</option></select></div>
+            <div class="col-sm-6"><label for="face-choice">Face mask</label><select id="face-choice" class="form-control" ng-model="management.faceChoice" ng-options="p.id as p.name for p in appearanceChoices('Face')" ng-change="setAppearance('Face',management.faceChoice)"><option value="">Choose face mask</option></select><button type="button" class="btn btn-default" ng-click="clearFaceMask()">Clear face mask</button></div>
+          </div>
+          <button type="button" class="btn btn-default" ng-click="duplicateResident()">Duplicate appearance &amp; SPECIAL</button>
           <h3 class="section-heading">Pet companion</h3>
           <div class="pet-companion">
             <div ng-show="!hasPetSlot()"><p>No pet equipped.</p></div>
@@ -420,6 +431,40 @@
           </div>
         </form>
       </div>
+    </div>
+
+    <div class="row box" ng-show="section == 'inventory'">
+      <div class="panel-heading"><span class="eyebrow">07 / SUPPLY DEPOT</span><h2>Vault inventory</h2><p>{{inventoryRows().length}} stored instances. Back up before removing items.</p></div>
+      <div class="form-group row">
+        <div class="col-sm-3"><label for="inv-type">Category</label><select id="inv-type" class="form-control" ng-model="management.type" ng-change="management.id=''"><option>Weapon</option><option>Outfit</option><option>Junk</option></select></div>
+        <div class="col-sm-6"><label for="inv-item">Item</label><select id="inv-item" class="form-control" ng-model="management.id" ng-options="p.id as (p.name+' ['+p.id+']') for p in inventoryChoices()"><option value="">Choose item</option></select></div>
+        <div class="col-sm-3"><label for="inv-count">Quantity</label><input id="inv-count" type="number" class="form-control" min="0" max="1000" step="1" ng-model="management.quantity"></div>
+      </div>
+      <button type="button" class="btn btn-primary" ng-click="changeInventory(true)">Add to inventory</button>
+      <button type="button" class="btn btn-default" ng-click="changeInventory(false)">Set item quantity</button>
+      <p class="help-block">Pet creation remains in the dweller companion panel. Stored pets retain their individual data.</p>
+      <h3 class="section-heading">Stored items</h3>
+      <label for="inv-search">Filter stored items</label><input id="inv-search" class="form-control" ng-model="management.search" placeholder="Item ID or type">
+      <div class="inventory-scroll"><table class="terminal-table"><thead><tr><th>Item ID</th><th>Type</th><th>Pet name / bonus</th><th>Action</th></tr></thead><tbody><tr ng-repeat="item in inventoryRows() | filter:management.search track by $index"><td>{{item.id}}</td><td>{{item.type}}</td><td>{{item.extraData.uniqueName}} {{item.extraData.bonusValue}}</td><td><button type="button" class="btn btn-default" ng-click="removeInventory(item)">Remove</button></td></tr></tbody></table></div>
+    </div>
+    <div class="row box" ng-show="section == 'management'">
+      <div class="panel-heading"><span class="eyebrow">08 / OVERSEER MANAGEMENT</span><h2>Personnel &amp; records</h2><p>Game data {{overseerCatalog.version}}. Changes are local until export.</p></div>
+      <h3 class="section-heading">Create resident at vault entrance</h3>
+      <div class="form-group row"><div class="col-sm-12"><label for="unique-resident">Named character (optional)</label><select id="unique-resident" class="form-control" ng-model="management.uniqueId" ng-options="p.id as (p.name+' '+p.lastName+' ['+p.id+']') for p in overseerCatalog.unique"><option value="">Custom resident</option></select></div></div>
+      <div class="form-group row" ng-show="!management.uniqueId">
+        <div class="col-sm-3"><label for="new-first">First name</label><input id="new-first" class="form-control" ng-model="management.name"></div>
+        <div class="col-sm-3"><label for="new-last">Last name</label><input id="new-last" class="form-control" ng-model="management.lastName"></div>
+        <div class="col-sm-3"><label for="new-gender">Gender</label><select id="new-gender" class="form-control" ng-model="management.gender" ng-options="p.id as p.name for p in [{id:1,name:'Female'},{id:2,name:'Male'}]"></select></div>
+        <div class="col-sm-3"><label for="new-rarity">Rarity</label><select id="new-rarity" class="form-control" ng-model="management.rarity"><option>Normal</option><option>Rare</option><option>Legendary</option></select></div>
+      </div>
+      <button type="button" class="btn btn-primary" ng-click="createResident()">Create resident</button><p class="help-block">Level-one arrivals join the entrance queue (10 maximum). Custom rarity presets set SPECIAL to 1, 4 or 6. Named characters use extracted data.</p>
+      <h3 class="section-heading">Survival Guide</h3><label for="guide-category">Collection</label><select id="guide-category" class="form-control" ng-model="management.guide"><option>weapons</option><option>outfits</option><option>dwellers</option><option>pets</option><option>breeds</option><option>junk</option></select>
+      <button type="button" class="btn btn-primary" ng-click="collectGuide()">Add missing collection entries</button><p class="help-block">Preserves existing entries and recipes. Marks additions as NEW.</p>
+      <h3 class="section-heading">Statistics &amp; dependency audit</h3>
+      <button type="button" class="btn btn-default" ng-click="exportStatistics()">Export dweller statistics CSV</button>
+      <button type="button" class="btn btn-default" ng-click="auditDependencies()">Audit dweller references</button>
+      <p ng-show="management.auditRan && !management.audit.length">No issues found in checked room and entrance references.</p><p ng-repeat="problem in management.audit track by $index" class="help-block">{{problem}}</p>
+      <p class="help-block">Read-only audit, not a complete dependency repair.</p>
     </div>
 
     <div class="row box tools-panel" ng-show="section == 'extras'">
@@ -590,6 +635,8 @@
   <script src="js/FileSaver.js"></script>
   <script src="js/recipe-catalog.js"></script>
   <script src="js/pet-catalog.js"></script>
+  <script src="js/overseer-catalog.js"></script>
+  <script src="js/overseer-ops.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/jscolor.js"></script>
 </body>
