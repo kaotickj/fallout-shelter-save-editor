@@ -1,0 +1,28 @@
+function runManagementTests(ops,c,preset){
+ function check(ok,m){if(!ok)throw Error(m);}
+ function reject(fn,m){try{fn();}catch(e){return;}throw Error(m);}
+ var s=JSON.parse(JSON.stringify(preset)),items=s.vault.inventory.items,old=JSON.stringify(s.dwellers.dwellers);
+ check(c.weapons.length===254&&c.outfits.length===215&&c.junk.length===22&&c.unique.length===105,"catalog coverage");
+ ops.count(s,c,"Weapon","032Pistol",3,true);check(items.length===3,"grant weapons");
+ items[0].extraData={custom:1};ops.count(s,c,"Weapon","032Pistol",1,false);check(items.length===1&&items[0].extraData.custom===1,"preserve existing instance");
+ reject(()=>ops.count(s,c,"Weapon","Fist",1,true),"Fist not grantable");
+ reject(()=>ops.count(s,c,"Weapon","unknown",1,true),"unknown item");
+ reject(()=>ops.count(s,c,"Junk","AlarmClock",1001,true),"quantity bound");
+ ops.count(s,c,"Junk","AlarmClock",2,true);var item=items[1];ops.remove(s,item);check(items.length===2,"remove one");reject(()=>ops.remove(s,item),"stale remove");
+ s.survivalW.weapons=["O0","N999999"];ops.collect(s,c,"weapons");check(s.survivalW.weapons[0]==="O0"&&s.survivalW.weapons[1]==="N999999"&&!s.survivalW.weapons.includes("N0"),"preserve existing guide");
+ var n=s.survivalW.weapons.length;ops.collect(s,c,"weapons");check(n===s.survivalW.weapons.length,"guide idempotence");
+ var d=ops.create(s,c,{name:"New",lastName:"Resident",gender:2,rarity:"Rare"});check(d.serializeId===10&&d.stats.stats[1].value===4&&s.dwellerSpawner.dwellersWaiting[9].dwellerId===10,"rare resident queue");
+ reject(()=>ops.create(s,c,{gender:2,rarity:"Normal"}),"queue cap");
+ s.dwellerSpawner.dwellersWaiting.pop();var named=ops.create(s,c,{uniqueId:"L_Lucy"});check(named.serializeId===11&&named.uniqueData==="L_Lucy"&&named.equipedOutfit.id==="LucysVaultSuit","named resident");
+ s.dwellerSpawner.dwellersWaiting.pop();var clone=ops.duplicate(s,c,s.dwellers.dwellers[0]);check(clone.serializeId===12&&clone.relations.partner===-1&&!clone.equippedPet&&clone.savedRoom===-1&&clone.equipedWeapon.id==="Fist","safe clone");
+ check(JSON.stringify(s.dwellers.dwellers.slice(0,9))===old,"existing residents preserved");
+ clone.name="=FORMULA()";check(ops.csv(s).includes("\"'=FORMULA()\""),"CSV formula guard");
+ s.dwellerSpawner.dwellersWaiting.push({charType:"Dweller",dwellerId:999999});check(ops.audit(s).some(x=>x.includes("999999")),"reference audit");
+ return "PASS: inventory, catalog, guide, resident creation, queue limit, clone, CSV, audit";
+}
+if(typeof require!=="undefined"&&require.main===module){
+ const fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");
+ const ops=new Function(fs.readFileSync(path.join(root,"js/overseer-ops.js"),"utf8")+"\nreturn overseerOps;")();
+ const c=new Function(fs.readFileSync(path.join(root,"js/overseer-catalog.js"),"utf8")+"\nreturn overseerCatalog;")();
+ console.log(runManagementTests(ops,c,JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"))));
+}
