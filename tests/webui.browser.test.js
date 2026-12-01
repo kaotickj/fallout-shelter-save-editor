@@ -47,7 +47,7 @@ async function main() {
       await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
       assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
       await page.getByLabel("Caps",{exact:true}).first().fill("4242");
-      await page.getByRole("button",{name:/Catalog .*381/}).click();
+      await page.getByRole("button",{name:/^Catalog \d+\.\d+\.\d+ \(\d+\)$/}).click();
       assert.ok(dialogs.some(m=>/Existing unlocks preserved/.test(m)), "recipe action did not execute");
       await noOverflow(page,width + " vault");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-vault.png"),fullPage:true});
