@@ -56,6 +56,9 @@ After making changes:
 
 - The web app currently supports basic save file modifications and may not cover every advanced feature of *Fallout Shelter*.
 - Due to browser limitations, certain file types or sizes may not be supported for upload.
+- Unlock All Recipes adds the recipes in the editor's built-in catalog without removing existing unlocks, including recipes introduced by later game versions. It cannot unlock unknown recipes that are not already present in the save.
+
+To run the recipe regression tests locally, use `node tests/unlock-recipes.test.js` (no dependencies required).
 
 ## Contributing
 
