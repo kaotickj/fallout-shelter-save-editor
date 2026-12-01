@@ -457,7 +457,15 @@ app.controller('dwellerController', function ($scope) {
     alert("Unlocked Rooms!");
   };
 
-  $scope.unlockrecipes = function () {
+  $scope.recipeCatalogAvailable = typeof recipeCatalogUpdate !== "undefined" && Array.isArray(recipeCatalogUpdate.additionalRecipes);
+  $scope.recipeCatalogVersion = $scope.recipeCatalogAvailable ? recipeCatalogUpdate.gameVersion : "unavailable";
+  $scope.recipeCatalogCount = 301 + ($scope.recipeCatalogAvailable ? recipeCatalogUpdate.additionalRecipes.length : 0);
+
+  $scope.unlockrecipes = function (legacyOnly) {
+    if (!legacyOnly && !$scope.recipeCatalogAvailable) {
+      alert("Expanded recipe catalog unavailable. Reload the editor or use Legacy. No recipes changed.");
+      return;
+    }
     var survival = $scope.save && $scope.save.survivalW;
     if (!survival || typeof survival !== "object" || Array.isArray(survival)) {
       alert("Unable to unlock recipes: unsupported save format. No recipes changed.");
@@ -778,6 +786,10 @@ app.controller('dwellerController', function ($scope) {
       "SawedOffShotgun_Rusty",
       "Shotgun"];
 
+    if (!legacyOnly) {
+      knownRecipes = knownRecipes.concat(recipeCatalogUpdate.additionalRecipes);
+    }
+
     // Preserve existing IDs and their order, including recipes from newer game versions.
     // Only append missing catalog IDs; repeated activation must not add duplicates.
     var merged = existing.slice();
@@ -787,7 +799,7 @@ app.controller('dwellerController', function ($scope) {
       }
     });
     survival.recipes = merged;
-    alert("Unlocked all recipes known to the editor. Existing unlocks preserved!");
+    alert("Added " + (merged.length - existing.length) + " missing recipes from the " + (legacyOnly ? "legacy" : $scope.recipeCatalogVersion) + " catalog. Existing unlocks preserved!");
   };
 
   function extractCount() {

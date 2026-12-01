@@ -1,0 +1,43 @@
+name: Refresh recipe catalog
+on:
+  schedule:
+    - cron: '23 8 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: recipe-catalog-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check upstream extracted game data
+        run: node scripts/refresh-recipe-catalog.js --upstream
+      - name: Validate catalog and controller
+        run: |
+          node tests/refresh-recipe-catalog.test.js
+          node tests/unlock-recipes.test.js
+      - name: Propose new catalog for review
+        run: |
+          if git diff --quiet -- js/recipe-catalog.js; then
+            echo 'No catalog changes.'
+            exit 0
+          fi
+          branch=automation/recipe-catalog-refresh
+          if [ "$(gh pr list --state open --limit 100 --json headRefName --jq '[.[] | select(.headRefName | startswith("automation/recipe-catalog-refresh-"))] | length')" != 0 ]; then
+            echo 'Existing refresh PR is pending review; not overwriting it.'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          branch="$branch-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git switch -c "$branch"
+          git add js/recipe-catalog.js
+          git commit -m 'Refresh extracted recipe catalog'
+          git push origin "$branch"
+          gh pr create --base main --head "$branch" --title 'Refresh extracted recipe catalog' --body 'Automated catalog refresh from versioned extracted game data. Regression tests passed. Review the source revision and newly appended IDs before merging.'
