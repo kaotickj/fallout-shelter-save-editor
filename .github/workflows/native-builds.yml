@@ -124,8 +124,14 @@ jobs:
           gradle-version: '8.9'
       - name: Stage offline web assets
         run: node scripts/stage-platform.js android
+      - name: Provision Android SDK command-line tools
+        uses: android-actions/setup-android@v3
       - name: Install Android SDK
-        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+        run: |
+          sdkmanager --version
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
       - name: Build installable debug APK
         run: gradle --no-daemon -p platforms/android :app:assembleDebug
       - name: Verify APK signature and embedded runtime
