@@ -52,7 +52,7 @@ After making changes:
 - **Android/iOS**: Transfer the modified save file back to your device using the reverse method you used to extract it.
 - **PC**: Place the file back in ':/Users/<username>/AppData/Fallout Shelter/files'.
 
-Pet companions: equip Bastet, repair incomplete Sphynx records, unequip to storage, or explicitly remove invalid records. See [pet compatibility](docs/pet-compatibility.md).
+Pet companions: create any of 130 catalog pets with legal bonus values, equip or add to storage, repair mismatched records, and unequip safely. See [pet compatibility](docs/pet-compatibility.md).
 
 ## Limitations
 

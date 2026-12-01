@@ -57,11 +57,13 @@ async function main() {
       await visible(page.getByLabel("First Name",{exact:true}));
       await page.getByLabel("First Name",{exact:true}).fill("Overseer");
       await page.getByRole("button",{name:"Max Stats"}).click();
-      await page.getByRole("button",{name:"Equip Bastet (Sphynx)"}).click();
+      assert.equal(await page.locator("#pet-catalog-select option").count(),131);
+      await page.locator("#pet-catalog-select").selectOption({label:await page.locator("#pet-catalog-select option").filter({hasText:"[sphynx_l]"}).textContent()});
+      await page.getByRole("button",{name:"Equip selected pet"}).click();
       await visible(page.locator(".pet-name:visible"));
       await page.getByRole("button",{name:"Unequip to storage"}).click();
       await visible(page.getByText("No pet equipped.",{exact:true}));
-      await page.getByRole("button",{name:"Equip Bastet (Sphynx)"}).click();
+      await page.getByRole("button",{name:"Equip selected pet"}).click();
       await noOverflow(page,width + " dweller");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-dweller.png"),fullPage:true});
       await page.getByRole("button",{name:/^Others/}).click();
@@ -99,7 +101,7 @@ async function main() {
       await page.waitForFunction(() => document.getElementById("presetSaveName").value === "Vault3.sav" && angular.element(document.body).scope().fileName === "Vault3.sav");
       await page.getByRole("button",{name:/^Dwellers/}).click();
       await page.locator(".record-list:visible .list-group-item").first().click();
-      await page.getByRole("button",{name:"Repair Sphynx"}).click();
+      await page.getByRole("button",{name:"Repair pet"}).click();
       await visible(page.locator(".pet-name:visible"));
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await page.getByRole("link",{name:/Save decryptor/}).click();
