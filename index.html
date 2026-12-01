@@ -49,7 +49,7 @@
   </script>
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/terminal-font.css?v=1">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
@@ -67,8 +67,8 @@
     </header>
     <div class="command-bar">
       <div class="file-command">
-        <button type="button" class="btn btn-default file-trigger" data-open-save><span class="glyphicon glyphicon-folder-open" aria-hidden="true"></span> Open save</button>
-        <input class="file-input" type="file" id="sav_file" name="sav_file" accept=".sav" tabindex="-1" aria-label="Open Fallout Shelter save">
+        <label class="file-trigger" for="sav_file">Open save</label>
+        <input class="form-control save-file-control" type="file" id="sav_file" name="sav_file" accept=".sav">
         <span class="file-status" role="status" aria-atomic="true" ng-cloak>{{ fileName || 'No save loaded' }}</span>
       </div>
       <div class="export-command" ng-show="fileName" ng-cloak>

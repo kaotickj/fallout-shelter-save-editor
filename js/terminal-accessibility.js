@@ -12,13 +12,15 @@
     if (!el.matches("button, a, input, select, [tabindex]")) el.tabIndex = -1;
     el.focus();
   }
+  // Bind directly; the picker must run synchronously in a trusted user gesture.
+  document.querySelectorAll("[data-open-save]").forEach(function (button) {
+    button.addEventListener("click", function () {
+      document.getElementById("sav_file").click();
+    });
+  });
   document.addEventListener("click", function (event) {
     var target = event.target.closest("button, a");
     if (!target) return;
-    if (target.hasAttribute("data-open-save")) {
-      document.getElementById("sav_file").click();
-      return;
-    }
     if (target.matches(".skip-link")) {
       focus(document.getElementById("editor-main"));
       return;

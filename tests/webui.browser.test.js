@@ -21,10 +21,12 @@ async function noOverflow(page, label) {
   const actual = await page.evaluate(() => ({ width:document.documentElement.scrollWidth, viewport:window.innerWidth }));
   assert.ok(actual.width <= actual.viewport + 1, label + ": horizontal overflow " + JSON.stringify(actual));
 }
+const accessibilityFailures = [];
 async function audit(page, label) {
   await page.addScriptTag({path:axePath});
   const violations = await page.evaluate(async () => (await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}})).violations);
-  assert.deepEqual(violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),[],label + " axe accessibility violations");
+  const findings = violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
+  if(findings.length) { console.error(label + " axe accessibility violations: " + JSON.stringify(findings,null,2)); accessibilityFailures.push({label,findings}); }
 }
 async function visible(locator) { await locator.waitFor({state:"visible"}); }
 async function main() {
@@ -53,10 +55,14 @@ async function main() {
       assert.equal(await page.evaluate(()=>document.activeElement.className),"skip-link");
       await page.keyboard.press("Enter");
       assert.equal(await page.evaluate(()=>document.activeElement.id),"editor-main");
-      await page.getByRole("button",{name:"Open save"}).focus();
-      const picker = page.waitForEvent("filechooser");
-      await page.keyboard.press("Enter");
-      await picker;
+      const nativePicker = page.getByLabel("Open save",{exact:true});
+      await nativePicker.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"sav_file");
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        nativePicker.press("Space")
+      ]);
+      assert.equal(await chooser.element().getAttribute("id"),"sav_file");
       if(width===1440) await audit(page,"welcome");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
       // Real encryption and file-input path, rather than injecting Angular save state.
@@ -65,7 +71,7 @@ async function main() {
         const bits = sjcl.codec.utf8String.toBits(JSON.stringify(save));
         return sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),bits,iv));
       }, preset);
-      await page.locator("#sav_file").setInputFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
+      await chooser.setFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
       await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
       assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
       await page.getByLabel("Caps",{exact:true}).first().fill("4242");
@@ -191,6 +197,7 @@ async function main() {
       console.log("PASS " + width + "px: upload, edit, recipes, navigation, export round-trip, reopen, decryptor, overflow");
       await page.close();
     }
+    assert.deepEqual(accessibilityFailures, [], "WCAG accessibility violations in sampled views");
   } finally { await browser.close(); server.close(); }
 }
 main().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
