@@ -185,3 +185,5 @@ button.list-group-item.active:hover, button.list-group-item.active:focus { backg
 .pet-name { font-weight: bold; color: var(--green); }
 .pet-name small { color: var(--muted); font-weight: normal; }
 .pet-companion .btn { margin: 0 6px 6px 0; }
+
+.inventory-scroll{overflow:auto;max-height:60vh;margin-top:12px}.terminal-table{width:100%;border-collapse:collapse}.terminal-table th,.terminal-table td{padding:10px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.terminal-table th{color:var(--green);background:var(--panel-raised)}.record-list .form-control{margin-bottom:10px}.terminal-table .btn{min-width:72px}
