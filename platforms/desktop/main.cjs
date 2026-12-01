@@ -1,0 +1,44 @@
+"use strict";
+const {app,BrowserWindow,protocol,session,shell}=require("electron");
+const fs=require("node:fs/promises"),path=require("node:path");
+const origin="vault://editor", smoke=process.argv.includes("--smoke-test");
+protocol.registerSchemesAsPrivileged([{scheme:"vault",privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
+const types={".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".png":"image/png",".ico":"image/x-icon",".svg":"image/svg+xml",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".eot":"application/vnd.ms-fontobject"};
+const csp="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
+function trusted(raw){try{const u=new URL(raw);return u.protocol==="vault:"&&u.hostname==="editor"&&!u.port&&!u.username&&!u.password;}catch{return false;}}
+function external(raw){try{const u=new URL(raw);if(u.protocol==="https:"&&u.hostname==="github.com"&&!u.username&&!u.password)void shell.openExternal(u.href);}catch{}}
+app.whenReady().then(async()=>{
+ const root=path.join(__dirname,"web");
+ protocol.handle("vault",async request=>{
+  try{
+   if(!trusted(request.url)||request.method!=="GET")return new Response("Forbidden",{status:403});
+   const u=new URL(request.url),relative=decodeURIComponent(u.pathname).replace(/^\/+/, "")||"index.html";
+   if(!/^(?:index\.html|SaveDecrypt\.html|disclaimer\.html|favicon\.ico|bg\.png|fallout-shelter-save-editor\.png|(?:css|js|fonts|presets)\/[A-Za-z0-9_./-]+)$/.test(relative)||relative.split("/").some(p=>p===".."||p==="."))return new Response("Not found",{status:404});
+   const file=path.resolve(root,relative);if(!file.startsWith(root+path.sep))return new Response("Forbidden",{status:403});
+   return new Response(await fs.readFile(file),{headers:{"Content-Type":types[path.extname(file)]||"application/octet-stream","Content-Security-Policy":csp,"X-Content-Type-Options":"nosniff"}});
+  }catch{return new Response("Not found",{status:404});}
+ });
+ const ses=session.defaultSession;
+ ses.setPermissionRequestHandler((_wc,_permission,callback)=>callback(false));
+ ses.setPermissionCheckHandler(()=>false);
+ ses.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!(trusted(details.url)||details.url.startsWith("blob:"+origin+"/")||details.url.startsWith("data:"))}));
+ ses.on("will-download",(_event,item)=>{
+  const name=path.basename(item.getFilename()).replace(/[\x00-\x1f]/g,"_");
+  if(!/\.(sav|json|csv)$/i.test(name)){item.cancel();return;}
+  item.setSaveDialogOptions({title:"Export vault file",defaultPath:path.join(app.getPath("documents"),name)});
+ });
+ const win=new BrowserWindow({width:1280,height:900,minWidth:360,minHeight:480,show:!smoke,autoHideMenuBar:true,backgroundColor:"#040904",webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false}});
+ win.removeMenu();
+ win.webContents.setWindowOpenHandler(({url})=>{external(url);return {action:"deny"};});
+ win.webContents.on("will-navigate",(event,url)=>{if(!trusted(url)){event.preventDefault();external(url);}});
+ win.webContents.on("will-redirect",(event,url)=>{if(!trusted(url))event.preventDefault();});
+ win.webContents.on("will-attach-webview",event=>event.preventDefault());
+ win.webContents.on("render-process-gone",()=>{if(smoke)app.exit(1);});
+ if(smoke)setTimeout(()=>app.exit(1),30000).unref();
+ await win.loadURL(origin+"/index.html");
+ if(smoke){
+  const result=await win.webContents.executeJavaScript(`(async()=>{const f=await document.fonts.load('20px "Vault CRT"',"TERMINAL");const s=angular.element(document.body).scope();return !!(f.length&&s&&s.section==="vault"&&typeof encrypt==="function"&&typeof saveAs==="function"&&document.getElementById("sav_file2")&&document.getElementById("json_file2"));})()`);
+  console.log("Packaged desktop smoke: "+result);app.exit(result?0:1);
+ }
+}).catch(error=>{console.error(error);app.exit(1);});
+app.on("window-all-closed",()=>app.quit());
