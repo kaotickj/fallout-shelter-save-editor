@@ -3,19 +3,45 @@ on:
   schedule:
     - cron: '23 8 * * 1'
   workflow_dispatch:
+  pull_request:
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 concurrency:
   group: recipe-catalog-refresh
   cancel-in-progress: false
 jobs:
+  validate:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run regression tests
+        run: |
+          node tests/refresh-recipe-catalog.test.js
+          node tests/unlock-recipes.test.js
+      - name: Exercise upstream discovery CLI (no repository writes)
+        run: |
+          node scripts/refresh-recipe-catalog.js --upstream
+          node tests/refresh-recipe-catalog.test.js
+          node tests/unlock-recipes.test.js
   refresh:
+    if: github.event_name != 'pull_request'
+    permissions:
+      contents: write
+      pull-requests: write
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Check upstream extracted game data
         run: node scripts/refresh-recipe-catalog.js --upstream
       - name: Validate catalog and controller
