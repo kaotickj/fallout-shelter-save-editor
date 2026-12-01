@@ -2,7 +2,10 @@
   "name": "fallout-shelter-save-editor",
   "version": "0.1.0",
   "description": "Offline Fallout Shelter Overseer terminal",
-  "author": "Kaotick Jay",
+  "author": {
+    "name": "Kaotick Jay",
+    "url": "https://kaotickj.github.io/fallout-shelter-save-editor/"
+  },
   "license": "GPL-3.0",
   "main": "main.cjs",
   "private": true,
@@ -59,8 +62,13 @@
         }
       ],
       "category": "Utility",
-      "maintainer": "Kaotick Jay",
+      "maintainer": "Kaotick Jay <kaotickj@users.noreply.github.com>",
       "synopsis": "Offline Fallout Shelter save editor"
     }
+  },
+  "homepage": "https://kaotickj.github.io/fallout-shelter-save-editor/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/kaotickj/fallout-shelter-save-editor.git"
   }
 }
