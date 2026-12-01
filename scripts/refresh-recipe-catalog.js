@@ -73,7 +73,10 @@ function buildUpdate(legacy, current, discovery, source) {
   return { gameVersion: discovery.gameVersion, source, additionalRecipes: [...current.additionalRecipes, ...additions] };
 }
 async function fetchJson(url) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(30000), headers: { "Accept": "application/json", "User-Agent": "fallout-shelter-save-editor-catalog-refresh" } });
+  const headers = { "Accept": "application/json", "User-Agent": "fallout-shelter-save-editor-catalog-refresh" };
+  // Authenticate only the fixed GitHub API origin, never raw content or redirects.
+  if (new URL(url).origin === "https://api.github.com" && process.env.GH_TOKEN) headers.Authorization = "Bearer " + process.env.GH_TOKEN;
+  const response = await fetch(url, { signal: AbortSignal.timeout(30000), headers, redirect: "error" });
   assert(response.ok, "HTTP " + response.status + ": " + url);
   const text = await response.text();
   assert(text.length <= 5000000, "Unexpectedly large response");

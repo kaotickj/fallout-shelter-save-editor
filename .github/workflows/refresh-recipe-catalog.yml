@@ -25,6 +25,8 @@ jobs:
           node tests/refresh-recipe-catalog.test.js
           node tests/unlock-recipes.test.js
       - name: Exercise upstream discovery CLI (no repository writes)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           node scripts/refresh-recipe-catalog.js --upstream
           node tests/refresh-recipe-catalog.test.js

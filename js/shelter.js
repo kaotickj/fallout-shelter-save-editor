@@ -172,6 +172,10 @@ var app = angular.module('shelter', []);
 
 app.controller('dwellerController', function ($scope) {
   $scope.section = 'vault';
+  if (typeof window !== "undefined" && window.location && typeof URLSearchParams !== "undefined") {
+    var initialView = new URLSearchParams(window.location.search).get("view");
+    if (initialView === "decryptor" || initialView === "disclaimer") $scope.section = initialView;
+  }
 
   $scope.fileName = '';
   $scope.dweller = {};
@@ -431,6 +435,24 @@ app.controller('dwellerController', function ($scope) {
     if (!d || !$scope.hasPetSlot() || compatiblePet(d.equippedPet)) return;
     if (confirm("Remove this invalid pet record? It cannot safely be moved to storage.")) delete d.equippedPet;
   };
+
+  // Management actions use the editor's existing scope and local save.
+  $scope.overseerCatalog = typeof overseerCatalog !== "undefined" ? overseerCatalog : null;
+  $scope.management = {type:"Weapon",id:"",quantity:1,search:"",query:"",rarityFilter:"",sort:"serializeId",name:"Vault",lastName:"Dweller",gender:2,rarity:"Normal",uniqueId:"",guide:"weapons",audit:[]};
+  function manage(fn){try{if(!$scope.overseerCatalog||typeof overseerOps==="undefined")throw Error("Management catalog unavailable.");fn();}catch(e){alert(e.message);}}
+  $scope.inventoryChoices=function(){return $scope.overseerCatalog?overseerOps.choices($scope.overseerCatalog,$scope.management.type).filter(x=>x.id!=="Fist"):[];};
+  $scope.inventoryRows=function(){var s=$scope.save;return s&&s.vault&&s.vault.inventory&&Array.isArray(s.vault.inventory.items)?s.vault.inventory.items:[];};
+  $scope.changeInventory=function(append){if(!append&&!confirm("Set item quantity? Surplus items will be removed."))return;manage(()=>{var m=$scope.management;overseerOps.count($scope.save,$scope.overseerCatalog,m.type,m.id,m.quantity,append);});};
+  $scope.removeInventory=function(item){if(confirm("Remove this stored item?"))manage(()=>overseerOps.remove($scope.save,item));};
+  $scope.createResident=function(){manage(()=>{var m=$scope.management,def=$scope.overseerCatalog.unique.find(x=>x.id===m.uniqueId);if(def&&def.isHidden&&!confirm("Hidden character. Compatibility is unverified. Create anyway?"))return;overseerOps.create($scope.save,$scope.overseerCatalog,m);alert("Resident added to the entrance queue.");});};
+  $scope.duplicateResident=function(){if(confirm("Create a new level-one dweller with this appearance and SPECIAL, without family, equipment or unique identity?"))manage(()=>{overseerOps.duplicate($scope.save,$scope.overseerCatalog,$scope.dweller);alert("Resident added to the entrance queue.");});};
+  $scope.residentMatches=function(d){var m=$scope.management;return (!m.rarityFilter||d.rarity===m.rarityFilter)&&(!m.query||(d.name+" "+d.lastName+" "+d.serializeId).toLowerCase().includes(m.query.toLowerCase()));};
+  $scope.appearanceChoices=function(kind){return $scope.overseerCatalog?$scope.overseerCatalog.appearance.filter(x=>x.attribute===kind&&x.gender===($scope.dweller.gender===1?2:1)):[];};
+  $scope.setAppearance=function(kind,id){if($scope.appearanceChoices(kind).some(x=>x.id===id))$scope.dweller[kind==="Hair"?"hair":"faceMask"]=id;};
+  $scope.clearFaceMask=function(){delete $scope.dweller.faceMask;};
+  $scope.collectGuide=function(){manage(()=>overseerOps.collect($scope.save,$scope.overseerCatalog,$scope.management.guide));};
+  $scope.exportStatistics=function(){manage(()=>saveAs(new Blob([overseerOps.csv($scope.save)],{type:"text/csv;charset=utf-8"}),"vault-dwellers.csv"));};
+  $scope.auditDependencies=function(){manage(()=>{$scope.management.audit=overseerOps.audit($scope.save);$scope.management.auditRan=true;});};
 
   $scope.editDweller = function (dweller) {
     $scope.dweller = dweller;
@@ -1356,6 +1378,10 @@ app.controller('dwellerController', function ($scope) {
     WorkDress: 'Rural Schoolmarm',
     WrestlerSpecial: 'Wrestler Outfit'
   };
+  if ($scope.overseerCatalog) {
+    $scope.overseerCatalog.weapons.forEach(p=>{$scope.dwellerweaponlist[p.id]=p.name;});
+    $scope.overseerCatalog.outfits.forEach(p=>{$scope.dwelleroutfitslist[p.id]=p.name;});
+  }
 });
 
 function preset(preset, saveFileName) {
