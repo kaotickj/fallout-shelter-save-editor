@@ -1,0 +1,99 @@
+name: Publish verified native preview v0.1.0
+on:
+  push:
+    branches: ['release/publish-v0.1.0']
+    paths: ['.github/workflows/publish-v0.1.0.yml']
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: publish-native-v0.1.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'kaotickj/fallout-shelter-save-editor' && github.ref == 'refs/heads/release/publish-v0.1.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: kaotickj/fallout-shelter-save-editor
+      TAG: v0.1.0
+      BUILD_RUN: '46760379935'
+      SOURCE_SHA: 8d4ec9c4f0e765e927c946888d7b7c6986dcc48d
+    steps:
+      - name: Verify source and successful main build
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN" > run.json
+          jq -e --arg sha "$SOURCE_SHA" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .conclusion == "success" and .status == "completed" and .name == "Build native applications"' run.json
+          gh api "repos/$GH_REPO/actions/runs/$BUILD_RUN/artifacts" > artifacts.json
+          jq -e '[.artifacts[] | select(.expired == false) | .name] | sort == ["fallout-editor-android","fallout-editor-linux-x64","fallout-editor-windows-x64"]' artifacts.json
+      - name: Download and verify exact build assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p packages release
+          gh run download "$BUILD_RUN" --dir packages
+          python3 - <<'PY'
+          import hashlib, pathlib, re, shutil
+          roots = {
+              'fallout-editor-windows-x64': {'.exe'},
+              'fallout-editor-linux-x64': {'.deb', '.tar.gz'},
+              'fallout-editor-android': {'.apk'},
+          }
+          def digest(path):
+              with path.open('rb') as stream:
+                  return hashlib.file_digest(stream, 'sha256').hexdigest()
+          seen = set()
+          for name, extensions in roots.items():
+              folder = pathlib.Path('packages', name)
+              manifest = folder / 'SHA256SUMS.txt'
+              found = set()
+              for line in manifest.read_text(encoding='utf-8-sig').splitlines():
+                  match = re.fullmatch(r'([0-9a-fA-F]{64})\s+\*?([^/\\]+)', line.strip())
+                  assert match, f'invalid manifest line: {line!r}'
+                  expected, filename = match.groups()
+                  assert filename.startswith('Fallout-Shelter-Save-Editor-0.1.0-'), filename
+                  extension = '.tar.gz' if filename.endswith('.tar.gz') else pathlib.Path(filename).suffix
+                  assert extension in extensions and extension not in found, filename
+                  src = folder / filename
+                  assert src.is_file() and not src.is_symlink()
+                  assert digest(src) == expected.lower(), filename
+                  assert filename not in seen
+                  seen.add(filename)
+                  found.add(extension)
+                  shutil.copyfile(src, pathlib.Path('release', filename))
+              assert found == extensions, (name, found)
+          files = sorted(pathlib.Path('release').iterdir())
+          assert len(files) == 4
+          pathlib.Path('release/SHA256SUMS.txt').write_text(''.join(f'{digest(p)}  {p.name}\n' for p in files), encoding='utf-8')
+          print('Verified', len(files), 'binaries against original build checksums')
+          PY
+          ls -lh release
+      - name: Create draft with verified assets, then publish preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
+            echo "Release already exists; refusing to replace assets."
+            exit 1
+          fi
+          cat > release-notes.md <<'EOF'
+          First native preview of the Fallout Shelter Save Editor.
+
+          **Downloads**
+          - Windows x64: NSIS installer (.exe), unsigned.
+          - Linux x64: Debian package (.deb) and portable archive (.tar.gz).
+          - Android: universal debug-signed APK, Android 8.0+; sideload/testing only.
+          - SHA256SUMS.txt: verify all four downloads.
+
+          All applications bundle the same offline CRT terminal editor, including the inventory and dweller management suite, expanded equipment catalogs, 130 pet definitions, Survival Guide, and integrated SAV/JSON converter. Accessibility improvements from PR #10 are included.
+
+          **Validation:** Windows and Linux packaged-app smoke tests and Android APK signature and embedded-asset checks passed in [build 46760379935](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/46760379935). Source: 8d4ec9c4f0e765e927c946888d7b7c6986dcc48d. The Android app has not been tested on a physical device or emulator and is not production-signed. Windows may display a SmartScreen warning. Keep original vault backups; game-engine compatibility has not been independently verified.
+          EOF
+          gh release create "$TAG" release/* --target "$SOURCE_SHA" --title "Fallout Shelter Save Editor v0.1.0 (Native Preview)" --notes-file release-notes.md --draft --prerelease
+          gh release view "$TAG" --json assets,isDraft,isPrerelease > published.json
+          jq -e '.isDraft and .isPrerelease and (.assets | length == 5) and ([.assets[].size] | all(. > 0))' published.json
+          gh release edit "$TAG" --draft=false --prerelease
+          gh release view "$TAG" --json url,tagName,isDraft,isPrerelease,assets
