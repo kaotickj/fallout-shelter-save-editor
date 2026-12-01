@@ -1,0 +1,66 @@
+{
+  "name": "fallout-shelter-save-editor",
+  "version": "0.1.0",
+  "description": "Offline Fallout Shelter Overseer terminal",
+  "author": "Kaotick Jay",
+  "license": "GPL-3.0",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.kaotickj.falloutsheltersaveeditor",
+    "productName": "Fallout Shelter Save Editor",
+    "artifactName": "Fallout-Shelter-Save-Editor-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.cjs",
+      "web/**/*",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "web/favicon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "tar.gz",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Utility",
+      "maintainer": "Kaotick Jay",
+      "synopsis": "Offline Fallout Shelter save editor"
+    }
+  }
+}
