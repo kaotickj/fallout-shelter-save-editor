@@ -337,11 +337,23 @@
                 ng-options="label as value for (label,value) in dwellerweaponlist"></select>
             </div>
 
-            <!-- expreminetal/need to have already equiped a pet-->
-            <div class="col-sm-4">
-              <label for="field-28">Equipped Pet</label>
-              <select id="field-28" class="form-control" name="equippedPet" ng-model="dweller.equippedPet.id"
-                ng-options="label as value for (label,value) in { sphynx_l: 'sphynx_l' }"></select>
+          </div>
+          <h3 class="section-heading">Pet companion</h3>
+          <div class="pet-companion">
+            <div ng-show="!hasPetSlot()">
+              <p>No pet equipped.</p>
+              <button type="button" class="btn btn-primary" ng-click="equipSphynx()" ng-disabled="!canEquipSphynx()">Equip Bastet (Sphynx)</button>
+              <p class="help-block">Legendary Sphynx &bull; 4× wasteland return speed. Available for living adult dwellers.</p>
+            </div>
+            <div ng-show="hasPetSlot()">
+              <p class="pet-name" ng-show="hasCompletePet()">{{ dweller.equippedPet.extraData.uniqueName || dweller.equippedPet.id }} <small>({{ dweller.equippedPet.id }})</small></p>
+              <p ng-show="hasCompletePet()">Bonus: {{ dweller.equippedPet.extraData.bonus }} &bull; {{ dweller.equippedPet.extraData.bonusValue }}</p>
+              <button type="button" class="btn btn-default" ng-show="hasCompletePet()" ng-click="unequipPet()">Unequip to storage</button>
+              <div ng-show="!hasCompletePet()">
+                <p class="help-block">Incomplete pet record: {{ dweller.equippedPet.id || 'unknown ID' }}. Repair or remove it before loading the vault in the game.</p>
+                <button type="button" class="btn btn-primary" ng-show="canRepairSphynx()" ng-click="repairSphynx()">Repair Sphynx</button>
+                <button type="button" class="btn btn-default" ng-click="removeInvalidPet()">Remove invalid pet</button>
+              </div>
             </div>
           </div>
 

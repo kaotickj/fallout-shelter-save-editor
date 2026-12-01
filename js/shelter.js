@@ -342,6 +342,70 @@ app.controller('dwellerController', function ($scope) {
   });
 
 
+  // Pet slot metadata verified against the 2.4.1 reference save and 2.5.0 catalog.
+  function selectedDweller() {
+    var list = $scope.save && $scope.save.dwellers && $scope.save.dwellers.dwellers;
+    return Array.isArray(list) && list.indexOf($scope.dweller) !== -1 ? $scope.dweller : null;
+  }
+  function completePet(pet) {
+    return !!(pet && typeof pet === "object" && !Array.isArray(pet) &&
+      typeof pet.id === "string" && pet.id.trim() && pet.type === "Pet" &&
+      pet.extraData && typeof pet.extraData === "object" && !Array.isArray(pet.extraData) &&
+      typeof pet.extraData.uniqueName === "string" && typeof pet.extraData.bonus === "string" &&
+      pet.extraData.bonus.trim() && typeof pet.extraData.bonusValue === "number" &&
+      isFinite(pet.extraData.bonusValue));
+  }
+  function sphynxSlot() {
+    return { id: "sphynx_l", type: "Pet", hasBeenAssigned: false,
+      hasRandonWeaponBeenAssigned: false,
+      extraData: { uniqueName: "Bastet", bonus: "FasterWastelandReturnSpeed", bonusValue: 4 } };
+  }
+  $scope.hasPetSlot = function () {
+    var d = selectedDweller();
+    return !!d && Object.prototype.hasOwnProperty.call(d, "equippedPet");
+  };
+  $scope.hasCompletePet = function () {
+    var d = selectedDweller();
+    return !!d && completePet(d.equippedPet);
+  };
+  $scope.canEquipSphynx = function () {
+    var d = selectedDweller();
+    return !!d && !$scope.hasPetSlot() &&
+      (!d.experience || d.experience.currentLevel !== 0) &&
+      (!d.health || d.health.healthValue > 0);
+  };
+  $scope.canRepairSphynx = function () {
+    var d = selectedDweller(), pet = d && d.equippedPet;
+    return !!(pet && pet.id === "sphynx_l" && !completePet(pet));
+  };
+  $scope.equipSphynx = function () {
+    if ($scope.canEquipSphynx()) $scope.dweller.equippedPet = sphynxSlot();
+  };
+  $scope.repairSphynx = function () {
+    if (!$scope.canRepairSphynx() || !confirm("Repair this incomplete Sphynx using the verified Bastet definition?")) return;
+    var old = $scope.dweller.equippedPet, canonical = sphynxSlot();
+    var repaired = Object.assign({}, old, canonical);
+    repaired.extraData = Object.assign({}, old.extraData && typeof old.extraData === "object" &&
+      !Array.isArray(old.extraData) ? old.extraData : {}, canonical.extraData);
+    $scope.dweller.equippedPet = repaired;
+  };
+  $scope.unequipPet = function () {
+    var d = selectedDweller();
+    if (!d || !completePet(d.equippedPet)) return;
+    var inventory = $scope.save.vault && $scope.save.vault.inventory;
+    if (!inventory || !Array.isArray(inventory.items)) {
+      alert("Unable to return pet to storage: unsupported inventory format. No changes made.");
+      return;
+    }
+    inventory.items.push(d.equippedPet);
+    delete d.equippedPet;
+  };
+  $scope.removeInvalidPet = function () {
+    var d = selectedDweller();
+    if (!d || !$scope.hasPetSlot() || completePet(d.equippedPet)) return;
+    if (confirm("Remove this incomplete pet record? It cannot safely be moved to storage.")) delete d.equippedPet;
+  };
+
   $scope.editDweller = function (dweller) {
     $scope.dweller = dweller;
     _firstName = $scope.dweller.name;

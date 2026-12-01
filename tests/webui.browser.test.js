@@ -57,6 +57,11 @@ async function main() {
       await visible(page.getByLabel("First Name",{exact:true}));
       await page.getByLabel("First Name",{exact:true}).fill("Overseer");
       await page.getByRole("button",{name:"Max Stats"}).click();
+      await page.getByRole("button",{name:"Equip Bastet (Sphynx)"}).click();
+      await visible(page.locator(".pet-name:visible"));
+      await page.getByRole("button",{name:"Unequip to storage"}).click();
+      await visible(page.getByText("No pet equipped.",{exact:true}));
+      await page.getByRole("button",{name:"Equip Bastet (Sphynx)"}).click();
       await noOverflow(page,width + " dweller");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-dweller.png"),fullPage:true});
       await page.getByRole("button",{name:/^Others/}).click();
@@ -77,10 +82,25 @@ async function main() {
       assert.equal(decoded.vault.storage.resources.Nuka,4242);
       assert.equal(decoded.dwellers.dwellers[0].name,"Overseer");
       assert.ok(decoded.survivalW.recipes.includes("Vault33Suit"));
+      const expectedPet = {id:"sphynx_l",type:"Pet",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false,extraData:{uniqueName:"Bastet",bonus:"FasterWastelandReturnSpeed",bonusValue:4}};
+      assert.deepEqual(decoded.dwellers.dwellers[0].equippedPet,expectedPet);
+      assert.deepEqual(decoded.vault.inventory.items[0],expectedPet);
       // The new persistent file control must allow reopening from Tools.
       await page.locator("#sav_file").setInputFiles({name:"Vault2.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
       await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
       assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault2.sav");
+      const damaged = JSON.parse(JSON.stringify(preset));
+      damaged.dwellers.dwellers[0].equippedPet = {id:"sphynx_l"};
+      const damagedEncoded = await page.evaluate(save => {
+        const bits = sjcl.codec.utf8String.toBits(JSON.stringify(save));
+        return sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),bits,iv));
+      }, damaged);
+      await page.locator("#sav_file").setInputFiles({name:"Vault3.sav",mimeType:"text/plain",buffer:Buffer.from(damagedEncoded)});
+      await page.waitForFunction(() => document.getElementById("presetSaveName").value === "Vault3.sav" && angular.element(document.body).scope().fileName === "Vault3.sav");
+      await page.getByRole("button",{name:/^Dwellers/}).click();
+      await page.locator(".record-list:visible .list-group-item").first().click();
+      await page.getByRole("button",{name:"Repair Sphynx"}).click();
+      await visible(page.locator(".pet-name:visible"));
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await page.getByRole("link",{name:/Save decryptor/}).click();
       await visible(page.getByRole("heading",{name:"Convert a save file"}));
