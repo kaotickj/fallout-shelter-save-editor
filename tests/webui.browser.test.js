@@ -35,6 +35,7 @@ async function main() {
       page.on("dialog", async dialog => { dialogs.push(dialog.message()); await dialog.accept(); });
       await page.goto(url);
       await visible(page.getByRole("heading",{name:"Welcome, Overseer."}));
+      assert.ok(await page.evaluate(async()=>{const fonts=await document.fonts.load('20px "Vault CRT"',"TERMINAL");return fonts.length===1&&fonts[0].status==="loaded";}),"Local CRT font failed to load");
       await noOverflow(page, width + " welcome");
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
       // Real encryption and file-input path, rather than injecting Angular save state.
@@ -84,6 +85,34 @@ async function main() {
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await visible(page.getByRole("heading",{name:"Terminal tools"}));
       await noOverflow(page,width + " tools");
+      // Both utility screens must stay in the same terminal and preserve the active save.
+      const documentURL=page.url();
+      await page.locator(".tools-grid").getByRole("link",{name:/Disclaimer/}).click();
+      await visible(page.getByRole("heading",{name:"Disclaimer and Justification"}));
+      assert.equal(page.url(),documentURL);
+      assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
+      await noOverflow(page,width+" disclaimer");
+      if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-disclaimer.png"),fullPage:true});
+      await page.getByRole("button",{name:"Return to tools"}).click();
+      await page.getByRole("link",{name:/Save decryptor/}).click();
+      await visible(page.getByRole("heading",{name:"Convert a save file"}));
+      assert.equal(page.url(),documentURL);
+      const decryptDownload=page.waitForEvent("download");
+      await page.locator("#sav_file2").setInputFiles({name:"fixture.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
+      const jsonFile=await decryptDownload;
+      assert.equal(jsonFile.suggestedFilename(),"fixture.json");
+      const jsonText=fs.readFileSync(await jsonFile.path(),"utf8");
+      assert.deepEqual(JSON.parse(jsonText),preset);
+      const encryptDownload=page.waitForEvent("download");
+      await page.locator("#json_file2").setInputFiles({name:"fixture.json",mimeType:"application/json",buffer:Buffer.from(jsonText)});
+      const convertedSave=await encryptDownload;
+      assert.equal(convertedSave.suggestedFilename(),"fixture.sav");
+      assert.equal(fs.readFileSync(await convertedSave.path(),"utf8"),encoded);
+      await visible(page.getByText("[OK] fixture.sav generated. Active vault unchanged.",{exact:true}));
+      await noOverflow(page,width+" converter");
+      if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-converter.png"),fullPage:true});
+      await page.getByRole("button",{name:"Return to vault"}).click();
+      assert.equal(await page.getByLabel("Caps",{exact:true}).first().inputValue(),"4242");
       // Check the download uses the actual editor and round-trips the modified save.
       const downloadPromise = page.waitForEvent("download");
       await page.getByRole("button",{name:"Save vault"}).click();
@@ -127,6 +156,12 @@ async function main() {
       await visible(page.locator("#json_file2"));
       await noOverflow(page,width + " decryptor");
       assert.deepEqual(errors, [], "browser errors at " + width);
+      if(width===1440){
+        await page.goto(url+"/disclaimer.html");
+        await visible(page.getByRole("heading",{name:"Disclaimer and Justification"}));
+        await page.goto(url+"/SaveDecrypt.html");
+        await visible(page.getByRole("heading",{name:"Convert a save file"}));
+      }
       console.log("PASS " + width + "px: upload, edit, recipes, navigation, export round-trip, reopen, decryptor, overflow");
       await page.close();
     }
