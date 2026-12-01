@@ -5,15 +5,15 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fallout Shelter Save Editor</title>
-  <meta name="description" content="Easily edit Fallout Shelter save games with this web app. Customize dweller stats like SPECIAL and other attributes, and manage your vault's resources effortlessly.">
+  <title>Fallout Shelter Save Editor Online | Vault &amp; Dweller Editor</title>
+  <meta name="description" content="Free Fallout Shelter save editor for compatible PC and mobile .sav files. Edit caps, SPECIAL stats, pets, inventory and recipes locally in your browser.">
   <link rel="canonical" href="https://kaotickj.github.io/fallout-shelter-save-editor/">
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
 
   <!-- Open Graph Meta Tags -->
-  <meta property="og:title" content="Fallout Shelter Save Editor">
-  <meta property="og:description" content="Easily edit Fallout Shelter save games with this web app. Customize dweller stats like SPECIAL and other attributes, and manage your vault's resources effortlessly.">
+  <meta property="og:title" content="Fallout Shelter Save Editor Online | Vault &amp; Dweller Editor">
+  <meta property="og:description" content="Free Fallout Shelter save editor for compatible PC and mobile .sav files. Edit caps, SPECIAL stats, pets, inventory and recipes locally in your browser.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaotickj.github.io/fallout-shelter-save-editor/">
   <meta property="og:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/bg.png">
@@ -21,13 +21,35 @@
 
   <!-- Twitter Meta Tags -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Fallout Shelter Save Editor">
-  <meta name="twitter:description" content="Easily edit Fallout Shelter save games with this web app. Customize dweller stats like SPECIAL and other attributes, and manage your vault's resources effortlessly.">
+  <meta name="twitter:title" content="Fallout Shelter Save Editor Online | Vault &amp; Dweller Editor">
+  <meta name="twitter:description" content="Free Fallout Shelter save editor for compatible PC and mobile .sav files. Edit caps, SPECIAL stats, pets, inventory and recipes locally in your browser.">
   <meta name="twitter:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/bg.png">
 
+  <meta property="og:image:alt" content="Fallout Shelter Save Editor artwork">
+  <meta name="twitter:image:alt" content="Fallout Shelter Save Editor artwork">
+  <script type="application/ld+json">
+  {
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Fallout Shelter Save Editor",
+  "url": "https://kaotickj.github.io/fallout-shelter-save-editor/",
+  "description": "Free Fallout Shelter save editor for compatible PC and mobile .sav files. Edit caps, SPECIAL stats, pets, inventory and recipes locally in your browser.",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Any OS with a compatible web browser",
+  "browserRequirements": "JavaScript and local file access",
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "softwareHelp": "https://github.com/kaotickj/fallout-shelter-save-editor#readme",
+  "license": "https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/LICENSE"
+}
+  </script>
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/terminal-font.css?v=1">
-  <link rel="stylesheet" href="css/style.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=5">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
@@ -45,9 +67,9 @@
     </header>
     <div class="command-bar">
       <div class="file-command">
-        <label class="btn btn-default file-trigger" for="sav_file"><span class="glyphicon glyphicon-folder-open" aria-hidden="true"></span> Open save</label>
-        <input class="file-input" type="file" id="sav_file" name="sav_file" accept=".sav" aria-label="Open Fallout Shelter save">
-        <span class="file-status" ng-cloak>{{ fileName || 'No save loaded' }}</span>
+        <button type="button" class="btn btn-default file-trigger" data-open-save><span class="glyphicon glyphicon-folder-open" aria-hidden="true"></span> Open save</button>
+        <input class="file-input" type="file" id="sav_file" name="sav_file" accept=".sav" tabindex="-1" aria-label="Open Fallout Shelter save">
+        <span class="file-status" role="status" aria-atomic="true" ng-cloak>{{ fileName || 'No save loaded' }}</span>
       </div>
       <div class="export-command" ng-show="fileName" ng-cloak>
         <label for="presetSaveName">Export filename</label>
@@ -61,19 +83,20 @@
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'Others'" ng-class="{ 'active': section == 'Others' }" ng-attr-aria-current="{{section == 'Others' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Others <small>{{ save.dwellers.actors.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams2.length" ng-click="section = 'wastelandH'" ng-class="{ 'active': section == 'wastelandH' }" ng-attr-aria-current="{{section == 'wastelandH' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> Mr. Handies <small>{{ wastelandTeams2.length }}</small></button>
-      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
-      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}" ng-attr-aria-current="{{section == 'inventory' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}" ng-attr-aria-current="{{section == 'management' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
     </nav>
     <div class="terminal-prompt" ng-cloak><span>V.A.S. &gt; {{section | uppercase}}</span><span class="prompt-cursor" aria-hidden="true">&#9608;</span></div>
-    <main id="editor-main" ng-cloak>
+    <main id="editor-main" tabindex="-1">
+    <div ng-cloak>
     <div class="row box vault-panel" ng-show="section == 'vault'">
       <div class="instructions" ng-hide="fileName">
         <div class="upload-mark" aria-hidden="true"><span class="glyphicon glyphicon-save"></span></div>
         <p class="eyebrow">TERMINAL READY / AWAITING INPUT</p>
         <h2>Welcome, Overseer.</h2>
         <p>Import your vault save to manage resources, residents and wasteland expeditions.</p>
-        <div class="drop-target"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><label for="sav_file" class="btn btn-primary">Choose save file <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></label></div>
+        <div class="drop-target"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><button type="button" data-open-save class="btn btn-primary">Choose save file <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></button></div>
         <p class="privacy-note">Your save is processed in this browser. Keep a backup of the original file.</p>
         <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
       </div>
@@ -179,20 +202,20 @@
 
           <div class="form-group row quick-actions">
             <div class="col-sm-4">
-              <label>Remove Rocks</label><br>
-              <button type="button" class="btn btn-primary" ng-click="removeRocks()">Activate</button>
+              <strong class="action-label">Remove Rocks</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="removeRocks()">Remove rocks</button>
             </div>
 
             <div class="col-sm-4">
-              <label>Unlock All Rooms</label><br>
-              <button type="button" class="btn btn-primary" ng-click="unlockrooms()">Activate</button>
+              <strong class="action-label">Unlock All Rooms</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="unlockrooms()">Unlock all rooms</button>
             </div>
 
             <div class="col-sm-4">
-              <label>Unlock All Recipes</label><br>
-              <button type="button" class="btn btn-primary" ng-click="unlockrecipes()" ng-disabled="!recipeCatalogAvailable">Catalog {{recipeCatalogVersion}} ({{recipeCatalogCount}})</button>
-              <button type="button" class="btn btn-default" ng-click="unlockrecipes(true)">Legacy (301)</button>
-              <p class="help-block">Use Legacy for older game versions. Some seasonal recipes require special workshops or vault types. Back up your save first.</p>
+              <strong class="action-label">Unlock All Recipes</strong><br>
+              <button type="button" class="btn btn-primary" aria-describedby="recipe-help" ng-click="unlockrecipes()" ng-disabled="!recipeCatalogAvailable">Catalog {{recipeCatalogVersion}} ({{recipeCatalogCount}})</button>
+              <button type="button" class="btn btn-default" aria-describedby="recipe-help" ng-click="unlockrecipes(true)">Legacy (301)</button>
+              <p class="help-block" id="recipe-help">Use Legacy for older game versions. Some seasonal recipes require special workshops or vault types. Back up your save first.</p>
             </div>
           </div>
 
@@ -200,35 +223,35 @@
 
           <div class="form-group row quick-actions">
             <div class="col-sm-4">
-              <label>Max All Dweller Stats</label><br>
-              <button type="button" class="btn btn-primary" ng-click="maxSpecialAll()">Activate</button>
+              <strong class="action-label">Max All Dweller Stats</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="maxSpecialAll()">Max all dweller SPECIAL stats</button>
             </div>
 
             <div class="col-sm-4">
-              <label>Max All Dweller Happiness</label><br>
-              <button type="button" class="btn btn-primary" ng-click="maxhappinessAll()">Activate</button>
+              <strong class="action-label">Max All Dweller Happiness</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="maxhappinessAll()">Max all dweller happiness</button>
             </div>
 
             <div class="col-sm-4">
-              <label>Heal All Dwellers</label><br>
-              <button type="button" class="btn btn-primary" ng-click="healAll()">Activate</button>
+              <strong class="action-label">Heal All Dwellers</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="healAll()">Heal all dwellers</button>
             </div>
           </div>
 
           <div class="form-group row quick-actions">
             <div class="col-sm-4">
-              <label>Clear Emergency on all rooms</label><br>
-              <button type="button" class="btn btn-primary" ng-click="clearemergency()">Activate</button>
+              <strong class="action-label">Clear Emergency on all rooms</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="clearemergency()">Clear all room emergencies</button>
             </div>
 
             <div class="col-sm-4">
-              <label>Accept all Dwellers Waiting</label><br>
-              <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Activate</button>
+              <strong class="action-label">Accept all Dwellers Waiting</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Accept all waiting dwellers</button>
             </div>
 
             <div class="col-sm-4">
-              <label>Unlock Themes</label><br>
-              <button type="button" class="btn btn-primary" ng-click="unlockthemes()">Activate</button>
+              <strong class="action-label">Unlock Themes</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="unlockthemes()">Unlock themes</button>
             </div>
           </div>
 
@@ -247,7 +270,7 @@
         <label for="resident-search">Find resident</label><input id="resident-search" class="form-control" ng-model="management.query" placeholder="Name or ID">
         <label for="resident-rarity">Rarity</label><select id="resident-rarity" class="form-control" ng-model="management.rarityFilter"><option value="">All</option><option>Normal</option><option>Common</option><option>Rare</option><option>Legendary</option></select>
         <label for="resident-sort">Sort by</label><select id="resident-sort" class="form-control" ng-model="management.sort"><option value="name">Name</option><option value="-experience.currentLevel">Level (highest)</option><option value="serializeId">ID</option></select>
-        <button type="button" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }"
+        <button type="button" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }" ng-attr-aria-pressed="{{dweller == d ? 'true' : 'false'}}"
           class="list-group-item">{{ d.name }} {{ d.lastName }}</button>
       </div>
       <div class="dweller_info col-sm-8" ng-hide="!dweller.name">
@@ -384,8 +407,8 @@
           <div class="form-group row special-grid">
             <div class="col-sm-1 stat" ng-repeat="stat in dweller.stats.stats">
               <label for="special-{{$index}}" ng-bind="statsName[$index]" class="center"></label>
-              <div class="bar" ng-class="'value' + stat.value"></div>
-              <input type="number" class="form-control" id="special-{{$index}}" ng-model="stat.value" min="0" max="10">
+              <div class="bar" aria-hidden="true" ng-class="'value' + stat.value"></div>
+              <input type="number" class="form-control" id="special-{{$index}}" ng-attr-aria-label="{{['Unknown','Strength','Perception','Endurance','Charisma','Intelligence','Agility','Luck'][$index]}} ({{statsName[$index]}})" ng-model="stat.value" min="0" max="10">
             </div>
           </div>
 
@@ -406,7 +429,7 @@
       <div class="Others list-group col-sm-4 record-list" aria-label="Other residents">
         <div class="list-heading">RECORDS <span>{{ save.dwellers.actors.length }}</span></div>
         <p class="empty-records" ng-show="!(save.dwellers.actors.length)">No records found.</p>
-        <button type="button" ng-repeat="o in save.dwellers.actors" ng-click="editOthers(o);" ng-class="{ 'active': other == o }"
+        <button type="button" ng-repeat="o in save.dwellers.actors" ng-click="editOthers(o);" ng-class="{ 'active': other == o }" ng-attr-aria-pressed="{{other == o ? 'true' : 'false'}}"
           class="list-group-item">{{ o.name }}</button>
       </div>
       <div class="other_info col-sm-8" ng-hide="!other.name">
@@ -447,7 +470,7 @@
       <p class="help-block">Pet creation remains in the dweller companion panel. Stored pets retain their individual data.</p>
       <h3 class="section-heading">Stored items</h3>
       <label for="inv-search">Filter stored items</label><input id="inv-search" class="form-control" ng-model="management.search" placeholder="Item ID or type">
-      <div class="inventory-scroll"><table class="terminal-table"><thead><tr><th>Item ID</th><th>Type</th><th>Pet name / bonus</th><th>Action</th></tr></thead><tbody><tr ng-repeat="item in inventoryRows() | filter:management.search track by $index"><td>{{item.id}}</td><td>{{item.type}}</td><td>{{item.extraData.uniqueName}} {{item.extraData.bonusValue}}</td><td><button type="button" class="btn btn-default" ng-click="removeInventory(item)">Remove</button></td></tr></tbody></table></div>
+      <div class="inventory-scroll" role="region" aria-label="Stored inventory table" tabindex="0"><table class="terminal-table"><thead><tr><th scope="col">Item ID</th><th scope="col">Type</th><th scope="col">Pet name / bonus</th><th scope="col">Action</th></tr></thead><tbody><tr ng-repeat="item in inventoryRows() | filter:management.search track by $index"><td>{{item.id}}</td><td>{{item.type}}</td><td>{{item.extraData.uniqueName}} {{item.extraData.bonusValue}}</td><td><button type="button" class="btn btn-default" ng-attr-aria-label="Remove {{item.id}}" ng-click="removeInventory(item)">Remove</button></td></tr></tbody></table></div>
     </div>
     <div class="row box" ng-show="section == 'management'">
       <div class="panel-heading"><span class="eyebrow">08 / OVERSEER MANAGEMENT</span><h2>Personnel &amp; records</h2><p>Game data {{overseerCatalog.version}}. Changes are local until export.</p></div>
@@ -465,7 +488,7 @@
       <h3 class="section-heading">Statistics &amp; dependency audit</h3>
       <button type="button" class="btn btn-default" ng-click="exportStatistics()">Export dweller statistics CSV</button>
       <button type="button" class="btn btn-default" ng-click="auditDependencies()">Audit dweller references</button>
-      <p ng-show="management.auditRan && !management.audit.length">No issues found in checked room and entrance references.</p><p ng-repeat="problem in management.audit track by $index" class="help-block">{{problem}}</p>
+      <div role="status" aria-atomic="true"><p ng-show="management.auditRan && !management.audit.length">No issues found in checked room and entrance references.</p><p ng-repeat="problem in management.audit track by $index" class="help-block">{{problem}}</p></div>
       <p class="help-block">Read-only audit, not a complete dependency repair.</p>
     </div>
 
@@ -486,7 +509,7 @@
       <div class="dwellers list-group col-sm-4 record-list" aria-label="Wasteland explorers">
         <div class="list-heading">RECORDS <span>{{ wastelandTeams.length }}</span></div>
         <p class="empty-records" ng-show="!(wastelandTeams.length)">No records found.</p>
-        <button type="button" ng-repeat="t in wastelandTeams" ng-click="editTeam(t);" ng-class="{ 'active': team == t }"
+        <button type="button" ng-repeat="t in wastelandTeams" ng-click="editTeam(t);" ng-class="{ 'active': team == t }" ng-attr-aria-pressed="{{team == t ? 'true' : 'false'}}"
           class="list-group-item">{{ t.dweller.name }} {{ t.dweller.lastName }}</button>
       </div>
 
@@ -497,13 +520,13 @@
         <form name="wastelandForm">
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Time Spent <small>(seconds)</small></label>
-              <input type="number" class="form-control" name="spent" ng-model="elapsedTimeAliveExploring">
+              <label for="explorer-elapsed">Time Spent <small>(seconds)</small></label>
+              <input id="explorer-elapsed" type="number" class="form-control" name="spent" ng-model="elapsedTimeAliveExploring">
             </div>
 
             <div class="col-sm-6">
-              <label>Return Duration <small>(seconds)</small></label>
-              <input type="number" class="form-control" name="return" ng-model="returnTripDuration">
+              <label for="explorer-return">Return Duration <small>(seconds)</small></label>
+              <input id="explorer-return" type="number" class="form-control" name="return" ng-model="returnTripDuration">
             </div>
           </div>
 
@@ -556,7 +579,7 @@
       <div class="actors list-group col-sm-4 record-list" aria-label="Wasteland Mr. Handies">
         <div class="list-heading">RECORDS <span>{{ wastelandTeams2.length }}</span></div>
         <p class="empty-records" ng-show="!(wastelandTeams2.length)">No records found.</p>
-        <button type="button" ng-repeat="t in wastelandTeams2" ng-click="editTeam(t);" ng-class="{ 'active': team == t }"
+        <button type="button" ng-repeat="t in wastelandTeams2" ng-click="editTeam(t);" ng-class="{ 'active': team == t }" ng-attr-aria-pressed="{{team == t ? 'true' : 'false'}}"
           class="list-group-item">{{ t.actor.name }}</button>
       </div>
 
@@ -567,13 +590,13 @@
         <form name="wastelandForm">
           <div class="form-group row">
             <div class="col-sm-6">
-              <label>Time Spent <small>(seconds)</small></label>
-              <input type="number" class="form-control" name="spent" ng-model="elapsedTimeAliveExploring">
+              <label for="handy-elapsed">Time Spent <small>(seconds)</small></label>
+              <input id="handy-elapsed" type="number" class="form-control" name="spent" ng-model="elapsedTimeAliveExploring">
             </div>
 
             <div class="col-sm-6">
-              <label>Return Duration <small>(seconds)</small></label>
-              <input type="number" class="form-control" name="return" ng-model="returnTripDuration">
+              <label for="handy-return">Return Duration <small>(seconds)</small></label>
+              <input id="handy-return" type="number" class="form-control" name="return" ng-model="returnTripDuration">
             </div>
           </div>
 
@@ -648,6 +671,19 @@
       <button type="button" class="btn btn-default" ng-click="section = 'extras'">Return to tools</button>
       <button type="button" class="btn btn-default" ng-click="section = 'vault'">Return to vault</button>
     </div>
+    </div>
+    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName">
+      <h2 id="guide-heading">How to edit a Fallout Shelter save file</h2>
+      <p>This free, unofficial, open-source Fallout Shelter save editor lets you modify a compatible encrypted .sav file directly in your browser. No account or installation is required. Save contents are processed locally, not uploaded to a server.</p>
+      <h3>Vault, dweller and inventory editing</h3>
+      <p>Change caps, food, water, power, lunchboxes and Nuka-Cola Quantums; edit dweller health, happiness and S.P.E.C.I.A.L. attributes; manage weapons, outfits, pets and crafting recipe unlocks. Use the management tools to create residents and export dweller statistics.</p>
+      <h3>Getting started</h3>
+      <ol><li>Close the game and make a separate backup of your original vault save.</li><li>Copy a compatible PC or mobile .sav file to an accessible location, then choose Open save.</li><li>Edit your vault, dwellers or inventory, then choose Save vault to download the modified file.</li><li>Restore the edited file to the game's save location. Keep the original backup until you have verified the result.</li></ol>
+      <h3>Compatibility and save conversion</h3>
+      <p>Save locations and access depend on the game edition and device. Not all versions, platforms or catalog entries have been verified. The <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Fallout Shelter save decryptor and encryptor</a> converts compatible SAV and JSON files locally without changing the loaded vault.</p>
+      <p>Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor#readme">project documentation</a>, <a href="https://github.com/kaotickj/fallout-shelter-save-editor/issues">report an issue</a>, or review the <a href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()">responsible-use disclaimer</a>. This project is not affiliated with or endorsed by Bethesda.</p>
+      <noscript><p>JavaScript is required to open, edit and convert saves. Enable JavaScript to use the editor.</p></noscript>
+    </section>
     </main>
     <footer class="site-footer">
       <div><span class="footer-dot"></span> LOCAL PROCESSING / NO SAVE UPLOADS</div>
@@ -655,6 +691,7 @@
         <a href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()">Disclaimer</a>
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source code</a>
         <a href="https://github.com/kaotickj">Kaotick Jay</a>
+        <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/ACCESSIBILITY.md">Accessibility</a>
       </div>
     </footer>
     </div><div class="terminal-bezel-label terminal-bezel-bottom" aria-hidden="true"><span>STANDALONE ACCESS TERMINAL</span><span>POWER &#9679;</span></div>
@@ -673,6 +710,7 @@
   <script src="js/shelter.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
+  <script src="js/terminal-accessibility.js"></script>
 </body>
 
 
