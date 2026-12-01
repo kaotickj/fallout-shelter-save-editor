@@ -143,7 +143,9 @@
 
             <div class="col-sm-4">
               <label>Unlock All Recipes</label><br>
-              <button type="button" class="btn btn-primary" ng-click="unlockrecipes()">Activate</button>
+              <button type="button" class="btn btn-primary" ng-click="unlockrecipes()" ng-disabled="!recipeCatalogAvailable">Catalog {{recipeCatalogVersion}} ({{recipeCatalogCount}})</button>
+              <button type="button" class="btn btn-default" ng-click="unlockrecipes(true)">Legacy (301)</button>
+              <p class="help-block">Use Legacy for older game versions. Some seasonal recipes require special workshops or vault types. Back up your save first.</p>
             </div>
           </div>
 
@@ -556,6 +558,7 @@
   <script src="js/json2.min.js"></script>
   <script src="js/aes.js"></script>
   <script src="js/FileSaver.js"></script>
+  <script src="js/recipe-catalog.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/jscolor.js"></script>
 </body>

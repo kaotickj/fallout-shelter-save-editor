@@ -34,10 +34,30 @@ function runTests(source, preset) {
   var empty = editor(saveWith({ recipes: [] }));
   empty.scope.unlockrecipes();
   var catalog = empty.scope.save.survivalW.recipes.slice();
-  check(catalog.length === 301, "all 301 original catalog IDs must remain available");
+  check(catalog.length >= 381, "expanded catalog must retain at least 381 recipe IDs");
   check(new Set(catalog).size === catalog.length, "catalog must have unique IDs");
   check(catalog.indexOf("Shotgun_Rusty") !== -1 && catalog.indexOf("PowerArmor_51f") !== -1,
     "weapon and outfit recipes must both be included");
+
+  var legacyMode = editor(saveWith({ recipes: [] }));
+  legacyMode.scope.unlockrecipes(true);
+  var originalCatalog = legacyMode.scope.save.survivalW.recipes.slice();
+  check(originalCatalog.length === 301, "legacy mode must retain 301 IDs");
+  equal(catalog.slice(0, 301), originalCatalog, "expanded catalog must retain original IDs and order");
+  ["BOSAssaultRifle", "GaussPistol_Focused", "PlasmaCaster", "NCR_Ranger", "Vault33Suit"].forEach(function (id) {
+    check(catalog.indexOf(id) !== -1 && originalCatalog.indexOf(id) === -1, "new recipe missing: " + id);
+  });
+  ["CafeteriaAnniversary", "WeaponFactory_Ultracite", "None", "Fist"].forEach(function (id) {
+    check(catalog.indexOf(id) === -1, "non-equipment ID added: " + id);
+  });
+  var legacyExisting = editor(saveWith({ recipes: ["Vault33Suit", "FutureWeapon_Test"] }));
+  legacyExisting.scope.unlockrecipes(true);
+  equal(legacyExisting.scope.save.survivalW.recipes, ["Vault33Suit", "FutureWeapon_Test"].concat(originalCatalog),
+    "legacy mode must preserve newer unlocked recipes");
+  legacyExisting.scope.unlockrecipes(true);
+  check(legacyExisting.scope.save.survivalW.recipes.length === 303, "legacy mode must be idempotent");
+  legacyExisting.scope.unlockrecipes();
+  check(legacyExisting.scope.save.survivalW.recipes.length === catalog.length + 1, "expanded mode adds previously locked recipes");
 
   var existing = ["FutureWeapon_Test", "PowerArmor_51f", "FutureOutfit_Test", "Shotgun_Rusty"];
   var survival = { recipes: existing.slice(), weapons: ["unchanged"], outfits: ["unchanged"] };
@@ -81,13 +101,13 @@ function runTests(source, preset) {
     check(JSON.stringify(bad.scope.save) === before, "unsupported survivalW format must not be modified");
     check(bad.messages[0].indexOf("Unable") === 0, "unsupported survivalW format must report failure");
   });
-  return "PASS: catalog, preservation, unrelated data, idempotence, existing duplicates, complete save, legacy preset, invalid formats";
+  return "PASS: expanded and legacy catalogs, mode switching, preservation, unrelated data, idempotence, existing duplicates, complete save, legacy preset, invalid formats";
 }
 
 if (typeof require !== "undefined" && require.main === module) {
   const fs = require("node:fs");
   const path = require("node:path");
   const root = path.resolve(__dirname, "..");
-  console.log(runTests(fs.readFileSync(path.join(root, "js/shelter.js"), "utf8"),
+  console.log(runTests(fs.readFileSync(path.join(root, "js/recipe-catalog.js"), "utf8") + "\n" + fs.readFileSync(path.join(root, "js/shelter.js"), "utf8"),
     JSON.parse(fs.readFileSync(path.join(root, "presets/NewSave.json"), "utf8"))));
 }
