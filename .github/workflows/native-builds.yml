@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'CHANGELOG.md'
       - 'SaveDecrypt.html'
       - 'disclaimer.html'
       - 'js/**'
@@ -16,6 +17,7 @@ on:
     branches: [main]
     paths:
       - 'index.html'
+      - 'CHANGELOG.md'
       - 'SaveDecrypt.html'
       - 'disclaimer.html'
       - 'js/**'
@@ -147,6 +149,9 @@ jobs:
           grep -Fx 'assets/js/native-save.js' apk-entries.txt
           grep -Fx 'assets/js/shelter.js' apk-entries.txt
           grep -Fx 'assets/css/terminal-font.css' apk-entries.txt
+          grep -Fx 'assets/CHANGELOG.md' apk-entries.txt
+          grep -Fx 'assets/js/terminal-about.js' apk-entries.txt
+          unzip -p "$apk" assets/CHANGELOG.md | cmp - CHANGELOG.md
           mkdir -p out
           cp "$apk" out/Fallout-Shelter-Save-Editor-0.1.0-android-debug.apk
           (cd out && sha256sum *.apk > SHA256SUMS.txt)

@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const axePath = require.resolve("axe-core/axe.min.js");
 const root = path.resolve(__dirname, "..");
 const screenshots = path.join(root, "test-artifacts");
-const mime = { ".html":"text/html", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
+const mime = { ".html":"text/html", ".md":"text/plain; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
   const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
@@ -55,6 +55,26 @@ async function main() {
       assert.equal(await page.evaluate(()=>document.activeElement.className),"skip-link");
       await page.keyboard.press("Enter");
       assert.equal(await page.evaluate(()=>document.activeElement.id),"editor-main");
+      // The full archive must work before loading a save, at each viewport.
+      const aboutTab = page.getByRole("button",{name:"About",exact:true});
+      await aboutTab.click();
+      await visible(page.getByRole("heading",{name:"About",exact:true}));
+      await visible(page.getByText("[OK] Local project archive loaded.",{exact:true}));
+      await visible(page.getByRole("heading",{name:"Project lineage and attribution"}));
+      assert.equal(await aboutTab.getAttribute("aria-current"),"page");
+      await page.waitForFunction(()=>document.activeElement.matches(".about-panel .panel-heading h2"));
+      const changelog = fs.readFileSync(path.join(root,"CHANGELOG.md"),"utf8");
+      const headings = [...changelog.matchAll(/^#{1,4}\s+(.+)$/gm)].map(m=>m[1]);
+      assert.deepEqual(await page.locator("#about-archive :is(h3,h4,h5,h6)").allTextContents(),headings);
+      assert.ok(await page.locator("#about-archive").getByText(/TheCreatorJames \/ TotalTechGeek/).count());
+      assert.ok(await page.locator("#about-archive").getByRole("link",{name:"original shelter-editor repository"}).count());
+      assert.equal(await page.locator(".credit-line").count(),0);
+      await noOverflow(page,width+" about");
+      if(width===1440) await audit(page,"about");
+      if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-about.png")});
+      await page.getByRole("button",{name:"Return to vault"}).click();
+      await visible(page.getByRole("heading",{name:"Welcome, Overseer."}));
+      await page.waitForFunction(()=>document.activeElement.matches(".vault-panel .instructions h2"));
       const nativePicker = page.getByLabel("Open save",{exact:true});
       await nativePicker.focus();
       assert.equal(await page.evaluate(()=>document.activeElement.id),"sav_file");
@@ -115,6 +135,12 @@ async function main() {
       if(width===1440) await audit(page,"management");
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await visible(page.getByRole("heading",{name:"Terminal tools"}));
+      const aboutURL=page.url();
+      await page.getByRole("button",{name:"About",exact:true}).click();
+      await visible(page.getByRole("heading",{name:"About",exact:true}));
+      assert.equal(page.url(),aboutURL);
+      assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
+      await page.getByRole("button",{name:"Tools",exact:true}).click();
       await noOverflow(page,width + " tools");
       // Both utility screens must stay in the same terminal and preserve the active save.
       const documentURL=page.url();
@@ -189,6 +215,20 @@ async function main() {
       await noOverflow(page,width + " decryptor");
       assert.deepEqual(errors, [], "browser errors at " + width);
       if(width===1440){
+        await page.goto(url+"/?view=about");
+        await visible(page.getByRole("heading",{name:"About",exact:true}));
+        await visible(page.getByText("[OK] Local project archive loaded.",{exact:true}));
+        // Treat even unexpected raw HTML as text; reject unsafe link schemes.
+        await page.route("**/CHANGELOG.md",route=>route.fulfill({status:200,contentType:"text/plain",body:"# Fallout Shelter Save Editor Changelog\n\n<img src=x onerror=alert(1)>\n\n[Unsafe](javascript:alert(1))"}));
+        await page.reload();
+        await visible(page.getByText("[OK] Local project archive loaded.",{exact:true}));
+        assert.equal(await page.locator("#about-archive img, #about-archive a").count(),0);
+        await page.unroute("**/CHANGELOG.md");
+        await page.route("**/CHANGELOG.md",route=>route.fulfill({status:404,body:"Not found"}));
+        await page.reload();
+        await visible(page.getByText(/Local archive unavailable/));
+        await visible(page.getByRole("link",{name:"Changelog on GitHub"}));
+        await page.unroute("**/CHANGELOG.md");
         await page.goto(url+"/disclaimer.html");
         await visible(page.getByRole("heading",{name:"Disclaimer and Justification"}));
         await page.goto(url+"/SaveDecrypt.html");

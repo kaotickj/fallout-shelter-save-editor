@@ -314,3 +314,17 @@ label { font-size:18px; font-weight:400; color:var(--green); }
 .file-command:focus-within .file-trigger { outline:none; }
 .save-file-control:focus-visible { outline:3px solid var(--amber); outline-offset:3px; }
 @media(max-width:767px) { .save-file-control { width:100%; } }
+
+/* The system archive is part of the same CRT document surface. */
+.about-panel article { max-width:85ch; min-width:0; overflow-wrap:anywhere; }
+.about-links { display:flex; flex-wrap:wrap; gap:8px 22px; margin:12px 0 18px; }
+.about-links a { padding:6px 0; }
+.archive-document h4 { font:inherit; font-size:23px; color:var(--green); border-top:1px dashed var(--line); padding-top:16px; margin:28px 0 14px; }
+.archive-document h5 { font:inherit; color:var(--green); font-size:19px; margin:18px 0 8px; }
+.archive-document ul { padding-inline-start:1.5em; margin:0 0 16px; }
+.archive-document li { margin:0 0 8px; }
+.archive-document strong { color:var(--green); }
+.archive-document code { font:inherit; background:var(--field); color:var(--bright); white-space:normal; overflow-wrap:anywhere; }
+.archive-document a { overflow-wrap:anywhere; }
+.about-panel > .btn { margin-top:12px; }
+@media(max-width:767px) { .archive-document h4 { font-size:21px; } .archive-document ul { padding-inline-start:1.15em; } }
