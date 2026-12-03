@@ -363,6 +363,22 @@ Merged and deployed to GitHub Pages on December 3, 2026.
 
 Sources: [PR #16](https://github.com/kaotickj/fallout-shelter-save-editor/pull/16), [merged commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/f8b48e7d3e745879ad3f4a1825a6a4be9726c3f0), [browser validation](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889776), [native builds](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889708), [successful Pages deployment](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47198448668), [interface documentation](docs/terminal-ui.md), [artwork provenance](docs/pipboy-art-prompts.md), [audio resources and regeneration](docs/pipboy-audio.md).
 
+## 2026-12-03 | Two-station Pip-Boy radio
+
+### Added
+
+- Radio tab available with or without a loaded vault, with Goodneighbor Blues as the first/default station and Plague Radio as the second.
+- Explicit Play/Stop control, independent radio volume, station selection and a decorative Pip-Boy receiver display. Playback continues while switching editor tabs, and changing station during playback retunes the stream.
+- Device-local station and volume preferences without autoplay, plus visible connection, buffering and error states. Stop disconnects the stream, and cancelled requests cannot restart it.
+- Browser regression coverage using intercepted audio fixtures for actual media decoding, retuning, cancellation, retry, silent preferences, mobile accessibility and encrypted save preservation.
+
+### Changed
+
+- The editor now includes optional online radio. Save editing, artwork and interface sound effects remain local and available offline.
+- Desktop and Android wrappers permit the two exact HTTPS station streams as media. Android requests internet access for radio; other remote content and navigation remain restricted.
+
+Sources: [radio behavior and integration](docs/radio.md), [native build documentation](docs/native-builds.md).
+
 ## Native release status
 
 As of December 3, 2026, the latest published native release remains [v0.1.0 Native Preview](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), published December 1, 2026. The dated December 3 entries above record merged development, and the web interface changes are deployed to GitHub Pages. Those changes are not included in the existing v0.1.0 download assets; a successful native build does not publish a new release automatically.
