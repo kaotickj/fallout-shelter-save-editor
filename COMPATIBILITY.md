@@ -45,6 +45,23 @@ Three new specimens remain private. The new ordinary-box synchronization tests p
 
 The additional Experimental save passed independent AES decryption and byte-identical encryption round-trip testing. Compared with revision 30, revision 36 retains the same season and adds exactly one resident record, with an intact entrance reference. No private save or personal character names are published.
 
+## Additional in-game qualification (2026-12-03)
+
+Owner reports successful Experimental 2.7.0 tests of the following operations after the updated editor was deployed:
+
+| Operation | Result |
+| --- | --- |
+| Food, water and power reserves | Passed, owner-reported |
+| Add and open all four ordinary box types (lunchbox, Mr. Handy, pet carrier, starter pack) | Passed, owner-reported |
+| Stimpak and RadAway quantities | Passed, owner-reported |
+| Maximize individual dweller SPECIAL | Passed, owner-reported |
+| Change individual dweller equipment | Passed, owner-reported |
+| Equip pet | Passed, owner-reported |
+| Accept all waiting dwellers | Passed, owner-reported |
+| Maximize SPECIAL for all dwellers | Passed, owner-reported |
+
+These are functional in-game observations. The precise deployed commit was not independently captured during the tests, and no corresponding post-test save has yet been supplied for these additional operations. Do not infer specific equipment categories, stored-pet transfers, individual arrival admission mechanics, preservation of unrelated data, or successful subsequent save/reload from these reports alone. Earlier pending statements about opening boxes and mass SPECIAL testing are superseded by this report. Remaining qualification includes other vault types, other platforms, and the operations not explicitly tested.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
