@@ -37,6 +37,12 @@ var overseerOps = (function(){
     check(stats.length===7&&stats.every(x=>Number.isInteger(x)&&x>=1&&x<=10),"Invalid SPECIAL attributes.");
     var res={Nuka:0,Food:0,Energy:0,Water:0,StimPack:0,RadAway:0,Lunchbox:0,MrHandy:0,PetCarrier:0,NukaColaQuantum:0};
     var d={serializeId:id,name:name,lastName:last,happiness:{happinessValue:50},health:{healthValue:105,maxHealth:105,radiationValue:0,permaDeath:false,lastLevelUpdated:1},experience:{experienceValue:0,currentLevel:1,storage:0,accum:0,needLvUp:false,wastelandExperience:0},relations:{relations:[],partner:-1,lastPartner:-1,ascendants:[-1,-1,-1,-1,-1,-1]},equipment:{storage:{resources:Object.assign({},res),bonus:Object.assign({},res)},inventory:{items:[]}},gender:gender,stats:{stats:[1].concat(stats).map(x=>({value:x,mod:0,exp:0}))},pregnant:false,babyReady:false,assigned:false,sawIncident:false,WillGoToWasteland:false,WillBeEvicted:false,IsEvictedWaitingForFollowers:false,skinColor:4293511599,hairColor:4294967295,outfitColor:4294967295,pendingExperienceReward:0,hair:"08",equipedOutfit:slot("jumpsuit","Outfit"),equipedWeapon:slot("Fist","Weapon"),savedRoom:-1,lastChildBorn:-1,rarity:rarity,deathTime:-1,deathSource:0};
+    // The observed 2.7.0 waiting and admitted records omit the old
+    // equipment container and include wasTemporarilyAssigned.
+    if (String(s.appVersion||"").trim()==="2.7.0") {
+      delete d.equipment;
+      d.wasTemporarilyAssigned=false;
+    }
     if(def){
       d.uniqueData=def.id;d.equipedOutfit=slot(def.outfitId,"Outfit");d.equipedWeapon=slot(def.weaponId||"Fist","Weapon");
       if(!def.randomBody){d.skinColor=def.skinColor>>>0;d.hairColor=def.hairColor>>>0;if(def.hair)d.hair=def.hair;if(def.faceMask)d.faceMask=def.faceMask;}
