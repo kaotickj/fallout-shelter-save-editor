@@ -96,6 +96,10 @@ The two specimens both contain 19 dwellers at 100% happiness and full health wit
 
 Next qualification: build a newly unlocked room, collect each completed objective reward and confirm new objectives appear, then save and reload. Clarify whether revision 46 was exported directly from the editor or saved by the game before interpreting differences.
 
+## Room unlock acceptance (2026-12-03)
+
+The owner clarified that the revision 46 snapshot resulted from overwriting a newer save, explaining the non-monotonic revision sequence. It is not evidence of an editor defect. Following the room-unlock test, the owner confirmed that all rooms are present and buildable in the Experimental 2.7.0 vault. Room unlocking therefore passes owner-reported in-game functional acceptance, in addition to the saved-state evidence of 20 claimed unlock records. Actual construction of every room type and persistence after another game save/reload have not been separately demonstrated. Objective reward collection and replacement remain pending.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
