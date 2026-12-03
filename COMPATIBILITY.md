@@ -110,6 +110,12 @@ The vault has a live emergency record (active true, currentWave 0, cicleTaskId 1
 
 Private specimens Vault4(6).sav and Vault4(7).sav both decrypt successfully and independently re-encrypt byte-for-byte. Their versionCount (57) and last-save timestamp match. Recursive comparison with exact decimal values identifies exactly four changed leaves: currentStateName on rooms 31, 32 and 90 changes Working to Idle; on room 103, RoomFixed to Idle. Vault emergencyData is identical, including active=true and cicleTaskId=106; the cycle task remains present and unpaused. Room 103 retains emergencyDone=true. Thus the operation fails saved-state emergency clearing and unnecessarily resets normally working room states. Subsequent game behavior is not established by these files. Do not mark this feature passed; obtain a naturally resolved incident control before designing a safe task/state repair. Both private specimens remain unchanged.
 
+## Emergency-clear follow-up: game-resaved revision 58
+
+The owner loaded the edited revision 57 and resaved in Fallout Shelter. Independent OpenSSL AES-256-CBC decryption and byte-identical re-encryption of revision 58 passed. The embedded last-save timestamp advanced. Vault emergencyData.active is now false, cicleTaskId and emergency-specific consumption fields are absent, task 106 is absent from the active task list, and randomEventTaskId remains 13. Rooms 31, 32 and 90 have returned to Working; room 103 is Working and retains emergencyDone=true. Room 33 has also begun Working. Population remains 22 and seasonId remains Enclave_26_10.
+
+The edited save was accepted and the emergency is cleared in the subsequent game state. This supersedes the earlier uncertainty about post-load behavior, but does not isolate whether the editor's room-state reset caused the resolution or whether the incident would have ended naturally. The earlier saved-state defect (indiscriminate room-state resets and unchanged active emergency/task) remains established. Record successful game load and incident resolution, not complete qualification of the emergency-clear implementation. A matched untreated control or naturally resolved incident sample is still needed before implementing a targeted repair. All specimens remain private and unchanged.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
