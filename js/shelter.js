@@ -349,7 +349,7 @@ app.controller('dwellerController', function ($scope) {
   $scope.petCatalog = typeof shelterPetCatalog !== "undefined" ? shelterPetCatalog.pets : [];
   $scope.petCatalogVersion = typeof shelterPetCatalog !== "undefined" ? shelterPetCatalog.gameVersion : "";
   $scope.petCatalog.forEach(function (p) { petDefinitions[p.id] = p; });
-  $scope.petDraft = {id: "", strength: "max"};
+  $scope.petDraft = {id: "", strength: "max", stored: null};
   $scope.petLabel = function (p) {
     return p.name + " | " + p.breed + " | " + (p.rarity === "None" ? "Unspecified rarity" : p.rarity) +
       (p.hidden ? " | Hidden" : "") + (p.craftOnly ? " | Craft-only" : "") +
@@ -391,10 +391,35 @@ app.controller('dwellerController', function ($scope) {
     var d=selectedDweller();
     return !!d && compatiblePet(d.equippedPet);
   };
-  $scope.canEquipPet = function () {
+  $scope.petEquipBlock = function () {
     var d=selectedDweller();
-    return !!d && !$scope.hasPetSlot() && !!$scope.selectedPetDefinition() &&
-      (!d.experience || d.experience.currentLevel !== 0) && (!d.health || d.health.healthValue > 0);
+    if (!d) return "Select a dweller.";
+    if ($scope.hasPetSlot()) return "Unequip the current pet first.";
+    if (!d.experience || d.experience.currentLevel <= 0 || !d.health || !(d.health.healthValue > 0))
+      return "Select a living adult dweller.";
+    var queue=$scope.save.dwellerSpawner && $scope.save.dwellerSpawner.dwellersWaiting;
+    if (!Array.isArray(queue)) return "Entrance queue format is unsupported.";
+    if (queue.some(function(w){return w && w.charType==="Dweller" && w.dwellerId===d.serializeId;}))
+      return "Admit this dweller into the vault in-game before equipping a pet.";
+    return "";
+  };
+  $scope.canEquipPet = function () {
+    return !$scope.petEquipBlock() && !!$scope.selectedPetDefinition();
+  };
+  $scope.storedPetChoices = function () {
+    var items=inventoryItems();
+    return items ? items.filter(compatiblePet) : [];
+  };
+  $scope.canEquipStoredPet = function () {
+    var items=inventoryItems(), pet=$scope.petDraft.stored;
+    return !$scope.petEquipBlock() && !!items && items.indexOf(pet)!==-1 && compatiblePet(pet);
+  };
+  $scope.equipStoredPet = function () {
+    if (!$scope.canEquipStoredPet()) return;
+    var items=inventoryItems(),pet=$scope.petDraft.stored;
+    $scope.dweller.equippedPet=pet;
+    items.splice(items.indexOf(pet),1);
+    $scope.petDraft.stored=null;
   };
   $scope.canRepairPet = function () {
     var d=selectedDweller(), pet=d && d.equippedPet;
