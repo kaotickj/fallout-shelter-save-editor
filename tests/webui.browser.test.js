@@ -55,16 +55,6 @@ async function main() {
       assert.equal(await page.evaluate(()=>document.activeElement.className),"skip-link");
       await page.keyboard.press("Enter");
       assert.equal(await page.evaluate(()=>document.activeElement.id),"editor-main");
-      const nativePicker = page.getByLabel("Open save",{exact:true});
-      await nativePicker.focus();
-      assert.equal(await page.evaluate(()=>document.activeElement.id),"sav_file");
-      const [chooser] = await Promise.all([
-        page.waitForEvent("filechooser"),
-        nativePicker.press("Space")
-      ]);
-      assert.equal(await chooser.element().getAttribute("id"),"sav_file");
-      if(width===1440) await audit(page,"welcome");
-      if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
       // The full archive must work before loading a save, at each viewport.
       const aboutTab = page.getByRole("button",{name:"About",exact:true});
       await aboutTab.click();
@@ -72,7 +62,7 @@ async function main() {
       await visible(page.getByText("[OK] Local project archive loaded.",{exact:true}));
       await visible(page.getByRole("heading",{name:"Project lineage and attribution"}));
       assert.equal(await aboutTab.getAttribute("aria-current"),"page");
-      assert.equal(await page.evaluate(()=>document.activeElement.textContent),"About");
+      await page.waitForFunction(()=>document.activeElement.matches(".about-panel .panel-heading h2"));
       const changelog = fs.readFileSync(path.join(root,"CHANGELOG.md"),"utf8");
       const headings = [...changelog.matchAll(/^#{1,4}\s+(.+)$/gm)].map(m=>m[1]);
       assert.deepEqual(await page.locator("#about-archive :is(h3,h4,h5,h6)").allTextContents(),headings);
@@ -84,6 +74,16 @@ async function main() {
       if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-about.png")});
       await page.getByRole("button",{name:"Return to vault"}).click();
       await visible(page.getByRole("heading",{name:"Welcome, Overseer."}));
+      const nativePicker = page.getByLabel("Open save",{exact:true});
+      await nativePicker.focus();
+      assert.equal(await page.evaluate(()=>document.activeElement.id),"sav_file");
+      const [chooser] = await Promise.all([
+        page.waitForEvent("filechooser"),
+        nativePicker.press("Space")
+      ]);
+      assert.equal(await chooser.element().getAttribute("id"),"sav_file");
+      if(width===1440) await audit(page,"welcome");
+      if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
       // Real encryption and file-input path, rather than injecting Angular save state.
       const preset = JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
       const encoded = await page.evaluate(save => {
