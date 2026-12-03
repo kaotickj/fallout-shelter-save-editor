@@ -78,7 +78,7 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (request.isForMainFrame() && local(uri)) return false;
-                if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme()) && "github.com".equals(uri.getHost())) {
+                if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme()) && ("github.com".equals(uri.getHost()) || ("robot9706.github.io".equals(uri.getHost()) && uri.getPath()!=null && uri.getPath().startsWith("/FSSE/"))) && uri.getUserInfo()==null && uri.getPort()==-1) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW,uri)); } catch (Exception ex) { notifyUser("No external browser available."); }
                 }
                 return true;
