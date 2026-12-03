@@ -100,6 +100,12 @@ Next qualification: build a newly unlocked room, collect each completed objectiv
 
 The owner clarified that the revision 46 snapshot resulted from overwriting a newer save, explaining the non-monotonic revision sequence. It is not evidence of an editor defect. Following the room-unlock test, the owner confirmed that all rooms are present and buildable in the Experimental 2.7.0 vault. Room unlocking therefore passes owner-reported in-game functional acceptance, in addition to the saved-state evidence of 20 claimed unlock records. Actual construction of every room type and persistence after another game save/reload have not been separately demonstrated. Objective reward collection and replacement remain pending.
 
+## Experimental revision 57: construction, objective progression and active incident
+
+Independent OpenSSL AES-256-CBC decryption and re-encryption of the private revision 57 specimen returned identical encrypted bytes. Comparison with revision 46 confirms all 20 claimed room unlock records persist and two new room records exist (NukaCola, level 2; Water2). The previous three completed objective IDs (WastelandT1, RushT1, RoomT1) are absent from the new active slots, replaced by WaterTut1, LevelUpT1 and FoodTut1. LevelUpT1 is completed with its requirement satisfied. This demonstrates objective replacement, not an independently isolated reward-balance comparison. Six event theme records remain crafted and claimed; application of an unlocked theme is not demonstrated by this comparison.
+
+The vault has a live emergency record (active true, currentWave 0, cicleTaskId 106); its task exists and is unpaused. The NukaCola room has currentStateName RoomFixed and emergencyDone true. Incident species/type is not established. This specimen is suitable as a before-control for testing emergency clearing, with an independent subsequent load and save. Retain the original unchanged. Population is 22; seven waiting entries are present; no duplicate resident IDs or dangling numeric room occupant references were found. Recipe entries remain 389 (382 distinct). No raw private save data or character names are published.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
