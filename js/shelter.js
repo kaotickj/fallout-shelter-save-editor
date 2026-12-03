@@ -954,26 +954,36 @@ app.controller('dwellerController', function ($scope) {
     _lunchboxCount = counts[0]; _handyCount = counts[1];
     _petCarrierCount = counts[2]; _starterPackCount = counts[3];
   }
+  // Game-generated 2.7.0 normal and experimental controls establish
+  // deck "Normal" for box types 0-3. Special decks and unknown types are locked.
   $scope.boxEditBlocked = function () {
     var v = $scope.save.vault;
-    if (!v || !Array.isArray(v.LunchBoxesByType)) return true;
-    if (v.LunchBoxDeckNames !== undefined || v.SeasonPassLunchboxClaims !== undefined ||
-        $scope.save.seasonId || v.seasonId) return true;
-    return v.LunchBoxesByType.some(function(t) { return !Number.isInteger(t) || t < 0 || t > 3; }) ||
-      v.LunchBoxesCount !== v.LunchBoxesByType.length;
+    if (!v || !Array.isArray(v.LunchBoxesByType) ||
+        v.LunchBoxesCount !== v.LunchBoxesByType.length ||
+        v.LunchBoxesByType.some(function(t) { return !Number.isInteger(t) || t < 0 || t > 3; })) return true;
+    var decks = v.LunchBoxDeckNames;
+    if (decks !== undefined) {
+      return String($scope.save.appVersion || "").trim() !== "2.7.0" ||
+        !Array.isArray(decks) || decks.length !== v.LunchBoxesByType.length ||
+        decks.some(function(d) { return d !== "Normal"; });
+    }
+    return String($scope.save.appVersion || "").trim() === "2.7.0" ||
+      v.SeasonPassLunchboxClaims !== undefined || !!$scope.save.seasonId || !!v.seasonId;
   };
   function changeBoxCount(type, val) {
     if ($scope.boxEditBlocked() || !Number.isSafeInteger(val) || val < 0 || val > 100000) return;
     var v = $scope.save.vault, original = v.LunchBoxesByType;
     var count = original.filter(function(t) { return t === type; }).length;
     if (count === val) return;
-    var next = original.slice();
+    var next = original.slice(), decks = Array.isArray(v.LunchBoxDeckNames) ? v.LunchBoxDeckNames.slice() : null;
     if (count > val) {
       for(var i = next.length-1; i >= 0 && count > val; i--) {
-        if(next[i] === type) { next.splice(i,1); count--; }
+        if(next[i] === type) { next.splice(i,1); if(decks) decks.splice(i,1); count--; }
       }
-    } else while(count++ < val) next.push(type);
-    v.LunchBoxesByType = next; v.LunchBoxesCount = next.length;
+    } else while(count++ < val) { next.push(type); if(decks) decks.push("Normal"); }
+    v.LunchBoxesByType = next;
+    if(decks) v.LunchBoxDeckNames = decks;
+    v.LunchBoxesCount = next.length;
     extractCount();
   }
 
