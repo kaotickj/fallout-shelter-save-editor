@@ -116,6 +116,14 @@ The owner loaded the edited revision 57 and resaved in Fallout Shelter. Independ
 
 The edited save was accepted and the emergency is cleared in the subsequent game state. This supersedes the earlier uncertainty about post-load behavior, but does not isolate whether the editor's room-state reset caused the resolution or whether the incident would have ended naturally. The earlier saved-state defect (indiscriminate room-state resets and unchanged active emergency/task) remains established. Record successful game load and incident resolution, not complete qualification of the emergency-clear implementation. A matched untreated control or naturally resolved incident sample is still needed before implementing a targeted repair. All specimens remain private and unchanged.
 
+## Targeted emergency repair (proposed)
+
+The inspected revision 57 active specimen has wave 0, mode 0, zero emergency consumption, an unpaused cycle task with exactly two numeric occurrences of its ID in the entire save, and a single RoomFixed production room with zero damage, emergencyDone=true and empty currentState. Other working rooms have separate production and breeding tasks. Revision 58 shows the inactive emergency shape and removal of that cycle task, with working rooms restored by the game.
+
+The replacement operation is deliberately restricted to this observed 2.7.0 Experimental transitional state. It removes only the cycle task and observed transient emergency fields, sets active=false, and changes only the RoomFixed room to Idle so the game can initialize its production state. It does not manufacture production tasks, alter other working rooms, change lastWaveTime, touch random-event scheduling, or reset emergency history. Already inactive ordinary room states are a no-op. Unknown versions, modes, active waves, consumption, damaged rooms, ambiguous task references, other room states and unfamiliar emergency fields are refused without edits. Even incidental numeric matches of the cycle ID outside its two expected locations block the operation; this conservative restriction can reject otherwise valid saves.
+
+The committed operation passes the synthetic management test harness, including exact expected changes, preservation of unrelated records, idempotence and 13 atomic rejection cases. Browser and native CI and a new game load/save test remain necessary. This is not evidence of support for all incident types or proof of causal resolution by the previous editor. No private specimen has been committed.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
