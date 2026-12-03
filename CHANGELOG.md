@@ -393,7 +393,7 @@ Sources: [PR #18](https://github.com/kaotickj/fallout-shelter-save-editor/pull/1
 - Preserves timestamps and unrelated data, leaves reward claims to the game, and treats transient timed progress as unavailable from the save.
 - The underlying counter behavior was tested on Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. Game acceptance of files exported by the integrated interface remains a separate local validation step. Other seasonal writes and quest resets are unsupported.
 
-Implementation and validation scope: [seasonal tools](docs/seasonal-tools.md).
+Sources: [PR #21](https://github.com/kaotickj/fallout-shelter-save-editor/pull/21), [seasonal tools and validation scope](docs/seasonal-tools.md).
 
 ## Native release status
 

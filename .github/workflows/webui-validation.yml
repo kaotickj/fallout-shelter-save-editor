@@ -24,6 +24,7 @@ jobs:
           node tests/mission-ops.test.js
           node tests/save-compatibility.test.js
           node tests/season-ops.test.js
+          node tests/season-controller.test.js
           node tests/native-export.test.js
       - name: Install pinned browser test dependency
         run: |

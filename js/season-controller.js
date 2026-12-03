@@ -71,13 +71,15 @@ app.controller("seasonController", function ($scope) {
   $scope.readSeasonFile = function (kind, file) {
     if (kind !== "profile" && kind !== "flags") return;
     var ticket = ++sequence[kind];
+    // Invalidate old inputs before another action can use the prepared export.
+    // Angular may defer the view refresh until after this event handler returns.
+    resetChange();
+    if (kind === "profile") profile = null; else flags = null;
+    $scope.season.files[kind] = "";
+    $scope.season.loading[kind] = true;
+    $scope.season.status = "[READING] " + file.name;
     $scope.$applyAsync(function () {
       if (sequence[kind] !== ticket) return;
-      resetChange();
-      if (kind === "profile") profile = null; else flags = null;
-      $scope.season.files[kind] = "";
-      $scope.season.loading[kind] = true;
-      $scope.season.status = "[READING] " + file.name;
       refresh();
     });
     function finish(error, data) {
