@@ -2,32 +2,37 @@
 
 **[Open the free Fallout Shelter Save Editor online](https://kaotickj.github.io/fallout-shelter-save-editor/)**
 
-An unofficial, open-source Fallout Shelter save editor for compatible PC and mobile .sav files. Edit vault resources, dweller SPECIAL stats, weapons, outfits, pets and crafting recipes in your browser. No installation or account is required. Save contents are processed locally.
+An unofficial, open-source Fallout Shelter save editor for compatible PC and mobile .sav files. Edit vault resources, dweller SPECIAL stats, equipment, pets, inventory and crafting recipes in your browser. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
 
 For save conversion, use the [Fallout Shelter save decryptor and encryptor](https://kaotickj.github.io/fallout-shelter-save-editor/?view=decryptor).
 
 ## Features
 
-- Modify vault resources (caps, food, water, power, etc.).
-- Edit dweller stats (health, happiness, strength, etc.).
-- Unlock items and outfits.
-- Change room layouts and capacities.
-- Compatible encrypted saves from PC and mobile editions; access and version compatibility vary.
+- Modify vault resources such as caps, food, water and power.
+- Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
+- Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
+- Remove rocks, unlock rooms and themes, and prepare room-emergency clearing for the next game load. A room-layout or capacity editor is not implemented.
+- Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
+- Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 
 ## Radio and offline use
 
 Open the [Radio tab](https://kaotickj.github.io/fallout-shelter-save-editor/?view=radio), select **Goodneighbor Blues** or **Plague Radio**, and press **Play radio**. Goodneighbor Blues is the first/default station. Playback continues while you use other editor tabs; **Stop radio** disconnects the live stream. Changing station during playback retunes immediately.
 
-Save editing, artwork and interface sound effects remain local and available offline. Live radio requires an internet connection and contacts the selected station only after you start playback. Station and radio volume preferences are remembered on the device, but playback never starts automatically when reopening the editor. See [radio behavior and integration](docs/radio.md).
+Once the web page and its assets have loaded, save editing, artwork and interface sound effects run locally without an internet connection. Reopening the website offline depends on the browser cache; the website is not an installed offline application. Native builds bundle the editor assets for offline use.
+
+Live radio requires an internet connection and contacts the selected station only after you start playback. Station and radio volume preferences are remembered on the device, but playback never starts automatically when reopening the editor. See [radio behavior and integration](docs/radio.md).
+
+## Website and native versions
+
+The deployed website follows the current `main` branch. As of December 3, 2026, the latest published download remains [v0.1.0 Native Preview](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), published December 1. Its existing packages do not include the later December 3 features described here. Newer Actions build artifacts are separate from published releases; see [native builds](docs/native-builds.md) and the [changelog](CHANGELOG.md).
 
 ## Requirements
 
-- **Web Browser**: Any modern web browser (Chrome, Firefox, Safari, Edge, etc.).
-- **Save File**: A compatible *Fallout Shelter* save file (Android, iOS, or PC).
-  - Android: Save files can be extracted via ADB or from the device's storage.
-  - iOS: Use iTunes or access files on a jailbroken device.
-  - PC: Located in `%LOCALAPPDATA%/Fallout Shelter/` (location varies by edition).
+- **Web browser:** A current browser with JavaScript and local file selection/download support. Automated browser coverage currently uses Chromium; it does not qualify every browser or device.
+- **Save file:** An accessible copy of a compatible *Fallout Shelter* `.sav` file and a separate backup of the original.
+- **Access to restore the file:** The editor opens a file you select; it does not retrieve saves from a protected application directory or cloud account. PC, Proton, Android and iOS save locations and permitted transfer methods depend on the game edition and operating system. ADB, desktop backup tools and mobile file managers do not provide universal access to game saves.
 
 ## Usage
 
@@ -36,39 +41,40 @@ Save editing, artwork and interface sound effects remain local and available off
 Navigate to the web app hosted on GitHub Pages:
 [https://kaotickj.github.io/fallout-shelter-save-editor](https://kaotickj.github.io/fallout-shelter-save-editor)
 
-### Step 2: Upload Your Save File
+### Step 2: Open Your Local Save File
 
-1. Click **Open save** or **Choose save file**.
-2. Select the save file from your device:
-   - **Android/iOS**: Extract the save file using the appropriate method (ADB for Android, iTunes for iOS).
-   - **PC**: Find your save file in `%LOCALAPPDATA%/Fallout Shelter/` (location varies by edition).
+1. Close the game and make a separate backup of the save you intend to edit.
+2. Copy that save to a location your browser or native file picker can read.
+3. Click **Open save** or **Choose save file** and select the local `.sav` copy. This imports the file into the editor without uploading it.
 
 ### Step 3: Edit Your Save File
 
 Once the save file is loaded into the app:
+
 - **Vault Resources**: Adjust the amount of caps, food, water, and power.
-- **Booster Packs**: Adjust the number of Lunchboxes, Pet Carriers, Starter Packs, NukaCOla Quantums and Mr. Handies.
+- **Supplies**: Adjust supported lunchbox, pet-carrier, starter-pack and Mr. Handy quantities when the save structure is verified. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
 - **Dwellers**: Modify dweller stats such as health, happiness, and strength.
-- **Rooms**: Change or unlock various room types, or adjust room capacities.
-- **Items**: Unlock items and outfits for your dwellers.
+- **Facilities**: Remove rocks, unlock rooms and themes, or prepare emergency-clearing changes that apply when the exported save is loaded in the game.
+- **Items**: Manage stored weapons, outfits and other supported inventory entries, equip dwellers, and add missing crafting recipe unlocks.
 
 ### Step 4: Save Your Changes
 
 After making changes:
+
 - Click **Save vault** to download the modified save file.
 - Keep a separate backup of the original before replacing any game files.
 
 ### Step 5: Load the Edited Save File in Your Game
 
-- **Android/iOS**: Transfer the modified save file back to your device using the reverse method you used to extract it.
-- **PC**: Place the file back in `%LOCALAPPDATA%/Fallout Shelter/` (location varies by edition).
+Restore the exported file to the save location used by the same game edition and profile, using a transfer method that your platform permits. Mobile restoration can require access that a browser file picker alone does not provide. Load the vault in Fallout Shelter and verify the result before discarding any backup.
 
-Pet companions: create any of 130 catalog pets with legal bonus values, equip or add to storage, repair mismatched records, and unequip safely. See [pet compatibility](docs/pet-compatibility.md).
+Pet companions: the catalog contains 130 definitions with supported bonus ranges. Creation, equipment, storage and repair behavior have documented limits; see [pet compatibility](docs/pet-compatibility.md) before editing a newer or seasonal vault.
 
 ## Limitations
 
 - The web app currently supports basic save file modifications and may not cover every advanced feature of *Fallout Shelter*.
-- Due to browser limitations, certain file types or sizes may not be supported for upload.
+- Save extraction and restoration are separate from editing. Support for one save specimen or operation does not establish compatibility with every release, platform or seasonal vault.
+- The terminal converter rejects files larger than 30 MB; other file access limits depend on the browser or native wrapper.
 - Unlock All Recipes uses a refreshable weapon/outfit catalog (initially 381 IDs from Fallout Shelter 2.5.0), with a Legacy option (301 IDs). Both preserve existing unlocks. The [recipe catalog guide](docs/recipe-catalog.md) explains automatic upstream checks, local game-data extraction, and compatibility limits.
 
 To run the recipe regression tests locally, use `node tests/unlock-recipes.test.js` and `node tests/refresh-recipe-catalog.test.js` (no dependencies required).
@@ -84,6 +90,8 @@ Read the complete [changelog and contributor attribution](CHANGELOG.md), startin
 ## Contributing
 
 Contributions are welcome! If you'd like to add features or report bugs, please submit issues or pull requests via GitHub.
+
+For metadata, canonicals, sitemap maintenance and public verification, see the [search and sharing maintenance guide](docs/seo.md).
 
 ## License
 

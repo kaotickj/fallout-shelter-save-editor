@@ -175,6 +175,13 @@ select:not([multiple]) { appearance: none; background-image: linear-gradient(45d
 .editor-guide { display: flow-root; max-width: none; margin-top: 18px; padding-top: 28px; font-size: 1rem; }
 .editor-guide h2 { font-size: 1.6rem; margin-top: 6px; }.editor-guide h3 { font-size: 1.25rem; }
 .editor-guide p, .editor-guide ol { max-width: 88ch; }
+.guide-shortcut { display: block; margin-top: 12px; font-size: 1rem; }
+.editor-faq { clear: both; margin-top: 30px; padding-top: 24px; border-top: 1px dashed var(--line-strong); }
+.faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+.faq-answer { min-width: 0; padding: 18px 0; border-bottom: 1px solid var(--line); }
+.faq-answer h3 { margin: 0 0 12px; line-height: 1.4; }
+.faq-answer p { margin: 0; }
+.editor-guide .guide-support { margin-top: 24px; }
 .vault-landscape { float: right; width: 40%; max-width: 440px; margin: 8px 0 22px 34px; border: 1px solid var(--line); background: #0002; }
 .vault-landscape img { display: block; width: 100%; height: auto; opacity: .85; }
 .vault-landscape figcaption { text-align: center; font-size: .75rem; line-height: 1.6; padding: 10px; color: var(--muted); border-top: 1px solid var(--line); }
@@ -222,7 +229,8 @@ html[data-pipboy-effects="off"] *, html[data-pipboy-effects="off"] *::before, ht
   .overseer-illustration { max-width: 350px; margin: 0 auto; }.mascot-display { min-height: 235px; }.technician-art { height: 240px; }.mascot-reticle { width: 200px; }
   .readout-label, .overseer-illustration figcaption { font-size: .65rem; }.mascot-callout { font-size: .7rem; }.callout-right { right: 0; }
   .welcome-strip { grid-column: 1; font-size: .7rem; padding-top: 16px; gap: 12px; }.welcome-strip > span { width: 100%; }
-  .vault-landscape { float: none; width: 100%; max-width: 450px; margin: 0 0 24px; }.editor-guide { font-size: .95rem; margin-top: 0; }.editor-guide h2 { font-size: 1.4rem; }
+  .vault-landscape { float: none; width: 100%; max-width: 450px; margin: 0 0 24px; }.editor-guide { font-size: 1rem; margin-top: 0; }.editor-guide h2 { font-size: 1.4rem; }
+  .faq-grid { grid-template-columns: minmax(0, 1fr); }
   .box { padding: 20px 0; }.panel-heading h2 { font-size: 1.5rem; }.panel-heading p { font-size: 1rem; }.section-heading { font-size: 1.1rem; padding: 9px 6px; }
   .form-control { font-size: 1.1rem; }label { font-size: 1rem; }.btn { font-size: 1rem; }
   .site-footer { font-size: .75rem; gap: 12px; }.footer-links { gap: 10px 14px; }.terminal-bezel-bottom { padding: 18px 7px 0; }.speaker-grille { width: 55px; }.terminal-bezel-bottom > span:nth-child(2) { font-size: .55rem; text-align: center; }

@@ -377,7 +377,28 @@ Sources: [PR #16](https://github.com/kaotickj/fallout-shelter-save-editor/pull/1
 - The editor now includes optional online radio. Save editing, artwork and interface sound effects remain local and available offline.
 - Desktop and Android wrappers permit the two exact HTTPS station streams as media. Android requests internet access for radio; other remote content and navigation remain restricted.
 
-Sources: [radio behavior and integration](docs/radio.md), [native build documentation](docs/native-builds.md).
+Sources: [PR #18](https://github.com/kaotickj/fallout-shelter-save-editor/pull/18), [radio behavior and integration](docs/radio.md), [native build documentation](docs/native-builds.md).
+
+## 2026-12-03 | Search metadata and editor guidance
+
+### Changed
+
+- Aligned the page title, description, social metadata and factual application schema with the current editor. Legacy redirect pages now declare the same canonical application URL, and the sitemap records the content update date.
+- Expanded the static getting-started and compatibility guidance with eight visible questions and answers. Corrected README claims about room-layout/capacity editing and universal mobile save extraction.
+- Permitted large image previews and excluded dynamic editor/status placeholders from intended search snippets while keeping the static guide available.
+- Clarified that browser save editing runs locally after the page and assets load, optional radio requires an internet connection, and the existing native preview downloads do not include later web development.
+
+### Added
+
+- Original generated share artwork with matching Open Graph, Twitter and application-schema references, plus exact image dimensions and alternative text.
+- Search and sharing maintenance documentation covering canonical URLs, sitemap/robots scope, truthful structured data, image provenance and post-deployment verification.
+- Metadata and static-content regression coverage without changing save-processing behavior.
+
+### Scope
+
+- These changes improve the site's public description and technical consistency. They do not establish a Google ranking, Search Console index status or rich-result eligibility.
+
+Sources: [search and sharing maintenance](docs/seo.md), [editor documentation](README.md).
 
 ## Native release status
 

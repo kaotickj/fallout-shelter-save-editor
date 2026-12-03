@@ -7,7 +7,7 @@ const { chromium } = require("playwright");
 const axePath = require.resolve("axe-core/axe.min.js");
 const root = path.resolve(__dirname, "..");
 const screenshots = path.join(root, "test-artifacts");
-const mime = { ".html":"text/html", ".md":"text/plain; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
+const mime = { ".html":"text/html", ".md":"text/plain; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
   const file = path.resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
@@ -37,9 +37,109 @@ async function main() {
   try {
     const staticPage = await browser.newPage({javaScriptEnabled:false});
     await staticPage.goto(url);
-    await visible(staticPage.getByRole("heading",{name:"How to edit a Fallout Shelter save file"}));
+    const canonical = "https://kaotickj.github.io/fallout-shelter-save-editor/";
+    const searchTitle = "Fallout Shelter Save Editor | Free Online Editor";
+    const meta = selector => staticPage.locator(selector).getAttribute("content");
+    await visible(staticPage.getByRole("heading",{name:"How to edit a Fallout Shelter save file",exact:true}));
+    await visible(staticPage.getByRole("heading",{name:"Fallout Shelter save editor FAQ",exact:true}));
     await visible(staticPage.getByText(/JavaScript is required to open/));
-    assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute("href"),"https://kaotickj.github.io/fallout-shelter-save-editor/");
+    assert.equal(await staticPage.title(),searchTitle);
+    assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute("href"),canonical);
+    assert.equal(await meta('meta[property="og:url"]'),canonical);
+    assert.equal(await meta('meta[property="og:title"]'),searchTitle);
+    assert.equal(await meta('meta[name="twitter:title"]'),searchTitle);
+    const description=await meta('meta[name="description"]');
+    assert.match(description,/Fallout Shelter.*save editor/i);
+    assert.match(description,/compatible/i);
+    assert.equal(await meta('meta[property="og:description"]'),description);
+    assert.equal(await meta('meta[name="twitter:description"]'),description);
+    assert.equal(await meta('meta[name="twitter:card"]'),"summary_large_image");
+    const robots=await meta('meta[name="robots"]');
+    assert.match(robots,/max-image-preview:large/);
+    assert.doesNotMatch(robots,/noindex|nofollow/i);
+
+    const shareImage=await meta('meta[property="og:image"]');
+    assert.ok(shareImage.startsWith(canonical+"assets/images/social-share."),"Social artwork must use the canonical local asset URL");
+    assert.equal(await meta('meta[name="twitter:image"]'),shareImage);
+    assert.ok((await meta('meta[property="og:image:alt"]')).trim().length>0);
+    assert.equal(await meta('meta[name="twitter:image:alt"]'),await meta('meta[property="og:image:alt"]'));
+    const imageWidth=await meta('meta[property="og:image:width"]');
+    const imageHeight=await meta('meta[property="og:image:height"]');
+    assert.match(imageWidth,/^[1-9]\d*$/);
+    assert.match(imageHeight,/^[1-9]\d*$/);
+    const localImage=new URL(shareImage.slice(canonical.length),url+"/").href;
+    const imageSize=await staticPage.evaluate(async src=>{
+      const image=new Image();image.src=src;await image.decode();
+      return {width:image.naturalWidth,height:image.naturalHeight};
+    },localImage);
+    assert.deepEqual(imageSize,{width:Number(imageWidth),height:Number(imageHeight)},"Social image dimensions must match the actual bundled artwork");
+
+    assert.equal(await staticPage.locator('script[type="application/ld+json"]').count(),1);
+    const schema=JSON.parse(await staticPage.locator('script[type="application/ld+json"]').textContent());
+    const nodes=Array.isArray(schema["@graph"])?schema["@graph"]:[schema];
+    const apps=nodes.filter(node=>node["@type"]==="WebApplication");
+    assert.equal(apps.length,1);
+    const app=apps[0];
+    assert.equal(schema["@context"],"https://schema.org");
+    assert.equal(app["@id"],canonical+"#app");
+    assert.equal(app.url,canonical);
+    assert.equal(app.description,description);
+    assert.equal(typeof app.image==="string"?app.image:app.image.url,shareImage);
+    assert.equal(app.isAccessibleForFree,true);
+    const offer=Array.isArray(app.offers)?app.offers[0]:app.offers;
+    assert.equal(offer["@type"],"Offer");
+    assert.equal(Number(offer.price),0);
+    assert.equal(offer.priceCurrency,"USD");
+    const features=Array.isArray(app.featureList)?app.featureList.join(" "):String(app.featureList||"");
+    for(const feature of [/vault|caps/i,/dweller|SPECIAL/i,/pet|inventor|weapon|outfit/i,/mission|objective|quest/i,/SAV.*JSON|JSON.*SAV/i]){
+      assert.match(features,feature,"Structured features should describe the working editor");
+    }
+    (function checkStructuredClaims(value){
+      if(!value||typeof value!=="object")return;
+      const types=Array.isArray(value["@type"])?value["@type"]:[value["@type"]];
+      assert.ok(!types.includes("FAQPage"),"Visible FAQ content must not imply FAQ rich-result eligibility");
+      for(const [key,child] of Object.entries(value)){
+        assert.ok(!["aggregateRating","review","reviews","ratingValue","reviewCount","ratingCount"].includes(key),"Unverified review/rating markup: "+key);
+        checkStructuredClaims(child);
+      }
+    })(schema);
+
+    const guide=staticPage.locator('#guide-heading').locator('xpath=ancestor::section[1]');
+    const faq=staticPage.locator('#faq-heading').locator('xpath=ancestor::section[1]');
+    const guideText=await guide.innerText(),faqText=await faq.innerText();
+    for(const fact of [/compatible/i,/\.sav/i,/back[ -]?up/i,/Save vault/i,/convert|decrypt|encrypt/i])assert.match(guideText,fact,"Static guide must explain usable save editing");
+    for(const fact of [/compatible/i,/access/i,/version|platform|device|edition/i,/\bSAV\b/i,/\bJSON\b/i,/encrypt|decrypt/i,/objective/i,/quest|mission/i,/supported|known|limited|safeguard/i,/offline/i,/radio/i,/internet|online|connection/i])assert.match(faqText,fact,"Static FAQ must answer the documented compatibility and workflow questions");
+    assert.doesNotMatch(guideText,/\{\{/);
+    assert.doesNotMatch(faqText,/\{\{/);
+    assert.equal(await guide.evaluate(element=>!!element.closest('[data-nosnippet]')),false,"Static guide should remain available for search snippets");
+    assert.equal(await faq.evaluate(element=>!!element.closest('[data-nosnippet]')),false,"Static FAQ should remain available for search snippets");
+    assert.ok(await staticPage.locator('#editor-main > [ng-cloak][data-nosnippet]').count(),"Dynamic editor templates should be outside search snippets");
+    // These links must work as ordinary hrefs when Angular and file loading are absent.
+    for(const view of ["decryptor","disclaimer"]){
+      await guide.locator('a[href="?view='+view+'"]').first().click();
+      await staticPage.waitForURL(location=>location.searchParams.get("view")===view);
+      assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute("href"),canonical);
+      assert.equal(await staticPage.locator('#sav_file').inputValue(),"");
+    }
+    const sitemap=await staticPage.evaluate(xml=>{
+      const document=new DOMParser().parseFromString(xml,"application/xml");
+      return {error:!!document.querySelector("parsererror"),urls:Array.from(document.querySelectorAll("url > loc"),element=>element.textContent.trim()),dates:Array.from(document.querySelectorAll("url > lastmod"),element=>element.textContent.trim())};
+    },fs.readFileSync(path.join(root,"sitemap.xml"),"utf8"));
+    assert.equal(sitemap.error,false);
+    assert.deepEqual(sitemap.urls,[canonical],"Sitemap should index the canonical editor, not duplicate utility routes");
+    for(const date of sitemap.dates)assert.match(date,/^\d{4}-\d{2}-\d{2}$/);
+    for(const [filename,view] of [["SaveDecrypt.html","decryptor"],["disclaimer.html","disclaimer"]]){
+      const legacy=await staticPage.evaluate(html=>{
+        const document=new DOMParser().parseFromString(html,"text/html");
+        return {refresh:document.querySelector('meta[http-equiv="refresh"]').content,canonical:document.querySelector('link[rel="canonical"]').getAttribute("href"),links:Array.from(document.querySelectorAll("a"),element=>element.getAttribute("href"))};
+      },fs.readFileSync(path.join(root,filename),"utf8"));
+      assert.equal(legacy.canonical,canonical);
+      assert.equal(legacy.refresh,"0; url=./index.html?view="+view);
+      assert.ok(legacy.links.includes("./index.html?view="+view));
+      await staticPage.goto(url+"/"+filename);
+      await staticPage.waitForURL(location=>location.pathname==="/index.html"&&location.searchParams.get("view")===view);
+      assert.equal(await staticPage.locator('link[rel="canonical"]').getAttribute("href"),canonical);
+    }
     await staticPage.close();
     for (const width of [1440, 390, 320]) {
       const page = await browser.newPage({viewport:{width,height:width > 1000 ? 1000 : 844}, acceptDownloads:true});
