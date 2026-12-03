@@ -87,6 +87,8 @@ async function main() {
       if (width !== 320) await page.screenshot({path:path.join(screenshots,width + "-welcome.png"),fullPage:true});
       // Real encryption and file-input path, rather than injecting Angular save state.
       const preset = JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
+      // Simulate admission of the first resident for equipment tests.
+      preset.dwellerSpawner.dwellersWaiting = preset.dwellerSpawner.dwellersWaiting.filter(w=>w.dwellerId!==preset.dwellers.dwellers[0].serializeId);
       const encoded = await page.evaluate(save => {
         const bits = sjcl.codec.utf8String.toBits(JSON.stringify(save));
         return sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),bits,iv));
@@ -148,7 +150,8 @@ async function main() {
       await visible(page.locator(".terminal-table tbody tr").filter({hasText:"032Pistol"}).first());
       await noOverflow(page,width+" inventory");
       if(width===1440) await audit(page,"inventory");
-      await page.getByRole("button",{name:"Management",exact:true}).click();
+      await page.getByRole("button",{name:/^Dwellers/}).click();
+      await page.getByRole("button",{name:"Add dwellers",exact:true}).click();
       await visible(page.getByRole("heading",{name:"Personnel & records"}));
       await page.getByRole("button",{name:"Create resident"}).click();
       assert.ok(dialogs.some(m=>/entrance queue/.test(m)));
@@ -211,7 +214,7 @@ async function main() {
       assert.deepEqual(decoded.vault.inventory.items[0],expectedPet);
       assert.equal(decoded.vault.inventory.items.filter(x=>x.id==="032Pistol"&&x.type==="Weapon").length,2);
       assert.equal(decoded.dwellers.dwellers.length,10);
-      assert.equal(decoded.dwellerSpawner.dwellersWaiting[9].dwellerId,10);
+      assert.equal(decoded.dwellerSpawner.dwellersWaiting[8].dwellerId,10);
       assert.ok(decoded.survivalW.weapons.includes("N0"));
       // The new persistent file control must allow reopening from Tools.
       await page.locator("#sav_file").setInputFiles({name:"Vault2.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
