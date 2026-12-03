@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Optional radio playback. The WebView still restricts requests to local assets and the two exact HTTPS station streams. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <application android:label="Fallout Shelter Save Editor" android:icon="@drawable/ic_terminal" android:allowBackup="false" android:usesCleartextTraffic="false" android:theme="@android:style/Theme.Material.NoActionBar" android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize" android:windowSoftInputMode="adjustResize">
             <intent-filter>

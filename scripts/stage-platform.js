@@ -12,6 +12,7 @@ for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ic
 // These assets are also needed when the terminal runs without a network in a
 // native wrapper. Fail staging rather than ship a partially themed interface.
 const terminalAssets=["css/pipboy.css","js/pipboy-interface.js","js/pipboy-audio.js",
+ "css/terminal-radio.css","js/terminal-radio.js",
  "assets/images/wasteland-vault.webp","assets/images/vault-technician.webp",
  ...["power","select","error","save","rotary","tab"].map(name=>"assets/audio/"+name+".wav")];
 for(const name of terminalAssets){

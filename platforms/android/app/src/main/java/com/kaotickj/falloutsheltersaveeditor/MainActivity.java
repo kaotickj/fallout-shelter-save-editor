@@ -26,7 +26,9 @@ public final class MainActivity extends Activity {
     private static final int MAX_TEXT = 45_000_000;
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
-    private static final String CSP = "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
+    private static final String RADIO_GOODNEIGHBOR = "https://goodneighborblues.com/radio-stream";
+    private static final String RADIO_PLAGUE = "https://metalfixradio.com/radio-stream";
+    private static final String CSP = "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' " + RADIO_GOODNEIGHBOR + " " + RADIO_PLAGUE + "; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'";
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private final ExportBridge bridge = new ExportBridge();
@@ -51,6 +53,7 @@ public final class MainActivity extends Activity {
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setMediaPlaybackRequiresUserGesture(true);
         settings.setSupportMultipleWindows(false);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
@@ -72,6 +75,11 @@ public final class MainActivity extends Activity {
                         return response;
                     }
                 }
+                // These are the only remote resource exceptions. CSP permits
+                // them only as media, not as scripts, images, frames or fetches.
+                if (!request.isForMainFrame() && "GET".equals(request.getMethod())
+                        && (RADIO_GOODNEIGHBOR.equals(uri.toString())
+                            || RADIO_PLAGUE.equals(uri.toString()))) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden",
                     new HashMap<>(), new ByteArrayInputStream(new byte[0]));
             }
@@ -110,7 +118,8 @@ public final class MainActivity extends Activity {
     }
 
     // The bridge is accessible only in the bundled local page: remote loads and
-    // navigation are blocked, CSP disables subframes, and INTERNET is not requested.
+    // navigation are blocked, CSP disables subframes, and the only remote
+    // exceptions are the two HTTPS radio streams as media subresources.
     // Chunked UTF-16 transport avoids a single oversized WebView IPC message.
     public final class ExportBridge {
         private String name, mime;

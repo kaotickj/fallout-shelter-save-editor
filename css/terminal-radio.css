@@ -1,0 +1,55 @@
+/* A local receiver interface for the optional online stations. */
+.radio-tab-light { display: none; width: 7px; height: 7px; border: 1px solid currentColor; flex: none; }
+#radio-tab[data-radio-state="playing"] .radio-tab-light,
+#radio-tab[data-radio-state="buffering"] .radio-tab-light,
+#radio-tab[data-radio-state="connecting"] .radio-tab-light { display: inline-block; }
+#radio-tab[data-radio-state="playing"] .radio-tab-light { background: currentColor; box-shadow: 0 0 7px var(--glow); }
+.radio-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 30px; align-items: start; }
+.radio-receiver { min-width: 0; padding: 24px; border: 1px solid var(--line-strong); background: linear-gradient(135deg, var(--glow), transparent), var(--field); }
+.radio-readout { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; color: var(--muted); font-size: .875rem; }
+#radio-station-name { color: var(--green); font-size: clamp(1.7rem, 2.5vw, 2.5rem); line-height: 1.3; margin: 26px 0 18px; overflow-wrap: anywhere; }
+.radio-scope { position: relative; overflow: hidden; height: 140px; border-block: 1px solid var(--line); background: linear-gradient(90deg, var(--line) 1px, transparent 1px) 0 0 / 10% 100%, linear-gradient(var(--line) 1px, transparent 1px) 0 0 / 100% 25%; }
+.radio-scope svg { display: block; width: 100%; height: 100%; }
+.radio-scope path { fill: none; stroke: var(--green); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.radio-wave { opacity: 0; }
+.radio-wave-rest { opacity: .55; }
+.radio-scope-sweep { position: absolute; inset: 0; background: linear-gradient(90deg, transparent 65%, var(--glow) 90%, transparent); opacity: 0; pointer-events: none; }
+[data-radio-state="playing"] .radio-wave { opacity: 1; }
+[data-radio-state="playing"] .radio-wave-rest { opacity: 0; }
+[data-radio-state="playing"] .radio-scope-sweep { opacity: 1; animation: radio-scan 4s linear infinite; }
+@keyframes radio-scan { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+.radio-tuner { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: .875rem; margin-top: 24px; }
+.radio-tuner-scale { position: relative; flex: 1; height: 13px; background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 8px); border-bottom: 1px solid var(--line-strong); }
+.radio-tuner-scale::after { content: ""; position: absolute; left: 55%; width: 3px; height: 22px; top: -4px; background: var(--green); }
+.radio-controls { display: grid; gap: 22px; min-width: 0; }
+.radio-controls label { color: var(--green); font-size: 1rem; }
+#radio-station { width: 100%; min-height: 48px; font-size: 1.1rem; background-color: var(--field); }
+.radio-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 13px; min-height: 54px; width: 100%; margin: 0; font-size: 1.2rem; }
+.radio-toggle svg { width: 20px; height: 20px; fill: currentColor; flex: none; }
+.radio-stop-icon { display: none; }
+.radio-toggle[aria-pressed="true"] .radio-play-icon { display: none; }
+.radio-toggle[aria-pressed="true"] .radio-stop-icon { display: block; }
+.radio-volume-label { display: flex; justify-content: space-between; align-items: baseline; gap: 15px; }
+.radio-volume-label output { padding: 0; color: var(--green); font: inherit; font-size: 1rem; }
+#radio-volume { display: block; width: 100%; min-height: 44px; accent-color: var(--green); margin: 0; }
+#radio-status { margin: 0; min-height: 1.55em; font-size: 1rem; overflow-wrap: anywhere; }
+.radio-help, .radio-connection-note { color: var(--muted); font-size: 1rem; line-height: 1.6; margin: 0; }
+.radio-connection-note { margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+@media (max-width: 1000px) { .radio-layout { grid-template-columns: minmax(0, 1fr); gap: 26px; } }
+@media (max-width: 767px) {
+  .radio-receiver { padding: 16px; }
+  .radio-readout, .radio-tuner { font-size: .875rem; }
+  #radio-station-name { font-size: 1.75rem; margin-top: 20px; }
+  .radio-scope { height: 110px; }
+  .radio-controls { gap: 18px; }
+  #radio-station { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce), (prefers-contrast: more) { .radio-scope-sweep { display: none; } }
+html[data-pipboy-effects="off"] .radio-scope-sweep { display: none; }
+@media (forced-colors: active) {
+  .radio-receiver { color: CanvasText; background: Canvas; border-color: ButtonText; }
+  .radio-scope, .radio-tuner { display: none; }
+  .radio-readout, .radio-help, .radio-connection-note, #radio-station-name, .radio-controls label, .radio-volume-label output { color: CanvasText; }
+  #radio-station { background: Canvas; }
+  .radio-toggle[aria-pressed="true"] { border: 3px solid Highlight; }
+}

@@ -51,6 +51,7 @@
   <link rel="stylesheet" href="css/terminal-font.css?v=1">
   <link rel="stylesheet" href="css/style.css?v=6">
   <link rel="stylesheet" href="css/pipboy.css?v=1">
+  <link rel="stylesheet" href="css/terminal-radio.css?v=1">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
@@ -110,6 +111,7 @@
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}" ng-attr-aria-current="{{section == 'inventory' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'missions'" ng-class="{'active':section=='missions'}" ng-attr-aria-current="{{section == 'missions' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-flag" aria-hidden="true"></span> Missions</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}" ng-attr-aria-current="{{section == 'management' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
+      <button type="button" class="tab" id="radio-tab" data-radio-state="off" aria-controls="radio-panel" ng-click="section = 'radio'" ng-class="{ 'active': section == 'radio' }" ng-attr-aria-current="{{section == 'radio' ? 'page' : 'false'}}">Radio <span class="radio-tab-light" aria-hidden="true"></span></button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
       <button type="button" class="tab" ng-click="section = 'about'" ng-class="{ 'active': section == 'about' }" ng-attr-aria-current="{{section == 'about' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span> About</button>
     </nav>
@@ -722,11 +724,38 @@
       </div>
     </div>
 
+    <section class="row box radio-panel" id="radio-panel" data-radio-state="off" ng-show="section == 'radio'" aria-labelledby="radio-heading">
+      <div class="panel-heading"><span class="eyebrow">WASTELAND BROADCAST RECEIVER</span><h2 id="radio-heading">Radio</h2><p>A little company for your time in the vault.</p></div>
+      <div class="radio-layout">
+        <div class="radio-receiver">
+          <div class="radio-readout"><span>LIVE BROADCAST</span><span id="radio-state-readout" aria-hidden="true">RECEIVER OFF</span></div>
+          <h3 id="radio-station-name">Goodneighbor Blues</h3>
+          <div class="radio-scope" aria-hidden="true">
+            <svg viewBox="0 0 560 140" preserveAspectRatio="none" focusable="false">
+              <path class="radio-wave-rest" d="M0 70H560"/>
+              <path class="radio-wave" d="M0 70H25L34 59L43 81L52 70H72L82 42L91 99L101 70H128L141 65L151 74L161 70H182L193 32L203 112L214 70H242L252 58L262 81L272 70H291L304 17L317 123L330 70H352L363 48L374 92L385 70H409L420 61L431 79L442 70H464L475 40L486 101L497 70H522L533 60L544 80L553 70H560"/>
+            </svg>
+            <span class="radio-scope-sweep"></span>
+          </div>
+          <div class="radio-tuner" aria-hidden="true"><span>LOW</span><span class="radio-tuner-scale"></span><span>HIGH</span></div>
+        </div>
+        <div class="radio-controls">
+          <div><label for="radio-station">Radio station</label><select id="radio-station" class="form-control" disabled><option value="goodneighbor">Goodneighbor Blues</option><option value="plague">Plague Radio</option></select></div>
+          <button type="button" class="btn btn-primary radio-toggle" id="radio-toggle" aria-pressed="false" aria-controls="radio-audio" disabled><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="radio-play-icon" d="M6 3L21 12L6 21Z"/><path class="radio-stop-icon" d="M5 5H19V19H5Z"/></svg><span data-radio-toggle-label>Play radio</span></button>
+          <div class="radio-volume-control"><div class="radio-volume-label"><label for="radio-volume">Radio volume</label><output id="radio-volume-value" for="radio-volume">40%</output></div><input id="radio-volume" type="range" min="0" max="100" step="5" value="40" disabled></div>
+          <p id="radio-status" class="terminal-log" role="status" aria-live="polite" aria-atomic="true">Radio off.</p>
+          <p class="radio-help">Keep listening as you switch editor tabs. The radio has its own volume, separate from interface sounds.</p>
+        </div>
+      </div>
+      <p class="radio-connection-note">Online radio connects to the selected station only when you press Play. Save editing stays local and works offline.</p>
+      <audio id="radio-audio" preload="none" aria-hidden="true" hidden></audio>
+    </section>
+
     <div class="row box terminal-document about-panel" ng-show="section == 'about'">
       <div class="panel-heading"><span class="eyebrow">11 / SYSTEM ARCHIVE</span><h2>About</h2><p>VAULT ADMINISTRATION SYSTEM / PROJECT HISTORY</p></div>
       <article aria-labelledby="about-document-title">
         <h3 id="about-document-title" class="section-heading">Project information</h3>
-        <p>Fallout Shelter Save Editor is an unofficial, open-source, offline-capable editor. Released under the GNU General Public License v3. Not affiliated with or endorsed by Bethesda.</p>
+        <p>Fallout Shelter Save Editor is an unofficial, open-source editor. Save editing works offline; optional live radio requires an internet connection. Released under the GNU General Public License v3. Not affiliated with or endorsed by Bethesda.</p>
         <div class="about-links">
           <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source repository</a>
           <a href="https://github.com/kaotickj/fallout-shelter-save-editor/releases">Releases</a>
@@ -770,7 +799,7 @@
       <button type="button" class="btn btn-default" ng-click="section = 'vault'">Return to vault</button>
     </div>
     </div>
-    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName || section == 'about'">
+    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName || section == 'about' || section == 'radio'">
       <figure class="vault-landscape" aria-hidden="true"><img class="phosphor-art" src="assets/images/wasteland-vault.webp" alt="" width="1774" height="887" loading="lazy" decoding="async"><figcaption>SECURE YOUR FUTURE. BUILD A BETTER VAULT.</figcaption></figure>
       <p class="eyebrow">OVERSEER FIELD MANUAL</p>
       <h2 id="guide-heading">How to edit a Fallout Shelter save file</h2>
@@ -816,6 +845,7 @@
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>
   <script src="js/terminal-about.js"></script>
+  <script src="js/terminal-radio.js?v=1"></script>
   <script src="js/pipboy-audio.js?v=1"></script>
   <script src="js/pipboy-interface.js?v=1"></script>
 </body>

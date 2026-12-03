@@ -181,7 +181,7 @@ app.controller('dwellerController', function ($scope) {
   $scope.section = 'vault';
   if (typeof window !== "undefined" && window.location && typeof URLSearchParams !== "undefined") {
     var initialView = new URLSearchParams(window.location.search).get("view");
-    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about") $scope.section = initialView;
+    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio") $scope.section = initialView;
   }
 
   $scope.fileName = '';

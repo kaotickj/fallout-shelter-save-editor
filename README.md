@@ -13,6 +13,13 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Unlock items and outfits.
 - Change room layouts and capacities.
 - Compatible encrypted saves from PC and mobile editions; access and version compatibility vary.
+- Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
+
+## Radio and offline use
+
+Open the [Radio tab](https://kaotickj.github.io/fallout-shelter-save-editor/?view=radio), select **Goodneighbor Blues** or **Plague Radio**, and press **Play radio**. Goodneighbor Blues is the first/default station. Playback continues while you use other editor tabs; **Stop radio** disconnects the live stream. Changing station during playback retunes immediately.
+
+Save editing, artwork and interface sound effects remain local and available offline. Live radio requires an internet connection and contacts the selected station only after you start playback. Station and radio volume preferences are remembered on the device, but playback never starts automatically when reopening the editor. See [radio behavior and integration](docs/radio.md).
 
 ## Requirements
 
