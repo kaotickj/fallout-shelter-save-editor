@@ -28,6 +28,23 @@ function runCompatibilityTests(codec, controller, preset) {
   check(scope.lunchboxCount===2&&scope.handyCount===1,"Exact type counts");
   scope.lunchboxCount=1;check(JSON.stringify(save.vault.LunchBoxesByType)==="[1,0,2,3]","Remove only selected type");
   scope.handyCount=2;check(JSON.stringify(save.vault.LunchBoxesByType)==="[1,0,2,3,1]"&&save.vault.LunchBoxesCount===5,"Append only selected type");
+  const modern={appVersion:" 2.7.0",seasonId:"SyntheticSeason"};
+  const claims={SeasonPassLunchboxClaims:[]};
+  save=load([2,0,3,1,2],{LunchBoxDeckNames:Array(5).fill("Normal"),SeasonPassLunchboxClaims:claims},modern);
+  check(!scope.boxEditBlocked(),"Verified ordinary 2.7.0 decks editable");
+  scope.petCarrierCount=1;
+  check(JSON.stringify(save.vault.LunchBoxesByType)==="[2,0,3,1]"&&save.vault.LunchBoxDeckNames.length===4,"Remove matching type/deck pair");
+  scope.starterPackCount=3;
+  check(JSON.stringify(save.vault.LunchBoxesByType)==="[2,0,3,1,3,3]"&&save.vault.LunchBoxesCount===6&&save.vault.LunchBoxDeckNames.length===6&&save.vault.LunchBoxDeckNames.every(d=>d==="Normal"),"Append matching ordinary deck pairs");
+  check(save.vault.SeasonPassLunchboxClaims===claims&&save.seasonId===modern.seasonId,"Claims and season untouched");
+  save=load([],{LunchBoxDeckNames:[]},modern);scope.lunchboxCount=2;
+  check(save.vault.LunchBoxesCount===2&&save.vault.LunchBoxDeckNames.join(",")==="Normal,Normal","Empty modern deck arrays");
+  save=load([0],{LunchBoxDeckNames:["Normal"]},{appVersion:"2.8.0"});
+  check(scope.boxEditBlocked(),"Unverified future version blocked");
+  save=load([0],{LunchBoxDeckNames:["Special"]},modern);
+  check(scope.boxEditBlocked(),"Special deck blocked");
+  save=load([0,2],{LunchBoxDeckNames:["Normal"]},modern);
+  check(scope.boxEditBlocked(),"Mismatched deck array blocked");
   for(const [types,extra,root] of [[[1,0],{LunchBoxDeckNames:["Normal","Normal"]}],[[0,10],{}],[[0],{LunchBoxesCount:2}],[[0],{}, {seasonId:"SyntheticSeason"}],[[0],{SeasonPassLunchboxClaims:[]}]]){
     save=load(types,extra,root);const before=codec.stringify(save);
     check(scope.boxEditBlocked(),"Unsupported box structure locked");
