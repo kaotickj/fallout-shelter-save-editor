@@ -74,6 +74,7 @@ async function main() {
       if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-about.png")});
       await page.getByRole("button",{name:"Return to vault"}).click();
       await visible(page.getByRole("heading",{name:"Welcome, Overseer."}));
+      await page.waitForFunction(()=>document.activeElement.matches(".vault-panel .instructions h2"));
       const nativePicker = page.getByLabel("Open save",{exact:true});
       await nativePicker.focus();
       assert.equal(await page.evaluate(()=>document.activeElement.id),"sav_file");
