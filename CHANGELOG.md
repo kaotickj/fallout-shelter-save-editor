@@ -280,7 +280,10 @@ Use this section for changes since the last published release. Pending proposals
 
 - In-terminal About tab displaying the complete local CHANGELOG.md, including historical contributor credits and source links. The former Tools/footer attribution is consolidated in the archive. The same document is bundled for native builds; no third-party Markdown service is used.
 
-- [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11): production Android release signing workflow proposed; not merged or released as of this history review. The existing debug-signed preview remains the published Android asset.
+- [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11): merged production Android signing workflow; requires owner-configured repository signing credentials. No production-signed APK has been published by this change.
+- [PR #13](https://github.com/kaotickj/fallout-shelter-save-editor/pull/13): Missions tab with objective completion/reset, searchable completed-quest history and guarded replay, a pinned 1,039-entry quest catalog, and future last-save timestamp diagnostics/correction. Browser and platform build checks passed before merge; actual game behavior and broader timer repair remain unverified. See [mission tools](docs/mission-tools.md).
+
+These changes are merged into the current development branch (main), not part of the already-published v0.1.0 native preview.
 
 ## Historical sources and maintenance
 
