@@ -8,7 +8,7 @@ The private owner-provided baseline comprises three established 1.13.13 vaults; 
 
 The observed root `appVersion` contains leading whitespace and must be preserved. `vault.VaultMode` distinguishes Normal and Survival. An Experimental vault can retain Normal mode with a nonempty root `seasonId`. Do not convert Experimental mode with the ordinary mode selector. Unknown fields and values must not be normalized merely because they are unfamiliar.
 
-The established 2.7.0 control contains 738 parallel `vault.LunchBoxesByType` and `vault.LunchBoxDeckNames` entries. Other seasonal fields include `vault.SeasonPassLunchboxClaims`. Import now reads box counts without reconstructing the arrays. Legacy edits retain order and alter only the selected type, subject to count consistency. All deck-bearing, seasonal, or otherwise unverified box structures are locked pending controlled in-game evidence of safe modification. No seasonal rewards, claims, purchases or entitlements are synthesized.
+The established 2.7.0 control contains 738 parallel `vault.LunchBoxesByType` and `vault.LunchBoxDeckNames` entries. Other seasonal fields include `vault.SeasonPassLunchboxClaims`. Import now reads box counts without reconstructing the arrays. Legacy edits retain order and alter only the selected type, subject to count consistency. The later Experimental 2.7.0 specimen establishes ordinary deck associations for types 1, 2 and 3; the established Normal specimen establishes type 0. Ordinary box edits in observed 2.7.0 saves now preserve the parallel type/deck arrays and update the count together. Only correctly aligned arrays containing types 0–3 and deck name `Normal` qualify. Special decks, unknown types, unknown deck-bearing versions and inconsistent structures remain locked. No seasonal rewards, claims, purchases or entitlements are synthesized.
 
 ## Serialization
 
@@ -25,13 +25,21 @@ The local codec retains original numeric tokens in object-associated metadata, i
 | Real browser regression | Synthetic current-format save through upload, export and caps edit | Added; CI qualification required |
 | Owner-reported game acceptance | Experimental 2.7.0, previously deployed editor | Modified vault loaded successfully; owner reports adding 3,000 caps, 100 Nuka-Cola Quantums, a weapon, lunchboxes, starter packs and pet carriers, all present in-game. Screenshot shows collection counter 122 and caps 3,340; Quantum counter displays 0 in that screenshot, so the Quantum result remains owner-reported rather than screenshot-confirmed. Box opening, reward delivery, subsequent save/reload and preservation of parallel deck associations remain unverified. |
 
-The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported Experimental vault edits are not tests of this new branch. Successful appearance of boxes does not establish correct deck associations or justify lifting the conservative guard without before/after evidence.
+The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported Experimental vault edits are not tests of this new branch. The later game-saved Experimental specimen confirms ordinary deck associations and persistence of 100 Quantums. The synchronized editor implementation still requires browser and in-game qualification.
 
 ## Pet and resident follow-up
 
 Owner reports that direct pet equipping in the deployed editor failed in the Experimental vault. The established 2.7.0 control contains 13 equipped pets with the same `equippedPet` record shape as the editor generates, but the Experimental control contains none. The cause remains unresolved; an edited save before game load and a subsequent in-game save would distinguish serialization, eligibility and game-side removal. The Experimental baseline has five waiting arrivals. The editor now blocks equipping waiting residents, exposes the reason, and supports moving a compatible stored pet instance into an empty admitted adult slot. Synthetic tests pass; in-game acceptance remains pending.
 
 Dweller creation already existed in Management. An Add dwellers shortcut now exposes it directly from Dweller registry, and the arrival template matches observed 2.7.0 records by omitting the legacy equipment container and including `wasTemporarilyAssigned:false`. Admission must occur in-game; queue and population limits remain in place. In-game creation is not yet qualified.
+
+## Progressed Experimental specimen
+
+A subsequent 2.7.0 Experimental save (revision 30, versus revision 6 of the baseline) and two accompanying seasonal files decrypted successfully and passed independent byte-identical encryption round trips. The vault contains 10 dwellers, three waiting arrivals, 100 Quantums, one equipped pet, two stored pets and 70 unopened boxes (two Mr. Handy, 48 pet carriers, 20 starter packs). All 70 deck entries are `Normal`. The equipped British Shorthair uses the existing catalog-compatible HealingBoost value 2 and the observed `equippedPet` structure, with both assignment flags false. Its dweller is not waiting and has no assigned room. The stored Collie and St. Bernard match the existing catalog. The cause of the earlier direct-equip failure remains unverified.
+
+The season identifier is unchanged. The progressed seasonal profile records a completed challenge, progress on a second challenge, a free-reward claim, a changed leaderboard score and a changed Quantum reward value. Season level remains 1 and token count remains 0. Vault-local season event data is unchanged. These observations support a separate read-only seasonal diagnostics model; they do not establish safe editing rules for rewards, claims, or profile progression.
+
+Three new specimens remain private. The new ordinary-box synchronization tests pass in the isolated JS harness; browser/native CI and game acceptance of the revised editor remain pending.
 
 ## Release gates
 
