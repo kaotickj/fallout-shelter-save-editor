@@ -274,7 +274,11 @@ Sources: [v0.1.0 release](https://github.com/kaotickj/fallout-shelter-save-edito
 
 ## Unreleased
 
-Use this section for future merged changes before the next published release. Pending proposals are not treated as shipped functionality.
+Use this section for changes since the last published release. Pending proposals are not treated as shipped functionality.
+
+### Added
+
+- In-terminal About tab displaying the complete local CHANGELOG.md, including historical contributor credits and source links. The former Tools/footer attribution is consolidated in the archive. The same document is bundled for native builds; no third-party Markdown service is used.
 
 - [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11): production Android release signing workflow proposed; not merged or released as of this history review. The existing debug-signed preview remains the published Android asset.
 
