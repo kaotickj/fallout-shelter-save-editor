@@ -9,6 +9,7 @@ on:
       - 'js/**'
       - 'css/**'
       - 'fonts/**'
+      - 'assets/**'
       - 'presets/**'
       - 'platforms/**'
       - 'scripts/stage-platform.js'
@@ -23,6 +24,7 @@ on:
       - 'js/**'
       - 'css/**'
       - 'fonts/**'
+      - 'assets/**'
       - 'presets/**'
       - 'platforms/**'
       - 'scripts/stage-platform.js'
@@ -71,6 +73,30 @@ jobs:
       - name: Build desktop packages
         working-directory: platforms/desktop
         run: npm run build -- ${{ matrix.flag }} --x64
+      - name: Verify terminal assets in packaged desktop application
+        working-directory: platforms/desktop
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+          import assert from 'node:assert/strict';
+          import { extractFile } from '@electron/asar';
+          const archive=path.join('dist',process.platform==='win32'?'win-unpacked':'linux-unpacked','resources','app.asar');
+          function checkDirectory(directory){
+            for(const entry of fs.readdirSync(directory,{withFileTypes:true})){
+              const file=path.join(directory,entry.name);
+              if(entry.isDirectory()){checkDirectory(file);continue;}
+              const bundled=file.split(path.sep).join('/');
+              assert.deepEqual(extractFile(archive,file),fs.readFileSync(file),'Packaged asset differs: '+bundled);
+            }
+          }
+          checkDirectory('web/assets');
+          for(const file of ['web/css/pipboy.css','web/js/pipboy-interface.js','web/js/pipboy-audio.js']){
+            assert.deepEqual(extractFile(archive,path.normalize(file)),fs.readFileSync(file),'Packaged terminal runtime differs: '+file);
+          }
+          console.log('Verified packaged terminal artwork, sounds and interface runtime.');
+          NODE
       - name: Smoke test packaged Windows editor
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -151,6 +177,13 @@ jobs:
           grep -Fx 'assets/css/terminal-font.css' apk-entries.txt
           grep -Fx 'assets/CHANGELOG.md' apk-entries.txt
           grep -Fx 'assets/js/terminal-about.js' apk-entries.txt
+          grep -Fx 'assets/css/pipboy.css' apk-entries.txt
+          grep -Fx 'assets/js/pipboy-interface.js' apk-entries.txt
+          grep -Fx 'assets/js/pipboy-audio.js' apk-entries.txt
+          while IFS= read -r -d '' asset; do
+            grep -Fx "assets/$asset" apk-entries.txt
+            unzip -p "$apk" "assets/$asset" | cmp - "$asset"
+          done < <(find assets -type f -print0)
           unzip -p "$apk" assets/CHANGELOG.md | cmp - CHANGELOG.md
           mkdir -p out
           cp "$apk" out/Fallout-Shelter-Save-Editor-0.1.0-android-debug.apk

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-pipboy-palette="green" data-pipboy-effects="on">
 
 <head>
   <meta charset="utf-8">
@@ -50,15 +50,39 @@
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/terminal-font.css?v=1">
   <link rel="stylesheet" href="css/style.css?v=6">
+  <link rel="stylesheet" href="css/pipboy.css?v=1">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
-  <div class="container terminal-shell"><div class="terminal-bezel-label" aria-hidden="true"><span>VAULT-TEC / OVERSEER ACCESS</span><span>CRT-01 &nbsp; &#9679;</span></div><div class="terminal-screen">
-    <a class="skip-link" href="#editor-main">Skip to editor</a>
+  <a class="skip-link" href="#editor-main">Skip to editor</a>
+  <div class="container terminal-shell">
+    <span class="chassis-screw screw-tl" aria-hidden="true"></span><span class="chassis-screw screw-tr" aria-hidden="true"></span>
+    <span class="chassis-screw screw-bl" aria-hidden="true"></span><span class="chassis-screw screw-br" aria-hidden="true"></span>
+    <div class="terminal-bezel-label" aria-hidden="true"><span>VAULT-TEC / PERSONAL INFORMATION PROCESSOR</span><span>OVERSEER ISSUE</span></div>
+    <div class="hardware-strip">
+      <div class="device-wordmark" aria-hidden="true">PIP-BOY<span>VAULT ADMINISTRATION MODULE</span></div>
+      <div class="hardware-controls" role="group" aria-label="Terminal controls">
+        <button type="button" class="hardware-button" id="pipboy-sound" aria-pressed="false" disabled><span class="control-led" aria-hidden="true"></span><span data-sound-label>Sound: off</span></button>
+        <button type="button" class="hardware-button" id="pipboy-effects" aria-pressed="true" disabled>CRT effects: on</button>
+        <details class="device-settings">
+          <summary>Display settings</summary>
+          <div class="settings-panel">
+            <label for="pipboy-palette">Display color</label>
+            <select id="pipboy-palette" disabled><option value="green">Classic green</option><option value="amber">Amber phosphor</option><option value="white">Ice white</option></select>
+            <div class="volume-label"><label for="pipboy-volume">Sound volume</label><output id="pipboy-volume-value" for="pipboy-volume">20%</output></div>
+            <input id="pipboy-volume" type="range" min="0" max="100" step="5" value="20" disabled>
+            <p>Short interface sounds. Your preferences stay on this device.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+    <span id="pipboy-control-status" class="sr-only" role="status" aria-live="polite"></span>
+    <div class="terminal-screen">
+    <div class="crt-sweep" data-pipboy-effect aria-hidden="true"></div>
     <header class="terminal-header">
       <div class="brand">
         <div class="vault-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" width="62" height="62" fill="none"><circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="4" stroke-dasharray="8 5"/><circle cx="40" cy="40" r="25" stroke="currentColor" stroke-width="2"/><path d="M40 15v12M40 53v12M15 40h12M53 40h12M31 31h18v18H31z" stroke="currentColor" stroke-width="3"/><circle cx="40" cy="40" r="4" fill="currentColor"/></svg></div>
-        <div><p class="eyebrow">VAULT ADMINISTRATION SYSTEM / V.A.S.</p><h1>Fallout Shelter <span>Save Editor</span></h1><p class="brand-subtitle">Overseer terminal &bull; Offline save management</p></div>
+        <div><p class="eyebrow">VAULT-TEC INDUSTRIES / OVERSEER OS</p><h1>Fallout Shelter <span>Save Editor</span></h1><p class="brand-subtitle">A better vault starts with you.</p></div>
       </div>
       <div class="terminal-status" ng-cloak>
         <span class="status-light" ng-class="{ 'online': fileName }"></span>
@@ -89,18 +113,35 @@
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
       <button type="button" class="tab" ng-click="section = 'about'" ng-class="{ 'active': section == 'about' }" ng-attr-aria-current="{{section == 'about' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span> About</button>
     </nav>
-    <div class="terminal-prompt" ng-cloak><span>V.A.S. &gt; {{section | uppercase}}</span><span class="prompt-cursor" aria-hidden="true">&#9608;</span></div>
+    <div class="terminal-prompt" ng-cloak><span>V.A.S. &gt; {{section | uppercase}} <span class="prompt-cursor" aria-hidden="true">&#9608;</span></span><span class="prompt-right">{{fileName ? 'VAULT LINK ESTABLISHED' : 'STANDBY / INSERT SAVE'}}<span class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></span></div>
+    <div class="vault-vitals" ng-show="fileName" ng-cloak role="group" aria-label="Vault readout">
+      <div><span class="glyphicon glyphicon-user" aria-hidden="true"></span><span>RESIDENTS<strong>{{save.dwellers.dwellers.length || 0}}</strong></span></div>
+      <div><span class="vital-caps" aria-hidden="true">&#164;</span><span>CAPS<strong>{{save.vault.storage.resources.Nuka}}</strong></span></div>
+      <div><span class="glyphicon glyphicon-flash" aria-hidden="true"></span><span>POWER<strong>{{save.vault.storage.resources.Energy}}</strong></span></div>
+      <div><span class="glyphicon glyphicon-tint" aria-hidden="true"></span><span>WATER<strong>{{save.vault.storage.resources.Water}}</strong></span></div>
+    </div>
     <main id="editor-main" tabindex="-1">
     <div ng-cloak>
     <div class="row box vault-panel" ng-show="section == 'vault'">
       <div class="instructions" ng-hide="fileName">
-        <div class="upload-mark" aria-hidden="true"><span class="glyphicon glyphicon-save"></span></div>
-        <p class="eyebrow">TERMINAL READY / AWAITING INPUT</p>
-        <h2>Welcome, Overseer.</h2>
-        <p>Import your vault save to manage resources, residents and wasteland expeditions.</p>
-        <div class="drop-target"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><button type="button" data-open-save class="btn btn-primary">Choose save file <span class="glyphicon glyphicon-chevron-right" aria-hidden="true"></span></button></div>
-        <p class="privacy-note">Your save is processed in this browser. Keep a backup of the original file.</p>
-        <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
+        <div class="welcome-copy">
+          <p class="eyebrow welcome-kicker"><span class="ready-square" aria-hidden="true"></span>PERSONAL VAULT ASSISTANT / ONLINE</p>
+          <h2>Welcome, Overseer.</h2>
+          <p class="welcome-intro">The future is in your hands.</p>
+          <p>Import your vault save to manage resources, residents and wasteland expeditions.</p>
+          <div class="drop-target">
+            <svg class="save-cartridge" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M12 6h33l8 8v44H12zM21 6v18h23V6M21 58V37h24v21M30 10v9" stroke="currentColor" stroke-width="2.5"/><path d="M27 44h12M27 50h12" stroke="currentColor" stroke-width="2"/></svg>
+            <div class="drop-copy"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><button type="button" data-open-save class="btn btn-primary">Choose save file</button></div>
+          </div>
+          <p class="privacy-note">Your save is processed in this browser. Keep a backup of the original file.</p>
+          <a class="converter-shortcut" href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
+        </div>
+        <figure class="overseer-illustration" aria-hidden="true">
+          <div class="readout-label"><span>PERSONNEL READOUT</span><span>STAND BY</span></div>
+          <div class="mascot-display"><span class="mascot-reticle"></span><img class="phosphor-art technician-art" src="assets/images/vault-technician.webp" alt="" width="1024" height="1536" fetchpriority="high" decoding="async"><span class="mascot-callout callout-left">VAULT<br>READY</span><span class="mascot-callout callout-right">S.P.E.C.I.A.L.</span></div>
+          <figcaption><span class="readout-rule"></span>YOU'RE IN GOOD HANDS.<span class="readout-rule"></span></figcaption>
+        </figure>
+        <div class="welcome-strip"><span><i class="glyphicon glyphicon-lock" aria-hidden="true"></i>LOCAL PROCESSING</span><span><i class="glyphicon glyphicon-hdd" aria-hidden="true"></i>YOUR SAVE, YOUR DEVICE</span><span><i class="glyphicon glyphicon-ok" aria-hidden="true"></i>NO ACCOUNT REQUIRED</span></div>
       </div>
       <div class="col-sm-12 vault_info" ng-show="fileName">
         <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p><p class="privacy-note">Save version: {{ save.appVersion || "Unknown" }} | Vault type: {{ save.seasonId ? "Experimental" : (save.vault.VaultMode || "Unknown") }}<span ng-if="save.seasonId"> | Season: {{ save.seasonId }}</span></p></div>
@@ -730,6 +771,8 @@
     </div>
     </div>
     <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName || section == 'about'">
+      <figure class="vault-landscape" aria-hidden="true"><img class="phosphor-art" src="assets/images/wasteland-vault.webp" alt="" width="1774" height="887" loading="lazy" decoding="async"><figcaption>SECURE YOUR FUTURE. BUILD A BETTER VAULT.</figcaption></figure>
+      <p class="eyebrow">OVERSEER FIELD MANUAL</p>
       <h2 id="guide-heading">How to edit a Fallout Shelter save file</h2>
       <p>This free, unofficial, open-source Fallout Shelter save editor lets you modify a compatible encrypted .sav file directly in your browser. No account or installation is required. Save contents are processed locally, not uploaded to a server.</p>
       <h3>Vault, dweller and inventory editing</h3>
@@ -751,7 +794,7 @@
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/ACCESSIBILITY.md">Accessibility</a>
       </div>
     </footer>
-    </div><div class="terminal-bezel-label terminal-bezel-bottom" aria-hidden="true"><span>STANDALONE ACCESS TERMINAL</span><span>POWER &#9679;</span></div>
+    </div><div class="terminal-bezel-label terminal-bezel-bottom" aria-hidden="true"><span class="speaker-grille"></span><span>ROBCO COMPATIBLE / V.A.S.</span><span class="power-indicator">POWER <i></i></span></div>
   </div>
 
   <script src="js/jquery-2.1.4.min.js"></script>
@@ -773,6 +816,8 @@
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>
   <script src="js/terminal-about.js"></script>
+  <script src="js/pipboy-audio.js?v=1"></script>
+  <script src="js/pipboy-interface.js?v=1"></script>
 </body>
 
 

@@ -115,6 +115,11 @@ function encrypt(fileName, save) {
     type: "text/plain"
   });
   saveAs(blob, fileName.replace(".txt", ".sav").replace(".json", ".sav"))
+  // Presentation notification after serialization succeeds and export is handed
+  // to the platform. It carries no save data and does not alter the export.
+  if (typeof window !== "undefined" && typeof window.CustomEvent === "function" && typeof window.dispatchEvent === "function") {
+    window.dispatchEvent(new window.CustomEvent("terminal:export"));
+  }
 }
 
 document.getElementById("sav_file").addEventListener("change", function (e) {
