@@ -149,7 +149,9 @@ async function reviewPanels(page,width){
   for(const panel of ["Challenges","Quest diagnostics","Pass rewards"]){
     const tab=page.getByRole("button",{name:panel,exact:true});
     await tab.click();
-    await page.getByRole("heading",{name:panel,exact:true}).waitFor();
+    // The terminal theme adds decorative brackets through CSS pseudo-elements,
+    // which Chromium includes in the heading's accessible name.
+    await page.getByRole("heading",{name:new RegExp("\\b"+panel+"\\b","i")}).waitFor();
     assert.equal(await tab.getAttribute("aria-pressed"),"true");
     await noOverflow(page,width+"px "+panel);
     if(width===1440)await audit(page,panel);
