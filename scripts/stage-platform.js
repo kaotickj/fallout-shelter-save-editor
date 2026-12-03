@@ -6,7 +6,7 @@ const platform=process.argv[2];
 if(!["desktop","android"].includes(platform))throw Error("Usage: node scripts/stage-platform.js desktop|android");
 const target=platform==="desktop"?path.join(root,"platforms/desktop/web"):path.join(root,"platforms/android/app/src/main/assets");
 fs.rmSync(target,{recursive:true,force:true});fs.mkdirSync(target,{recursive:true});
-for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ico","bg.png","fallout-shelter-save-editor.png","LICENSE","css","fonts","js","presets"]){
+for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ico","bg.png","fallout-shelter-save-editor.png","LICENSE","CHANGELOG.md","css","fonts","js","presets"]){
  fs.cpSync(path.join(root,name),path.join(target,name),{recursive:true});
 }
 if(platform==="android"){
