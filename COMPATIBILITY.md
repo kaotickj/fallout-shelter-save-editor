@@ -1,0 +1,40 @@
+# Compatibility and qualification
+
+This specification distinguishes serialization support, automated editor tests, and actual game acceptance. It is not a claim of complete game compatibility.
+
+## Observed schemas
+
+The private owner-provided baseline comprises three established 1.13.13 vaults; one established 2.7.0 vault; and fresh 2.7.0 Normal, Survival, and Experimental vaults. Five encrypted seasonal companion specimens and one Steam Cloud metadata specimen accompany these controls. No original save content, account identifiers, or screenshots are included in this repository.
+
+The observed root `appVersion` contains leading whitespace and must be preserved. `vault.VaultMode` distinguishes Normal and Survival. An Experimental vault can retain Normal mode with a nonempty root `seasonId`. Do not convert Experimental mode with the ordinary mode selector. Unknown fields and values must not be normalized merely because they are unfamiliar.
+
+The established 2.7.0 control contains 738 parallel `vault.LunchBoxesByType` and `vault.LunchBoxDeckNames` entries. Other seasonal fields include `vault.SeasonPassLunchboxClaims`. Import now reads box counts without reconstructing the arrays. Legacy edits retain order and alter only the selected type, subject to count consistency. All deck-bearing, seasonal, or otherwise unverified box structures are locked pending controlled in-game evidence of safe modification. No seasonal rewards, claims, purchases or entitlements are synthesized.
+
+## Serialization
+
+The local codec retains original numeric tokens in object-associated metadata, including .NET tick integers beyond JavaScript safe integer range. The existing Angular editor continues to use ordinary numbers; exact timestamp operations use the explicit integer API. Both import/export and the terminal converter use the codec. Unsupported duplicate keys, extreme numeric ranges, excessive nesting, non-finite numbers and new unsafe integer edits fail closed. A precision-sensitive numeric array must not be structurally edited. Numeric values with indistinguishable rounded representations cannot be reliably changed through an ordinary number binding; such fields require a dedicated exact edit operation. This is not an arbitrary-precision editor for all possible JSON inputs. Unknown fields are preserved; generated Angular identity markers are omitted. Byte-identical output is demonstrated for the observed compact saves, not promised for arbitrary whitespace or property ordering.
+
+## Evidence ledger
+
+| Evidence | Scope | Result |
+| --- | --- | --- |
+| Private serializer qualification, 2026-12-03 | Seven vaults and five encrypted companions, exact committed codec, independent AES implementation | 12/12 byte-identical encrypted no-op round trips |
+| Independent arbitrary-precision JSON comparison | All twelve encrypted specimens | 12/12 unchanged semantic values |
+| Isolated caps increment | All seven vaults, codec and independent encryption | 7/7 exact unrelated JSON preservation |
+| Synthetic controller and codec tests | Non-mutating import, box guards, legacy ordering, precision and exact clock repair | Passed in JS test harness |
+| Real browser regression | Synthetic current-format save through upload, export and caps edit | Added; CI qualification required |
+| Owner-reported game acceptance | Experimental 2.7.0, caps edit with the previously deployed editor | Passed for loading and caps only; post-edit re-save/reload and seasonal preservation not established |
+
+The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported caps test is not a test of this new branch.
+
+## Release gates
+
+1. Private original specimens remain immutable and are not committed.
+2. Synthetic regressions cover schema shapes, unknown fields, precision, guarded operations and import/export paths.
+3. All browser and native build checks must pass.
+4. For each advertised operation and vault type, obtain a controlled before/after comparison, successful load in the game, then save and reload in the game.
+5. Record results and limitations; do not mark unsupported or untested features as qualified.
+
+## Next work
+
+Obtain before/after seasonal box and pet customization samples; expand schema validation and read-only diagnostics; qualify every existing editing operation on Normal, Survival and Experimental modes. Do not change seasonal claims or purchase metadata. Catalog completeness for 2.7.0 and general timer repair remain unverified.
