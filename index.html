@@ -84,6 +84,7 @@
       <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams2.length" ng-click="section = 'wastelandH'" ng-class="{ 'active': section == 'wastelandH' }" ng-attr-aria-current="{{section == 'wastelandH' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> Mr. Handies <small>{{ wastelandTeams2.length }}</small></button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}" ng-attr-aria-current="{{section == 'inventory' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'missions'" ng-class="{'active':section=='missions'}" ng-attr-aria-current="{{section == 'missions' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-flag" aria-hidden="true"></span> Missions</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}" ng-attr-aria-current="{{section == 'management' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
       <button type="button" class="tab" ng-click="section = 'about'" ng-class="{ 'active': section == 'about' }" ng-attr-aria-current="{{section == 'about' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span> About</button>
@@ -473,6 +474,38 @@
       <label for="inv-search">Filter stored items</label><input id="inv-search" class="form-control" ng-model="management.search" placeholder="Item ID or type">
       <div class="inventory-scroll" role="region" aria-label="Stored inventory table" tabindex="0"><table class="terminal-table"><thead><tr><th scope="col">Item ID</th><th scope="col">Type</th><th scope="col">Pet name / bonus</th><th scope="col">Action</th></tr></thead><tbody><tr ng-repeat="item in inventoryRows() | filter:management.search track by $index"><td>{{item.id}}</td><td>{{item.type}}</td><td>{{item.extraData.uniqueName}} {{item.extraData.bonusValue}}</td><td><button type="button" class="btn btn-default" ng-attr-aria-label="Remove {{item.id}}" ng-click="removeInventory(item)">Remove</button></td></tr></tbody></table></div>
     </div>
+    <div class="row box terminal-document" ng-show="section == 'missions'" ng-controller="missionController">
+      <div class="panel-heading"><span class="eyebrow">12 / MISSION RECORDS</span><h2>Objectives and quest records</h2><p>Complete or reset objectives, replay completed questline steps, and inspect the vault clock.</p></div>
+      <p class="help-block">Keep an original backup. Changes affect the working save only until you export. In-game behavior has not yet been verified.</p>
+      <h3 class="section-heading">Active objectives</h3>
+      <p>Mark an objective ready to collect in game, or reset its saved progress. Rewards are not directly added by this editor.</p>
+      <p ng-if="!missionSlots().length">No supported objective slots found.</p>
+      <div class="inventory-scroll" ng-if="missionSlots().length" role="region" aria-label="Objective slots" tabindex="0">
+        <table class="terminal-table"><thead><tr><th scope="col">Objective</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
+          <tr ng-repeat="slot in missionSlots() track by $index"><td>{{slot.objective.objectiveID || 'Unknown'}}</td><td>{{slot.objective.completed ? 'Complete' : 'In progress'}}</td><td>
+            <button type="button" class="btn btn-default" ng-disabled="slot.objective.completed" ng-attr-aria-label="Complete objective {{$index + 1}}" ng-click="completeMissionObjective($index)">Complete</button>
+            <button type="button" class="btn btn-default" ng-attr-aria-label="Reset objective {{$index + 1}}" ng-click="resetMissionObjective($index)">Reset</button>
+          </td></tr>
+        </tbody></table>
+      </div>
+      <h3 class="section-heading">Completed quest archive</h3>
+      <p>Replay a known non-repeatable questline step by removing its completion record. Later completed quests must be reset first. Active expedition references and unknown quest IDs block the edit. Previously collected rewards are not removed.</p>
+      <p ng-if="!hasQuestLedger()">This save has no supported quest completion history.</p>
+      <p ng-if="hasQuestLedger() && !missionQuestRows().length">No completed quests recorded.</p>
+      <div ng-if="hasQuestLedger() && missionQuestRows().length">
+        <label for="mission-search">Search completed quests</label><input id="mission-search" type="search" class="form-control" ng-model="mission.search" placeholder="Quest name or ID">
+        <div class="inventory-scroll" role="region" aria-label="Completed quests" tabindex="0"><table class="terminal-table"><thead><tr><th scope="col">Quest</th><th scope="col">Action</th></tr></thead><tbody>
+          <tr ng-repeat="quest in missionQuestRows() | filter:mission.search track by quest.id"><td>{{quest.title}}<br><small>{{quest.id}}</small></td><td><button type="button" class="btn btn-default" ng-disabled="!quest.replayable" ng-attr-aria-label="Replay {{quest.title}} ({{quest.id}})" ng-click="replayMissionQuest(quest.id)">Replay</button></td></tr>
+        </tbody></table></div>
+      </div>
+      <h3 class="section-heading">Clock diagnostics</h3>
+      <p>{{mission.clock.message}}</p><p ng-if="mission.clock.ok && mission.clock.future">Future offset: {{mission.clock.seconds}} seconds.</p>
+      <button type="button" class="btn btn-default" ng-click="inspectMissionClock()">Inspect clock</button>
+      <button type="button" class="btn btn-default" ng-disabled="!mission.clock.ok || !mission.clock.future" ng-click="repairMissionClock()">Correct future last-save timestamp</button>
+      <p class="help-block">Only corrects a future last-save timestamp. Does not fast-forward the vault, reset task clocks, modify quest dates or repair other timer problems.</p>
+      <div class="terminal-log" role="status" aria-atomic="true">{{mission.status}}</div>
+    </div>
+
     <div class="row box" ng-show="section == 'management'">
       <div class="panel-heading"><span class="eyebrow">08 / OVERSEER MANAGEMENT</span><h2>Personnel &amp; records</h2><p>Game data {{overseerCatalog.version}}. Changes are local until export.</p></div>
       <h3 class="section-heading">Create resident at vault entrance</h3>
@@ -724,7 +757,10 @@
   <script src="js/pet-catalog.js"></script>
   <script src="js/overseer-catalog.js"></script>
   <script src="js/overseer-ops.js"></script>
+  <script src="js/mission-catalog.js"></script>
+  <script src="js/mission-ops.js"></script>
   <script src="js/shelter.js"></script>
+  <script src="js/mission-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>
