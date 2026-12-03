@@ -21,12 +21,15 @@ jobs:
           node tests/unlock-recipes.test.js
           node tests/pet-instances.test.js
           node tests/management-suite.test.js
+          node tests/mission-ops.test.js
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3
           npx playwright install --with-deps chromium
       - name: Test responsive editor in Chromium
-        run: node tests/webui.browser.test.js
+        run: |
+          node tests/webui.browser.test.js
+          node tests/mission.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4
