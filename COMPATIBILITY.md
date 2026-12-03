@@ -140,6 +140,12 @@ Retain the established operation: reset room states to Idle, export, and let Fal
 
 The synthetic browser regression exercises encrypted import, the actual emergency-clearing button and encrypted export. It checks that only room-state values change while emergency/task records, objective and seasonal fields, and exact numeric tokens remain intact. Actual game acceptance remains scoped to the owner's observed 2.7.0 Experimental session. Other incident types, challenge completion and reward claiming require separate evidence.
 
+## Seasonal companion implementation (2026-12-03)
+
+The dedicated Seasonal tab now separates companion import/export from vault editing. It reads the supported season's catalog, progress, pending/claimed lists, pass reward claim slots and vault-local quest records. The first write operation prepares only Sell Junk's existing currentItems counter from zero to 49 or 50, under supported profile and state checks. It preserves all other exact values and verifies encrypted output against the expected one-leaf change.
+
+The underlying operation has controlled game evidence for Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. A subsequent in-game claim and restart preserved claimed status and the resulting rank. Those trials do not establish game acceptance of files exported by the newly integrated UI. That acceptance check remains required, along with browser and native build validation. Other challenges and quest-state writes remain unqualified. See [seasonal tools](docs/seasonal-tools.md) for the supported workflow and limitations.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.

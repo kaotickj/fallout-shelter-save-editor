@@ -13,6 +13,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
 - Remove rocks, unlock rooms and themes, and prepare room-emergency clearing for the next game load. A room-layout or capacity editor is not implemented.
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
+- Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare two limited Sell Junk progress adjustments for the supported Steam season. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 
@@ -69,6 +70,8 @@ After making changes:
 Restore the exported file to the save location used by the same game edition and profile, using a transfer method that your platform permits. Mobile restoration can require access that a browser file picker alone does not provide. Load the vault in Fallout Shelter and verify the result before discarding any backup.
 
 Pet companions: the catalog contains 130 definitions with supported bonus ranges. Creation, equipment, storage and repair behavior have documented limits; see [pet compatibility](docs/pet-compatibility.md) before editing a newer or seasonal vault.
+
+Seasonal progress: open **Seasonal** and load `spd.dat` separately. Add `nvf.dat` and the matching vault for supported editing. The seasonal download is `spd-edited.dat`; **Save vault** continues to export only the `.sav`. Follow the [companion-file workflow](docs/seasonal-tools.md) before replacing game files.
 
 ## Limitations
 

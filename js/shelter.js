@@ -98,8 +98,8 @@ function decrypt(evt, fileName, base64Str) {
   var plainBits = sjcl.mode.cbc.decrypt(prp, cipherBits, iv);
   var jsonStr = sjcl.codec.utf8String.fromBits(plainBits);
   try {
-    document.getElementById("presetSaveName").value = fileName;
     edit(fileName, saveJSON.parse(jsonStr));
+    document.getElementById("presetSaveName").value = fileName;
   } catch (e) {
     throw "Decrypted file does not contain valid JSON: " + e
   }
@@ -145,6 +145,11 @@ $('body .container .box')
   .on('drop', function (e) {
     $('.box').removeClass('hover').addClass('ready');
 
+    if ($(e.target).closest('[data-seasonal-panel]').length) {
+      e.preventDefault();
+      return false;
+    }
+
     var file = e.originalEvent.dataTransfer.files[0],
       fileName = file.name,
       reader = new FileReader();
@@ -163,6 +168,9 @@ $('body .container .box')
 
 // Modifications
 function edit(fileName, save) {
+  if (!save || typeof save !== "object" || !save.vault || !save.dwellers) {
+    throw new Error("This is not a vault save. Open seasonal companion files in the Seasonal tab.");
+  }
   isLoaded = true;
   var scope = angular.element($('body').get(0)).scope();
   scope.$apply(function () {
@@ -181,7 +189,7 @@ app.controller('dwellerController', function ($scope) {
   $scope.section = 'vault';
   if (typeof window !== "undefined" && window.location && typeof URLSearchParams !== "undefined") {
     var initialView = new URLSearchParams(window.location.search).get("view");
-    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio") $scope.section = initialView;
+    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio" || initialView === "seasonal") $scope.section = initialView;
   }
 
   $scope.fileName = '';

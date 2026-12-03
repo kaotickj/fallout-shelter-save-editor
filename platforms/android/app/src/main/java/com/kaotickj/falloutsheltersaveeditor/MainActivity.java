@@ -98,7 +98,7 @@ public final class MainActivity extends Activity {
                 chooser=callback;
                 Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 intent.addCategory(Intent.CATEGORY_OPENABLE);
-                intent.setType("*/*"); // .sav files often have no registered MIME type.
+                intent.setType("*/*"); // .sav and .dat files often have no registered MIME type.
                 intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                 try { startActivityForResult(intent, OPEN_FILE); }
                 catch (Exception ex) { chooser.onReceiveValue(null); chooser=null; notifyUser("No document picker available."); }
@@ -126,7 +126,7 @@ public final class MainActivity extends Activity {
         private StringBuilder payload;
         private boolean pending;
         @JavascriptInterface public synchronized boolean begin(String filename, String type) {
-            if (pending || payload!=null || filename==null || !filename.matches("(?i).{1,200}\\.(sav|json|csv)")) return false;
+            if (pending || payload!=null || filename==null || !filename.matches("(?i).{1,200}\\.(sav|dat|json|csv)")) return false;
             name=filename.replaceAll("[/\\\\\\p{Cntrl}]", "_");
             String lower=name.toLowerCase(java.util.Locale.ROOT);
             mime=lower.endsWith(".json")?"application/json":lower.endsWith(".csv")?"text/csv":"application/octet-stream";

@@ -1,0 +1,227 @@
+// Synthetic seasonal records only. No private saves or reverse-engineered source.
+function runSeasonTests(ops, catalog, codec, assert) {
+  var ID = "Enclave_SellJunk", season = catalog.season.id;
+  function clone(value) { return codec.parse(codec.stringify(value)); }
+  function card(profile, id) { return profile.allSeasonChallenges.find(function (row) { return row.objectiveID === (id || ID); }); }
+  function row(view, id) { return view.challenges.find(function (entry) { return entry.id === (id || ID); }); }
+  function fixture() {
+    var profile = {
+      schemaVersion:2, currentSeason:season, saveTime:123456,
+      currentLevel:2, currentTokens:0, completed:[], claimed:[],
+      allSeasonChallenges:catalog.challenges.map(function (definition) {
+        var requirement = {requirementID:definition.requirementId, satisfied:false};
+        if (definition.counter) requirement[definition.counter] = definition.resource ? {[definition.resource]:0} : 0;
+        if (definition.className === "RequirementCollectCaps") requirement.isAchievement = false;
+        if (definition.className === "RequirementRaiseSpecialLevel") requirement.specificSpecialStat = definition.id === "Enclave_RaiseDwellerIntelligence" ? "Intelligence" : "None";
+        return {objectiveID:definition.id, requirements:[requirement], completed:false, incrementLevel:0};
+      }),
+      seasonsData:{}, unrelated:{large:123457, decimal:123458, exponent:123459, numbers:[123460, 123461, 123462], note:"Synthetic ☢ data"}
+    };
+    profile.seasonsData[season] = {freeRewardsList:[], premiumRewardsList:[], maxRankAchieved:2};
+    ["free", "premium"].forEach(function (track) {
+      profile.seasonsData[season][track + "RewardsList"] = catalog.rewards[track].map(function (reward, index) {
+        return {levelRequired:reward.levelRequired, claimedList:index === 0 ? track === "free" ? [0, 3] : [1] : []};
+      });
+    });
+    var raw = JSON.stringify(profile).replace('"saveTime":123456', '"saveTime":638000000000123456')
+      .replace('"large":123457', '"large":9007199254740993')
+      .replace('"decimal":123458', '"decimal":0.123456789012345678901234567890')
+      .replace('"exponent":123459', '"exponent":1e+3')
+      .replace('[123460,123461,123462]', '[9007199254740995,1.000000000000000001,-0]');
+    var vault = codec.parse('{"appVersion":" 2.7.0 ","seasonId":"' + season + '","timeMgr":{"timeSaveDate":638000000000000011},"vault":{"rooms":[{"type":"Entrance"}],"wasteland":{"teams":[]}},"dwellers":{"dwellers":[{},{}]}}');
+    vault.seasonEventData = {currentEvent:1, nextEventTime:"01/01/0001 00:00:00", claimedEvents:[catalog.events[0].name], areAllSeasonEventsClaimed:false, isNewQuestUnlocked:true};
+    vault.completedQuestDataManager = {completedQuests:[catalog.events[0].questIds[3]], eventQuestCompletedTimes:{}};
+    vault.vault.wasteland.teams.push({questName:catalog.events[1].questIds[0], status:7, unknown:"preserve"});
+    return {profile:codec.parse(raw), vault:vault, nvf:codec.parse('{"season":{"id":"' + season + '","type":0},"unknown":9007199254740997}')};
+  }
+  function rejectChange(change, expected) {
+    var state = fixture(); change(state);
+    var before = codec.stringify(state.profile), vaultBefore = codec.stringify(state.vault), flagsBefore = codec.stringify(state.nvf);
+    assert.throws(function () { ops.prepareSellJunk(state.profile, state.vault, state.nvf, 49, catalog); }, expected);
+    assert.equal(codec.stringify(state.profile), before, "blocked edit preserves profile");
+    assert.equal(codec.stringify(state.vault), vaultBefore, "blocked edit preserves vault");
+    assert.equal(codec.stringify(state.nvf), flagsBefore, "blocked edit preserves flags");
+    assert.equal(ops.inspect(state.profile, state.vault, state.nvf, catalog).edit.ok, false);
+  }
+
+  assert.equal(catalog.challenges.length, 32);
+  assert.equal(new Set(catalog.challenges.map(function (entry) { return entry.id; })).size, 32);
+  assert.equal(new Set(catalog.challenges.map(function (entry) { return entry.className; })).size, 18);
+  assert.equal(catalog.events.length, 4);
+  assert.equal(catalog.events.reduce(function (count, entry) { return count + entry.questIds.length; }, 0), 16);
+  assert.equal(catalog.rewards.free.length, 20);
+  assert.equal(catalog.rewards.premium.length, 25);
+
+  var state = fixture(), original = codec.stringify(state.profile), vaultOriginal = codec.stringify(state.vault), flagsOriginal = codec.stringify(state.nvf);
+  var view = ops.inspect(state.profile, state.vault, state.nvf, catalog);
+  assert.equal(view.supported, true);
+  assert.equal(view.edit.ok, true, view.edit.reasons.join(" "));
+  assert.equal(view.challenges.length, 32);
+  assert.equal(view.summary.saveTime, "638000000000123456");
+  assert.equal(view.summary.vaultSaveTime, "638000000000000011");
+  assert.equal(view.summary.pairGapSeconds, "0.0123445");
+  assert.equal(view.summary.testedBuild, "25639016");
+  assert.equal(view.summary.testedSlot, 4);
+  assert.equal(row(view).status, "In progress");
+  assert.equal(row(view).progressText, "0 / 50");
+  assert.equal(row(view, "Enclave_WaterDelta").progressText, "0 / 5000");
+  assert.equal(row(view, "Enclave_CollectPowerWithinAMinute").status, "Unknown");
+  assert.match(row(view, "Enclave_CollectPowerWithinAMinute").progressText, /not saved/);
+  assert.deepEqual(view.rewards.free[0].claimedSlots, [0, 3]);
+  assert.equal(view.rewards.free[0].status, "Claimed");
+  assert.equal(view.rewards.free[0].claimText, "Claimed in Vault1, Vault4");
+  assert.deepEqual(view.rewards.premium[0].claimedSlots, [1]);
+  assert.equal(view.rewards.premium[0].status, "Eligibility unknown");
+  assert.equal(view.rewards.free.find(function (reward) { return reward.levelRequired > 2; }).status, "Locked by rank");
+  assert.equal(view.events[0].status, "Claimed");
+  assert.equal(view.events[0].quests[3].status, "Completed");
+  assert.equal(view.events[1].status, "Recorded current event");
+  assert.equal(view.events[1].quests[0].status, "Recorded expedition");
+  assert.equal(view.events[1].quests[1].status, "Not recorded as completed");
+  assert.match(view.events[1].details.join(" "), /timer initialization/);
+  assert.match(view.events[1].details.join(" "), /Live eligibility is unknown/);
+  assert.match(view.events[1].details.join(" "), /eligible population calculation/);
+  assert.match(view.events[1].details.join(" "), /Office eligibility is unknown/);
+  assert.equal(codec.stringify(state.profile), original, "inspection is read-only");
+  assert.equal(codec.stringify(state.vault), vaultOriginal);
+  assert.equal(codec.stringify(state.nvf), flagsOriginal);
+
+  [49, 50].forEach(function (target) {
+    var prepared = ops.prepareSellJunk(state.profile, state.vault, state.nvf, target, catalog);
+    assert.notEqual(prepared.profile, state.profile);
+    assert.equal(card(prepared.profile).requirements[0].currentItems, target);
+    assert.equal(prepared.diff.before, 0);
+    assert.equal(prepared.diff.after, target);
+    assert.equal(prepared.diff.path, "allSeasonChallenges[objectiveID=Enclave_SellJunk].requirements[requirementID=r1].currentItems");
+    assert.match(prepared.qualification, /do not independently prove binary build/);
+    var independent = clone(state.profile);
+    card(independent).requirements[0].currentItems = target;
+    assert.equal(prepared.text, codec.stringify(independent), "exact independent one-counter expectation");
+    ["638000000000123456", "9007199254740993", "0.123456789012345678901234567890", "1e+3", "[9007199254740995,1.000000000000000001,-0]"].forEach(function (token) { assert.ok(prepared.text.includes(token), "preserves exact token " + token); });
+    assert.equal(ops.verifyExport(state.profile, prepared.text, target, catalog), true);
+    assert.equal(ops.verifyExport(state.profile, codec.parse(prepared.text), target, catalog), true);
+    assert.equal(ops.verifyExport(state.profile, codec.stringify(prepared.profile, true), target, catalog), true, "whitespace does not affect verification");
+    assert.equal(codec.stringify(state.profile), original, "successful edit preserves original");
+    assert.equal(codec.stringify(state.vault), vaultOriginal);
+    assert.equal(codec.stringify(state.nvf), flagsOriginal);
+    var changed = clone(prepared.profile); changed.currentTokens++;
+    assert.throws(function () { ops.verifyExport(state.profile, changed, target, catalog); }, /exactly the one intended counter change/);
+    assert.throws(function () { ops.verifyExport(state.profile, prepared.text.replace("638000000000123456", "638000000000123457"), target, catalog); }, /exactly the one intended counter change/);
+    assert.throws(function () { ops.verifyExport(state.profile, prepared.text.replace("0.123456789012345678901234567890", "0.123456789012345678901234567891"), target, catalog); }, /exactly the one intended counter change/);
+    changed = clone(prepared.profile); changed.allSeasonChallenges.reverse();
+    assert.throws(function () { ops.verifyExport(state.profile, changed, target, catalog); }, /exactly the one intended counter change/);
+    assert.throws(function () { ops.verifyExport(state.profile, JSON.parse(prepared.text), target, catalog); }, /Unsafe integer/);
+    assert.equal(row(ops.inspect(prepared.profile, state.vault, state.nvf, catalog)).status, "In progress", "counter alone never invents a ready claim");
+  });
+  assert.throws(function () { ops.prepareSellJunk(state.profile, state.vault, state.nvf, 48, catalog); }, /targets 49 and 50/);
+  assert.throws(function () { ops.prepareSellJunk(state.profile, state.vault, state.nvf, "50", catalog); }, /targets 49 and 50/);
+  assert.throws(function () { ops.verifyExport(state.profile, original, 50, catalog); }, /exactly the one intended counter change/);
+
+  var status = fixture();
+  status.profile.completed.push(ID); status.profile.claimed.push(ID);
+  view = ops.inspect(status.profile, status.vault, status.nvf, catalog);
+  assert.equal(row(view).status, "Claimed", "claimed list wins even with default component state");
+  assert.equal(view.edit.ok, false);
+  status.profile.claimed = [];
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).status, "Ready to claim", "pending list wins over zero counter and false flags after restart");
+  status.profile.claimed = ["Enclave_StopIncidents", "Enclave_StopIncidents"];
+  view = ops.inspect(status.profile, status.vault, status.nvf, catalog);
+  assert.equal(row(view).status, "Unknown", "an ambiguous claimed list cannot be treated as an unclaimed pending record");
+  assert.equal(view.summary.claimedCount, null, "ambiguous list has no trusted summary count");
+  status.profile.claimed = [];
+  status.profile.completed = [];
+  card(status.profile).completed = true;
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).status, "Unknown", "component flag alone is not a manager claim record");
+  status = fixture();
+  status.profile.allSeasonChallenges = status.profile.allSeasonChallenges.filter(function (entry) { return entry.objectiveID !== ID; });
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).status, "Not recorded");
+  status.profile.claimed.push(ID);
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).status, "Claimed", "claim survives a missing component record");
+  status = fixture(); card(status.profile).incrementLevel = 1;
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).status, "In progress");
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).progressText, "0 / 50", "positive increment clamps to the catalog baseline target");
+  card(status.profile).incrementLevel = -1;
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog)).status, "Unknown");
+  status = fixture(); card(status.profile, "Enclave_CollectCapsInWasteland").requirements[0].nukaCount = 12.5;
+  assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog), "Enclave_CollectCapsInWasteland").progressText, "≈12.5 / 5000");
+  [true, undefined, "false"].forEach(function (flag) {
+    card(status.profile, "Enclave_CollectCapsInWasteland").requirements[0].isAchievement = flag;
+    assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog), "Enclave_CollectCapsInWasteland").status, "Unknown", "unsupported achievement mode does not use ordinary target");
+  });
+  status = fixture();
+  ["Enclave_RaiseDwellerIntelligence", "Enclave_RaiseSpecialStat"].forEach(function (id) {
+    assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog), id).status, "In progress");
+    ["Strength", undefined, 5].forEach(function (qualifier) {
+      card(status.profile, id).requirements[0].specificSpecialStat = qualifier;
+      assert.equal(row(ops.inspect(status.profile, status.vault, status.nvf, catalog), id).status, "Unknown", "unsupported saved SPECIAL qualifier stays unknown");
+    });
+  });
+
+  view = ops.inspect(null, null, null, catalog);
+  assert.equal(view.challenges.length, 32);
+  assert.ok(view.challenges.every(function (entry) { return entry.status === "Catalog"; }));
+  assert.equal(view.edit.ok, false);
+  assert.equal(view.summary.saveTime, null);
+  status = fixture(); status.profile.currentSeason = "DifferentSeason"; status.profile.claimed.push(ID);
+  view = ops.inspect(status.profile, status.vault, status.nvf, catalog);
+  assert.equal(view.supported, false);
+  assert.ok(view.challenges.every(function (entry) { return entry.status === "Unknown" && !entry.recorded; }));
+  assert.ok(view.rewards.free.every(function (entry) { return entry.status === "Unknown" && !entry.claimedSlots.length; }));
+  assert.equal(view.summary.rank, null);
+  assert.equal(view.summary.seasonTitle, null, "unsupported season is not titled Enclave");
+  status = fixture(); status.vault.seasonId = "DifferentSeason";
+  assert.ok(ops.inspect(status.profile, status.vault, status.nvf, catalog).events.every(function (entry) { return entry.status === "Unknown" && entry.quests.every(function (quest) { return quest.status === "Unknown"; }); }));
+  status = fixture(); status.profile.seasonsData[season].freeRewardsList[0].claimedList.push(4);
+  view = ops.inspect(status.profile, status.vault, status.nvf, catalog);
+  assert.equal(view.rewards.free[0].status, "Unknown");
+  assert.match(view.issues.join(" "), /invalid or duplicate vault slot/);
+  status = fixture(); status.profile.seasonsData[season].freeRewardsList.push(clone(status.profile.seasonsData[season].freeRewardsList[0]));
+  assert.equal(ops.inspect(status.profile, status.vault, status.nvf, catalog).rewards.free[0].status, "Unknown");
+  status = fixture(); status.profile.seasonsData[season].freeRewardsList[0].claimedList = [3, 3];
+  assert.equal(ops.inspect(status.profile, status.vault, status.nvf, catalog).rewards.free[0].status, "Unknown");
+  status = fixture(); status.profile.seasonsData[season].freeRewardsList.push({claimedList:[3]});
+  assert.ok(ops.inspect(status.profile, status.vault, status.nvf, catalog).rewards.free.every(function (reward) { return reward.status === "Unknown"; }), "malformed rank cannot hide an ambiguous claim record");
+
+  rejectChange(function (s) { s.profile.schemaVersion = 3; }, /schema 2/);
+  rejectChange(function (s) { s.profile.currentSeason = "DifferentSeason"; }, /must name/);
+  rejectChange(function (s) { s.vault.seasonId = "DifferentSeason"; }, /vault must name/);
+  rejectChange(function (s) { s.vault.appVersion = "2.8.0"; }, /appVersion 2.7.0/);
+  rejectChange(function (s) { s.nvf.season.id = "DifferentSeason"; }, /flags must identify/);
+  rejectChange(function (s) { s.nvf.season.type = 1; }, /type 0/);
+  rejectChange(function (s) { s.profile.saveTime = 0; }, /positive saveTime/);
+  rejectChange(function (s) { s.vault.timeMgr.timeSaveDate = 0; }, /positive timeSaveDate/);
+  rejectChange(function (s) { s.profile.currentTokens = -1; }, /rank or token/);
+  rejectChange(function (s) { s.profile.allSeasonChallenges.pop(); }, /all 32 unique/);
+  rejectChange(function (s) { s.profile.allSeasonChallenges.push(clone(card(s.profile))); }, /duplicate ID/);
+  rejectChange(function (s) { card(s.profile).requirements.push(clone(card(s.profile).requirements[0])); }, /duplicate ID/);
+  rejectChange(function (s) { card(s.profile).requirements[0].requirementID = "r2"; }, /unknown requirement|qualified r1/);
+  rejectChange(function (s) { s.profile.completed.push(ID); }, /already ready to claim/);
+  rejectChange(function (s) { s.profile.claimed.push(ID); }, /already claimed/);
+  rejectChange(function (s) { s.profile.claimed.push("Enclave_StopIncidents", "Enclave_StopIncidents"); }, /duplicate ID/);
+  rejectChange(function (s) { s.profile.claimed.push("Enclave_StopIncidents"); s.profile.completed.push("Enclave_StopIncidents"); }, /both the pending and claimed/);
+  rejectChange(function (s) { card(s.profile).completed = true; }, /false completion/);
+  rejectChange(function (s) { card(s.profile).incrementLevel = 1; }, /incrementLevel 0/);
+  rejectChange(function (s) { card(s.profile).requirements[0].satisfied = true; }, /satisfied false/);
+  [1, 49, 50, -1, 0.1, null, "0"].forEach(function (value) { rejectChange(function (s) { card(s.profile).requirements[0].currentItems = value; }, /counter of exactly 0/); });
+  rejectChange(function (s) { delete card(s.profile).requirements[0].currentItems; }, /qualified r1|counter of exactly 0/);
+  rejectChange(function (s) { card(s.profile).requirements[0].unknown = "extra"; }, /qualified r1/);
+  rejectChange(function (s) { card(s.profile).unknown = "extra"; }, /unsupported record shape/);
+  rejectChange(function (s) { card(s.profile, "Enclave_StopIncidents").objectiveID = "UnknownChallenge"; }, /unknown challenge ID/);
+  rejectChange(function (s) { s.profile.completed = {}; }, /must be an array/);
+  var unsupported = clone(catalog); unsupported.challenges.find(function (entry) { return entry.id === ID; }).target = 51;
+  assert.throws(function () { ops.prepareSellJunk(state.profile, state.vault, state.nvf, 49, unsupported); }, /catalog definition/);
+  assert.throws(function () { ops.prepareSellJunk(state.profile, null, state.nvf, 49, catalog); }, /matching Vault4/);
+  assert.throws(function () { ops.prepareSellJunk(state.profile, state.vault, null, 49, catalog); }, /matching nvf/);
+  var fractionalZero = codec.parse(original.replace('"currentItems":0', '"currentItems":0.0'));
+  assert.throws(function () { ops.prepareSellJunk(fractionalZero, state.vault, state.nvf, 49, catalog); }, /counter of exactly 0/);
+  assert.equal(codec.stringify(state.profile), original, "entire suite leaves baseline unchanged");
+  return "PASS: 32 seasonal definitions, claim precedence, unknown live timers/eligibility, vault-slot claims, exact snapshot ticks, guarded 0→49/50 edits, atomic rejection and exact export verification";
+}
+
+if (typeof module !== "undefined" && require.main === module) {
+  var fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), root = path.join(__dirname, "..");
+  function load(file, name) { return new Function(fs.readFileSync(path.join(root, file), "utf8") + "\nreturn " + name + ";")(); }
+  var codec = load("js/save-json.js", "saveJSON");
+  var ops = new Function("saveJSON", fs.readFileSync(path.join(root, "js/season-ops.js"), "utf8") + "\nreturn seasonOps;")(codec);
+  console.log(runSeasonTests(ops, load("js/season-catalog.js", "seasonCatalog"), codec, assert));
+}
