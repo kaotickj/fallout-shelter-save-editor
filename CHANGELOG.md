@@ -272,28 +272,100 @@ Sources: [v0.1.0 release](https://github.com/kaotickj/fallout-shelter-save-edito
 - Full quest/objective editing, time-glitch repair, comprehensive dependency repair and vault layout planning are not included in the validated management suite.
 - Keep original save backups.
 
-## Unreleased
-
-Use this section for changes since the last published release. Pending proposals are not treated as shipped functionality.
+## 2026-12-03 | Android release signing
 
 ### Added
 
-- Pip-Boy-inspired metal casing, tactile controls, green/amber/ice-white phosphor palettes, read-only vault resource strip, local vault-technician and wasteland-vault illustrations, scanlines and brief optional screen transitions. See [interface documentation](docs/terminal-ui.md) and [artwork provenance and generation prompts](docs/pipboy-art-prompts.md).
-- Six original, locally synthesized UI sound effects with an explicit sound toggle, volume control, silent first visit, user-gesture gating and device-local preferences. Audio stops when muted or the page is hidden. See [audio resources and regeneration](docs/pipboy-audio.md).
-- Desktop and Android asset staging/verification for the new images and audio, plus browser regressions for preference persistence, reduced motion, mobile layout and unchanged loaded-vault data while using terminal controls. Existing precision-preserving save and emergency behavior remain covered by the original suites.
+- Production Android signing workflow using owner-configured repository signing credentials.
 
-- In-terminal About tab displaying the complete local CHANGELOG.md, including historical contributor credits and source links. The former Tools/footer attribution is consolidated in the archive. The same document is bundled for native builds; no third-party Markdown service is used.
+### Release scope
 
-- [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11): merged production Android signing workflow; requires owner-configured repository signing credentials. No production-signed APK has been published by this change.
-- [PR #13](https://github.com/kaotickj/fallout-shelter-save-editor/pull/13): Missions tab with objective completion/reset, searchable completed-quest history and guarded replay, a pinned 1,039-entry quest catalog, and future last-save timestamp diagnostics/correction. Browser and platform build checks passed before merge; actual game behavior and broader timer repair remain unverified. See [mission tools](docs/mission-tools.md).
+- This workflow does not replace the debug-signed v0.1.0 preview APK. No production-signed APK release was published by this change.
 
-- [PR #14](https://github.com/kaotickj/fallout-shelter-save-editor/pull/14), December 3, 2026: precision-preserving save import/export and terminal conversion, non-mutating lunchbox import, guarded ordinary box editing and read-only game-version/Experimental identification. See [compatibility specification](COMPATIBILITY.md) for observed schemas and qualification limits.
+Source: [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11).
+
+## 2026-12-03 | About tab and canonical project history
+
+### Added
+
+- In-terminal About tab displaying the complete local `CHANGELOG.md`, including historical contributor credits and source links.
+- Reconstructed project history from the original MobileSam editor through the current Kaotick Jay edition, retaining upstream attribution.
+- The same local archive is bundled in native builds, with no third-party Markdown service.
+
+### Changed
+
+- Consolidated the former Tools/footer attribution into the About archive using the established terminal styling.
+
+Source: [PR #12](https://github.com/kaotickj/fallout-shelter-save-editor/pull/12).
+
+## 2026-12-03 | Missions and vault-clock tools
+
+### Added
+
+- Missions tab with objective completion and reset, searchable completed-quest history and guarded replay.
+- Pinned 1,039-entry quest catalog.
+- Diagnostics and correction for a last-save timestamp set in the future.
+
+### Validation scope
+
+- Browser and platform build checks passed before merge. Actual game behavior and broader timer repair remain unverified.
+
+Sources: [PR #13](https://github.com/kaotickj/fallout-shelter-save-editor/pull/13), [mission tools](docs/mission-tools.md).
+
+## 2026-12-03 | Precision-preserving save compatibility
+
+### Fixed
+
+- Preserve numeric precision during save import/export and terminal SAV/JSON conversion.
+- Import lunchbox data without rewriting the saved records; guard edits to ordinary box types.
+
+### Added
+
+- Read-only game-version and Experimental vault identification.
+- Compatibility documentation describing observed save schemas and qualification limits.
+
+Sources: [PR #14](https://github.com/kaotickj/fallout-shelter-save-editor/pull/14), [compatibility specification](https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/COMPATIBILITY.md).
+
+## 2026-12-03 | Emergency clearing and reload guidance
 
 ### Clarified
 
-- [PR #15](https://github.com/kaotickj/fallout-shelter-save-editor/pull/15), December 3, 2026: retain the established room-state reset for emergency clearing and explain that the edited vault must be loaded in Fallout Shelter. The editor leaves emergency flags, scheduled tasks, objectives and seasonal data unchanged. The proposed direct task deletion was withdrawn after review of the owner's successful reload and seasonal progress evidence. Browser regression coverage verifies the actual encrypted import, button and export path.
+- Retained the established room-state reset for emergency clearing and explained that the edited vault must be loaded in Fallout Shelter to apply it.
+- Clearing emergencies leaves emergency flags, scheduled tasks, objectives and seasonal data unchanged. The proposed direct task deletion was withdrawn after review of the owner's successful reload and seasonal progress evidence.
+- Browser regression coverage verifies the actual encrypted import, emergency-clear button and export path.
 
-This section tracks development after the already-published v0.1.0 native preview. Linked pull requests and the current branch identify which changes have merged; the preview packages do not automatically include later development.
+Source: [PR #15](https://github.com/kaotickj/fallout-shelter-save-editor/pull/15).
+
+## 2026-12-03 | Pip-Boy interface, original artwork and sound
+
+Merged and deployed to GitHub Pages on December 3, 2026.
+
+### Added
+
+- Pip-Boy-inspired olive metal casing, recessed screen, screw heads, speaker grille and tactile terminal controls.
+- Two original local illustrations: a phosphor-green vault technician and an engraved wasteland vault entrance. Artwork provenance and generation prompts are included in the repository.
+- Six original synthesized sound effects for power, selection, rotary adjustments, tab changes, save export and errors, with a reproducible waveform generator.
+- Green, amber and ice-white display palettes, a sound toggle, volume adjustment and a CRT-effects toggle. Preferences are stored only on the current device.
+- Read-only loaded-vault resource strip, scanlines, phosphor glow and a brief screen sweep when changing sections.
+
+### Changed
+
+- Sound starts muted for new visitors and requires a user interaction before playback. Muting or hiding the page stops audio; returning to the page does not start it automatically.
+- Reduced-motion and increased-contrast preferences suppress screen effects. Forced-color mode uses system colors and removes decorative graphics.
+- Display settings support keyboard navigation, close on Escape and return focus to their control. Mobile import status stays visible, and text respects browser font-size preferences.
+- New images and sounds are bundled for offline desktop and Android use. Packaged asset checks verify their bytes, and desktop smoke tests retrieve both WebP and WAV resources through the local application protocol.
+
+### Verified
+
+- Browser checks passed at 320, 390 and 1440 pixels, including encrypted save round trips, sampled accessibility checks, sound playback, preference persistence, reduced motion and preservation of loaded-vault edits while changing terminal settings.
+- Windows x64, Linux x64 and Android universal APK builds passed their packaging checks. The public website was also checked after deployment for artwork loading, display controls and keyboard behavior.
+- Existing save-compatibility and emergency-clear regression suites passed. Browser and packaging checks do not establish additional game-engine compatibility.
+
+Sources: [PR #16](https://github.com/kaotickj/fallout-shelter-save-editor/pull/16), [merged commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/f8b48e7d3e745879ad3f4a1825a6a4be9726c3f0), [browser validation](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889776), [native builds](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889708), [successful Pages deployment](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47198448668), [interface documentation](docs/terminal-ui.md), [artwork provenance](docs/pipboy-art-prompts.md), [audio resources and regeneration](docs/pipboy-audio.md).
+
+## Native release status
+
+As of December 3, 2026, the latest published native release remains [v0.1.0 Native Preview](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), published December 1, 2026. The dated December 3 entries above record merged development, and the web interface changes are deployed to GitHub Pages. Those changes are not included in the existing v0.1.0 download assets; a successful native build does not publish a new release automatically.
 
 ## Historical sources and maintenance
 
