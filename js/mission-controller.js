@@ -5,12 +5,14 @@ app.controller("missionController", function ($scope) {
   $scope.mission = {search:"",status:"[READY] Mission archive ready.",clock:{ok:false,message:"Load a vault to inspect its clock."}};
   $scope.missionSlots=function(){return missionOps.slots($scope.save);};
   $scope.hasQuestLedger=function(){return missionOps.ledger($scope.save)!==null;};
-  $scope.missionQuestRows=function(){
-    return Array.from(new Set(missionOps.ledger($scope.save)||[])).map(function(id){
+  var questRows=[];
+  $scope.$watchCollection(function(){return missionOps.ledger($scope.save);},function(list){
+    questRows=Array.from(new Set(list||[])).map(function(id){
       var q=catalog.get(id);
       return {id:id,title:q?q.title:id,replayable:!!(q&&q.type===0&&!q.repeatable)};
     });
-  };
+  });
+  $scope.missionQuestRows=function(){return questRows;};
   function run(action,success) {
     try { action(); $scope.mission.status="[OK] "+success; }
     catch(e){ $scope.mission.status="[BLOCKED] "+e.message; }
