@@ -129,27 +129,28 @@
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-4">Lunch Boxes</label>
-              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount">
+              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
             <div class="col-sm-4">
               <label for="field-5">Mr. Handies</label>
-              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount">
+              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
             <div class="col-sm-4">
               <label for="field-6">Pet Carrier</label>
-              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount">
+              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-7">Starter Pack</label>
-              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount">
+              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
           </div>
 
+          <p id="box-compatibility" ng-if="boxEditBlocked()" role="status">Box editing is locked for this save: deck associations, seasonal claims, or an unverified box structure must remain unchanged.</p>
           <h3 class="section-heading">Vault configuration &amp; reserves</h3>
 
           <div class="form-group row">
@@ -759,6 +760,7 @@
   <script src="js/overseer-ops.js"></script>
   <script src="js/mission-catalog.js"></script>
   <script src="js/mission-ops.js"></script>
+  <script src="js/save-json.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/mission-controller.js"></script>
   <script src="js/jscolor.js"></script>
