@@ -550,10 +550,13 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.clearemergency = function () {
-    try {
-      var result=overseerOps.clearEmergency($scope.save);
-      alert(result.changed ? "Supported emergency state cleared. Load the exported copy in Fallout Shelter to verify normal operation." : "No active emergency. Nothing changed.");
-    } catch(e) { alert("Emergency clearing blocked: "+(e.message||e)+ " No changes made."); }
+    // Preserve the established reload-based operation. The game owns emergency
+    // tasks and completion bookkeeping; leave those records intact here.
+    var sum2 = Object.keys($scope.save.vault.rooms).length;
+    for (var i = 0; i < sum2; i++) {
+      $scope.save.vault.rooms[i].currentStateName = "Idle";
+    }
+    alert("Emergency-clearing changes prepared. Save vault, then load the exported save in Fallout Shelter to apply them.");
   };
 
   $scope.acceptdwellersWaiting = function () {

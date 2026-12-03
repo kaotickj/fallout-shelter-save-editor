@@ -22,17 +22,7 @@ function runManagementTests(ops,c,preset){
  var current=ops.create(modern,c,{name:"New",lastName:"Arrival",gender:1,rarity:"Normal"});
  check(current.wasTemporarilyAssigned===false&&!Object.prototype.hasOwnProperty.call(current,"equipment"),"2.7.0 waiting record schema");
  check(modern.seasonId==="SyntheticSeason"&&modern.dwellerSpawner.dwellersWaiting.some(w=>w.dwellerId===current.serializeId),"experimental arrival preserves season");
- // Synthetic emergency fixtures: intentionally unrelated IDs, no private data.
- function incident(){
-   return {appVersion:" 2.7.0",seasonId:"SyntheticSeason",vault:{VaultMode:"Normal",emergencyData:{active:true,lastWaveTime:123,failedPreviousWave:false,currentWave:0,graceTimeLeft:-1,cicleTaskId:9001,mode:0,consumedFood:0,consumedEnergy:0,consumedWater:0,emergencyConsumption:"VaultEmergencyConsumption",randomEventTaskId:9002},rooms:[{currentStateName:"Working",currentState:{taskId:9003}},{currentStateName:"Working",currentState:{breedingTaskId:9004}},{currentStateName:"RoomFixed",class:"Production",emergencyDone:true,roomHealth:{damageValue:0},currentState:{}},{currentStateName:"Idle",currentState:{}}]},taskMgr:{tasks:[{id:9001,startTime:10,endTime:10.25,paused:false,rescheduleToOldest:true},{id:9002},{id:9003},{id:9004}],pausedTasks:[]}};
- }
- var active=incident(),expected=JSON.parse(JSON.stringify(active));expected.taskMgr.tasks.shift();expected.vault.emergencyData.active=false;["cicleTaskId","mode","consumedFood","consumedEnergy","consumedWater","emergencyConsumption"].forEach(k=>delete expected.vault.emergencyData[k]);expected.vault.rooms[2].currentStateName="Idle";
- check(ops.clearEmergency(active).changed&&JSON.stringify(active)===JSON.stringify(expected),"targeted emergency changes only");
- check(!ops.clearEmergency(active).changed&&JSON.stringify(active)===JSON.stringify(expected),"inactive no-op");
- for(const mutate of [x=>x.appVersion="1.13.13",x=>delete x.seasonId,x=>x.vault.emergencyData.currentWave=1,x=>x.vault.emergencyData.consumedFood=1,x=>x.vault.emergencyData.newField=1,x=>x.vault.rooms[2].currentStateName="Fire",x=>x.vault.rooms[2].roomHealth.damageValue=1,x=>x.vault.rooms[2].currentState.taskId=9005,x=>x.vault.rooms[0].currentState.taskId=9001,x=>x.taskMgr.tasks.shift(),x=>x.taskMgr.tasks.push(x.taskMgr.tasks[0]),x=>x.taskMgr.pausedTasks.push({id:9001}),x=>x.taskMgr.tasks[0].paused=true]){
-   let bad=incident();mutate(bad);const before=JSON.stringify(bad);reject(()=>ops.clearEmergency(bad),"unsupported incident");check(JSON.stringify(bad)===before,"blocked incident atomic");
- }
- return "PASS: inventory, catalog, guide, resident creation, queue limit, clone, CSV, audit, targeted emergency repair";
+ return "PASS: inventory, catalog, guide, resident creation, queue limit, clone, CSV, audit";
 }
 if(typeof require!=="undefined"&&require.main===module){
  const fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");

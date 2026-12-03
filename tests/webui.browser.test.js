@@ -115,6 +115,43 @@ async function main() {
         await page.getByLabel("Caps",{exact:true}).first().fill("4242");
         const expected=await page.evaluate(t=>{const s=saveJSON.parse(t);s.vault.storage.resources.Nuka=4242;return saveJSON.stringify(s);},modernText);
         assert.equal(await canonical(await saveText()),expected,"Caps-only edit must preserve unrelated fields");
+        // Retain the established room reset and let the game process completion
+        // on reload. Exercise the real upload/button/download path, not a helper.
+        const incident=JSON.parse(JSON.stringify(preset));
+        incident.appVersion=" 2.7.0";
+        incident.seasonId="SyntheticSeason";
+        incident.vault.emergencyData={active:true,lastWaveTime:123,failedPreviousWave:false,currentWave:0,graceTimeLeft:-1,cicleTaskId:9001,mode:0,consumedFood:0,consumedEnergy:0,consumedWater:0,emergencyConsumption:"VaultEmergencyConsumption",randomEventTaskId:9003};
+        incident.vault.rooms.forEach((room,index)=>{room.currentStateName=index===1?"RoomFixed":index%2===0?"Working":"Idle";});
+        incident.vault.rooms[0].currentState={taskId:9002};
+        incident.vault.rooms[1].emergencyDone=true;
+        incident.taskMgr.tasks=[
+          {id:9001,startTime:10,endTime:10.25,paused:false,rescheduleToOldest:true},
+          {id:9002,startTime:20,endTime:30,paused:false,rescheduleToOldest:false},
+          {id:9003,startTime:40,endTime:50,paused:false,rescheduleToOldest:true}
+        ];
+        incident.objectiveMgr.slotArray[0].objective.requirements[0].rushCount=2;
+        incident.completedQuestDataManager={completedQuests:["SyntheticCompletedQuest"]};
+        incident.syntheticSeasonState={progress:2,claimedRewards:["SyntheticReward"],preciseCounter:1};
+        const preciseIncidentText=save=>JSON.stringify(save)
+          .replace(/"timeSaveDate":\d+/,'"timeSaveDate":638987654321012345')
+          .replace('"lastWaveTime":123','"lastWaveTime":638987654321012301')
+          .replace('"startTime":10,','"startTime":0.123456789012345678901,')
+          .replace('"preciseCounter":1','"preciseCounter":9007199254740993');
+        const incidentText=preciseIncidentText(incident);
+        const expectedIncident=JSON.parse(JSON.stringify(incident));
+        expectedIncident.vault.rooms.forEach(room=>{room.currentStateName="Idle";});
+        const expectedIncidentText=preciseIncidentText(expectedIncident);
+        await page.locator("#sav_file").setInputFiles({name:"Incident.sav",mimeType:"text/plain",buffer:Buffer.from(await encode(incidentText))});
+        await page.waitForFunction(()=>angular.element(document.body).scope().fileName==="Incident.sav");
+        await page.getByRole("button",{name:"Clear emergencies on reload",exact:true}).click();
+        assert.equal(dialogs[dialogs.length-1],"Emergency-clearing changes prepared. Save vault, then load the exported save in Fallout Shelter to apply them.");
+        const incidentExport=await saveText();
+        assert.equal(await canonical(incidentExport),await canonical(expectedIncidentText),"Emergency action must change only room state names, preserving emergency records, tasks, objective progress, quests and seasonal data");
+        for(const token of ["638987654321012345","638987654321012301","0.123456789012345678901","9007199254740993"]){
+          assert.ok(incidentExport.includes(token),"Emergency export lost exact numeric token "+token);
+        }
+        await page.getByRole("button",{name:"Clear emergencies on reload",exact:true}).click();
+        assert.equal(await canonical(await saveText()),await canonical(incidentExport),"Repeating emergency clearing must preserve the prepared save");
         await page.locator("#sav_file").setInputFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
         await page.waitForFunction(()=>angular.element(document.body).scope().fileName==="Vault1.sav");
       }
