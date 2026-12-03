@@ -18,10 +18,10 @@
         var result,filename,mime;
         if(decrypting){
           var bits=sjcl.mode.cbc.decrypt(new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(reader.result),iv);
-          result=JSON.stringify(JSON.parse(sjcl.codec.utf8String.fromBits(bits)),null,2);
+          result=saveJSON.stringify(saveJSON.parse(sjcl.codec.utf8String.fromBits(bits)),true);
           filename=file.name.replace(/\.sav$/i,"")+".json";mime="application/json";
         }else{
-          var compact=JSON.stringify(JSON.parse(reader.result));
+          var compact=saveJSON.stringify(saveJSON.parse(reader.result));
           result=sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),sjcl.codec.utf8String.toBits(compact),iv));
           filename=file.name.replace(/\.json$/i,"")+".sav";mime="text/plain";
         }
