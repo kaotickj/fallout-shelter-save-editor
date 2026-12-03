@@ -86,6 +86,7 @@
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}" ng-attr-aria-current="{{section == 'inventory' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}" ng-attr-aria-current="{{section == 'management' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
+      <button type="button" class="tab" ng-click="section = 'about'" ng-class="{ 'active': section == 'about' }" ng-attr-aria-current="{{section == 'about' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span> About</button>
     </nav>
     <div class="terminal-prompt" ng-cloak><span>V.A.S. &gt; {{section | uppercase}}</span><span class="prompt-cursor" aria-hidden="true">&#9608;</span></div>
     <main id="editor-main" tabindex="-1">
@@ -500,7 +501,6 @@
           <a class="tool-card" href="https://github.com/kaotickj/fallout-shelter-save-editor"><span class="glyphicon glyphicon-console" aria-hidden="true"></span><strong>Source code</strong><span>Inspect the project, report bugs and view updates.</span></a>
           <a class="tool-card" href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span><strong>Disclaimer</strong><span>Read the project's purpose and responsible-use notes.</span></a>
         </div>
-        <p class="credit-line">Updated by <a href="https://github.com/kaotickj/">Kaotick Jay</a> and <a href="https://github.com/TheCreatorJames/">TheCreatorJames</a>.</p>
       </div>
     </div>
 
@@ -641,6 +641,23 @@
       </div>
     </div>
 
+    <div class="row box terminal-document about-panel" ng-show="section == 'about'">
+      <div class="panel-heading"><span class="eyebrow">11 / SYSTEM ARCHIVE</span><h2>About</h2><p>VAULT ADMINISTRATION SYSTEM / PROJECT HISTORY</p></div>
+      <article aria-labelledby="about-document-title">
+        <h3 id="about-document-title" class="section-heading">Project information</h3>
+        <p>Fallout Shelter Save Editor is an unofficial, open-source, offline-capable editor. Released under the GNU General Public License v3. Not affiliated with or endorsed by Bethesda.</p>
+        <div class="about-links">
+          <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source repository</a>
+          <a href="https://github.com/kaotickj/fallout-shelter-save-editor/releases">Releases</a>
+          <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/LICENSE">License</a>
+          <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/CHANGELOG.md">Changelog on GitHub</a>
+        </div>
+        <p id="about-archive-status" class="terminal-log" role="status" aria-live="polite">[READING] Loading local project archive.</p>
+        <div id="about-archive" class="archive-document"></div>
+      </article>
+      <button type="button" class="btn btn-default" ng-click="section = 'vault'">Return to vault</button>
+    </div>
+
     <div class="row box terminal-document" ng-show="section == 'disclaimer'">
       <div class="panel-heading"><span class="eyebrow">09 / ARCHIVED DOCUMENT</span><h2>Disclaimer and Justification</h2><p>VAULT ADMINISTRATION SYSTEM / DEVELOPER NOTICE</p></div>
       <article><h3 class="section-heading">Disclaimer on Cheating in Games</h3>
@@ -672,7 +689,7 @@
       <button type="button" class="btn btn-default" ng-click="section = 'vault'">Return to vault</button>
     </div>
     </div>
-    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName">
+    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName || section == 'about'">
       <h2 id="guide-heading">How to edit a Fallout Shelter save file</h2>
       <p>This free, unofficial, open-source Fallout Shelter save editor lets you modify a compatible encrypted .sav file directly in your browser. No account or installation is required. Save contents are processed locally, not uploaded to a server.</p>
       <h3>Vault, dweller and inventory editing</h3>
@@ -690,7 +707,7 @@
       <div class="footer-links">
         <a href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()">Disclaimer</a>
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source code</a>
-        <a href="https://github.com/kaotickj">Kaotick Jay</a>
+        <a href="?view=about" ng-click="section = 'about'; $event.preventDefault()">About</a>
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/ACCESSIBILITY.md">Accessibility</a>
       </div>
     </footer>
@@ -711,6 +728,7 @@
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>
+  <script src="js/terminal-about.js"></script>
 </body>
 
 
