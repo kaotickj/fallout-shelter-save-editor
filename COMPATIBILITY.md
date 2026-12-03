@@ -22,16 +22,16 @@ The local codec retains original numeric tokens in object-associated metadata, i
 | Independent arbitrary-precision JSON comparison | All twelve encrypted specimens | 12/12 unchanged semantic values |
 | Isolated caps increment | All seven vaults, codec and independent encryption | 7/7 exact unrelated JSON preservation |
 | Synthetic controller and codec tests | Non-mutating import, box guards, legacy ordering, precision and exact clock repair | Passed in JS test harness |
-| Real browser regression | Synthetic current-format save through upload, export and caps edit | Added; CI qualification required |
+| Real browser regression | Synthetic current-format save through upload, export and caps edit | Passed in Chromium CI before merge |
 | Owner-reported game acceptance | Experimental 2.7.0, previously deployed editor | Modified vault loaded successfully; owner reports adding 3,000 caps, 100 Nuka-Cola Quantums, a weapon, lunchboxes, starter packs and pet carriers, all present in-game. Screenshot shows collection counter 122 and caps 3,340; Quantum counter displays 0 in that screenshot, so the Quantum result remains owner-reported rather than screenshot-confirmed. Box opening, reward delivery, subsequent save/reload and preservation of parallel deck associations remain unverified. |
 
-The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported Experimental vault edits are not tests of this new branch. The later game-saved Experimental specimen confirms ordinary deck associations and persistence of 100 Quantums. The synchronized editor implementation still requires browser and in-game qualification.
+The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Browser and Android, Windows, and Linux native build checks passed before merge. In-game acceptance of the revised editor remains pending. The user-reported Experimental vault edits are not tests of this new branch. The later game-saved Experimental specimen confirms ordinary deck associations and persistence of 100 Quantums. The synchronized editor implementation passed browser CI; in-game qualification of this implementation remains pending.
 
 ## Pet and resident follow-up
 
 Owner initially reported a direct pet-equipping failure in the deployed Experimental vault editor, then explicitly corrected that report: equipping pets does work. Direct pet equipping is therefore owner-reported successful for Experimental 2.7.0 in the deployed editor. The established 2.7.0 control contains 13 equipped pets with the same `equippedPet` record shape as the editor generates; the fresh Experimental control contains none, and the progressed Experimental specimen contains one. The original failure report is superseded; no unresolved pet-equipping defect is established by that report. The Experimental baseline has five waiting arrivals. The editor now blocks equipping waiting residents, exposes the reason, and supports moving a compatible stored pet instance into an empty admitted adult slot. Synthetic tests pass; in-game acceptance remains pending.
 
-Dweller creation already existed in Management. An Add dwellers shortcut now exposes it directly from Dweller registry, and the arrival template matches observed 2.7.0 records by omitting the legacy equipment container and including `wasTemporarilyAssigned:false`. Admission must occur in-game; queue and population limits remain in place. In-game creation is not yet qualified.
+Dweller creation already existed in Management. An Add dwellers shortcut now exposes it directly from Dweller registry, and the arrival template matches observed 2.7.0 records by omitting the legacy equipment container and including `wasTemporarilyAssigned:false`. Admission must occur in-game; queue and population limits remain in place. Owner confirmed named dweller creation in the deployed editor. An independently decrypted subsequent in-game Experimental 2.7.0 save (revision 36) confirms the new level-one Rare ClericMale, ID 11, and its matching waiting-queue entry. Population increased from 10 to 11. The manager ID counter was reset by the game to 0; new allocations must continue to consider existing resident IDs, not rely exclusively on the counter. Admission of the new arrival and later reload remain unverified. This validates the deployed creation operation, not every template or the newly revised editor.
 
 ## Progressed Experimental specimen
 
@@ -39,7 +39,11 @@ A subsequent 2.7.0 Experimental save (revision 30, versus revision 6 of the base
 
 The season identifier is unchanged. The progressed seasonal profile records a completed challenge, progress on a second challenge, a free-reward claim, a changed leaderboard score and a changed Quantum reward value. Season level remains 1 and token count remains 0. Vault-local season event data is unchanged. These observations support a separate read-only seasonal diagnostics model; they do not establish safe editing rules for rewards, claims, or profile progression.
 
-Three new specimens remain private. The new ordinary-box synchronization tests pass in the isolated JS harness; browser/native CI and game acceptance of the revised editor remain pending.
+Three new specimens remain private. The new ordinary-box synchronization tests pass in the isolated JS harness; browser and native CI passed; game acceptance of the revised editor remains pending.
+
+## Named dweller creation specimen
+
+The additional Experimental save passed independent AES decryption and byte-identical encryption round-trip testing. Compared with revision 30, revision 36 retains the same season and adds exactly one resident record, with an intact entrance reference. No private save or personal character names are published.
 
 ## Release gates
 
