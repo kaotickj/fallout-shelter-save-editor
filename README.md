@@ -70,6 +70,10 @@ To run the recipe regression tests locally, use `node tests/unlock-recipes.test.
 
 The terminal interface is being improved toward WCAG 2.2 AA. See the [accessibility statement and testing scope](ACCESSIBILITY.md) and report barriers through [GitHub Issues](https://github.com/kaotickj/fallout-shelter-save-editor/issues).
 
+## Project history
+
+Read the complete [changelog and contributor attribution](CHANGELOG.md), starting with the original editor in August 2015. The [About tab](https://kaotickj.github.io/fallout-shelter-save-editor/?view=about) displays this same document inside the terminal.
+
 ## Contributing
 
 Contributions are welcome! If you'd like to add features or report bugs, please submit issues or pull requests via GitHub.
