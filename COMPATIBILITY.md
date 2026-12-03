@@ -23,9 +23,9 @@ The local codec retains original numeric tokens in object-associated metadata, i
 | Isolated caps increment | All seven vaults, codec and independent encryption | 7/7 exact unrelated JSON preservation |
 | Synthetic controller and codec tests | Non-mutating import, box guards, legacy ordering, precision and exact clock repair | Passed in JS test harness |
 | Real browser regression | Synthetic current-format save through upload, export and caps edit | Added; CI qualification required |
-| Owner-reported game acceptance | Experimental 2.7.0, caps edit with the previously deployed editor | Passed for loading and caps only; post-edit re-save/reload and seasonal preservation not established |
+| Owner-reported game acceptance | Experimental 2.7.0, previously deployed editor | Modified vault loaded successfully; owner reports adding 3,000 caps, 100 Nuka-Cola Quantums, a weapon, lunchboxes, starter packs and pet carriers, all present in-game. Screenshot shows collection counter 122 and caps 3,340; Quantum counter displays 0 in that screenshot, so the Quantum result remains owner-reported rather than screenshot-confirmed. Box opening, reward delivery, subsequent save/reload and preservation of parallel deck associations remain unverified. |
 
-The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported caps test is not a test of this new branch.
+The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported Experimental vault edits are not tests of this new branch. Successful appearance of boxes does not establish correct deck associations or justify lifting the conservative guard without before/after evidence.
 
 ## Release gates
 
