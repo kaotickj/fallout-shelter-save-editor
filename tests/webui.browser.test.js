@@ -94,6 +94,28 @@ async function main() {
       await chooser.setFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
       await visible(page.getByRole("heading",{name:"Vault 000",exact:true}));
       assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
+      // Exercise the actual editor with synthetic current-format metadata before
+      // running the historical fixture's other edit tests.
+      if(width===1440){
+        const modern = JSON.stringify(preset).replace(/"timeSaveDate":\d+/,'"timeSaveDate":638987654321012345').replace(/"timeGameBegin":\d+/,'"timeGameBegin":638987654321012301');
+        const modernText = modern.replace('"LunchBoxesByType":[]','"LunchBoxesByType":[1,0,10],"LunchBoxDeckNames":["Normal","Normal","SyntheticFuture"]')
+          .replace('"LunchBoxesCount":0','"LunchBoxesCount":3').replace(/^\{/,'{"seasonId":"SyntheticSeason","futureData":{"value":9007199254740993},');
+        const encode=async text=>page.evaluate(t=>sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),sjcl.codec.utf8String.toBits(t),iv)),text);
+        const decode=async data=>page.evaluate(t=>sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(t),iv)),data);
+        await page.locator("#sav_file").setInputFiles({name:"Modern.sav",mimeType:"text/plain",buffer:Buffer.from(await encode(modernText))});
+        await page.waitForFunction(()=>angular.element(document.body).scope().fileName==="Modern.sav");
+        assert.ok(await page.locator("#field-4").isDisabled());
+        assert.ok(await page.locator("#field-5").isDisabled());
+        assert.equal(await page.locator("#field-4").inputValue(),"1");
+        const saveText=async()=>{const pending=page.waitForEvent("download");await page.getByRole("button",{name:"Save vault"}).click();const d=await pending;return decode(fs.readFileSync(await d.path(),"utf8"));};
+        const canonical=async text=>page.evaluate(t=>saveJSON.stringify(saveJSON.parse(t)),text);
+        assert.equal(await canonical(await saveText()),await canonical(modernText),"No-op export must preserve all fields and exact numeric tokens");
+        await page.getByLabel("Caps",{exact:true}).first().fill("4242");
+        const expected=await page.evaluate(t=>{const s=saveJSON.parse(t);s.vault.storage.resources.Nuka=4242;return saveJSON.stringify(s);},modernText);
+        assert.equal(await canonical(await saveText()),expected,"Caps-only edit must preserve unrelated fields");
+        await page.locator("#sav_file").setInputFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
+        await page.waitForFunction(()=>angular.element(document.body).scope().fileName==="Vault1.sav");
+      }
       await page.getByLabel("Caps",{exact:true}).first().fill("4242");
       await page.getByRole("button",{name:/^Catalog \d+\.\d+\.\d+ \(\d+\)$/}).click();
       assert.ok(dialogs.some(m=>/Existing unlocks preserved/.test(m)), "recipe action did not execute");
