@@ -22,6 +22,7 @@ jobs:
           node tests/pet-instances.test.js
           node tests/management-suite.test.js
           node tests/mission-ops.test.js
+          node tests/save-compatibility.test.js
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3

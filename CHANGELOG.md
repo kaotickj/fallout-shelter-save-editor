@@ -19,6 +19,8 @@ The original editor and downstream contributions remain credited. Game-data refe
 
 ### Added
 
+- Precision-preserving save import/export and terminal conversion, exact clock correction, non-mutating lunchbox import, guarded legacy box editing and read-only game-version/Experimental identification. See [compatibility specification](COMPATIBILITY.md) for evidence and unqualified operations.
+
 - Initial browser-based Fallout Shelter save editor, using the original `shelter.html` interface.
 - Vault name and resource editing, including caps, lunchboxes, Mr. Handies, food, energy, water, Stimpaks and RadAway.
 - Dweller identity, gender, happiness, health, radiation and SPECIAL editing.

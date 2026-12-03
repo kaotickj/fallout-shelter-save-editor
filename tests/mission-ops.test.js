@@ -1,5 +1,5 @@
 // Synthetic tests: no private saves or upstream implementation code.
-function runMissionTests(ops,catalog,legacy,assert) {
+function runMissionTests(ops,catalog,legacy,assert, codec) {
   function equal(a,b,msg){assert(JSON.stringify(a)===JSON.stringify(b),msg||"Not equal");}
   function rejects(fn,expected){var caught=false;try{fn();}catch(e){caught=expected.test(e.message);}assert(caught,"Expected rejection "+expected);}
   var save=JSON.parse(JSON.stringify(legacy)), slot=save.objectiveMgr.slotArray[0], original=JSON.parse(JSON.stringify(save));
@@ -26,16 +26,18 @@ function runMissionTests(ops,catalog,legacy,assert) {
   assert(one&&two&&two.deps.includes(one.id),"actual extracted dependency");
   var actual={completedQuestDataManager:{completedQuests:[one.id,two.id]}};rejects(()=>ops.replay(actual,one.id,catalog),/depend on this step/);
   equal(ops.replay(actual,two.id,catalog),1);
-  var now=Date.UTC(2026,11,3), ticks=ms=>Number(621355968000000000n+BigInt(ms)*10000n);
-  var clock={timeMgr:{timeSaveDate:ticks(now+86400000),timeGameBegin:ticks(now-86400000),time:35,gameTime:10},taskMgr:{time:35,tasks:[{id:8,endTime:200}]}};
+  var now=Date.UTC(2026,11,3), ticks=ms=>621355968000000000n+BigInt(ms)*10000n;
+  var clock=codec.parse('{"timeMgr":{"timeSaveDate":'+ticks(now+86400000)+',"timeGameBegin":'+ticks(now-86400000)+',"time":35,"gameTime":10},"taskMgr":{"time":35,"tasks":[{"id":8,"endTime":200}]}}');
   assert(ops.clockStatus(clock,now).future,"future detected");var tasks=JSON.stringify(clock.taskMgr);ops.repairClock(clock,now);
-  assert(!ops.clockStatus(clock,now).future,"timestamp corrected");equal(clock.timeMgr.time,35);equal(clock.timeMgr.gameTime,10);equal(clock.timeMgr.timeGameBegin,ticks(now-86400000));assert(JSON.stringify(clock.taskMgr)===tasks,"tasks untouched");
+  assert(!ops.clockStatus(clock,now).future,"timestamp corrected");equal(clock.timeMgr.time,35);equal(clock.timeMgr.gameTime,10);assert(codec.exactInteger(clock.timeMgr,"timeGameBegin")===ticks(now-86400000),"creation time preserved");assert(codec.exactInteger(clock.timeMgr,"timeSaveDate")===ticks(now),"exact repaired timestamp");assert(JSON.stringify(clock.taskMgr)===tasks,"tasks untouched");
   rejects(()=>ops.repairClock(clock,now),/No supported future/);
-  clock.timeMgr.timeGameBegin=ticks(now+86400000);assert(!ops.clockStatus(clock,now).ok,"future creation blocked");
+  codec.setInteger(clock.timeMgr,"timeGameBegin",ticks(now+86400000));assert(!ops.clockStatus(clock,now).ok,"future creation blocked");
   return "PASS: objective completion/reset, atomic failure, quest prerequisites/variants/active references, unknown IDs, extracted catalog and bounded clock correction";
 }
 if(typeof module!=="undefined"&&require.main===module){
   const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),root=path.join(__dirname,"..");
   const load=(file,name)=>new Function(fs.readFileSync(path.join(root,file),"utf8")+"\nreturn "+name+";")();
-  console.log(runMissionTests(load("js/mission-ops.js","missionOps"),load("js/mission-catalog.js","missionCatalog"),JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8")),assert.ok));
+  const codec=load("js/save-json.js","saveJSON");
+  const ops=new Function("saveJSON",fs.readFileSync(path.join(root,"js/mission-ops.js"),"utf8")+"\nreturn missionOps;")(codec);
+  console.log(runMissionTests(ops,load("js/mission-catalog.js","missionCatalog"),JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8")),assert.ok,codec));
 }

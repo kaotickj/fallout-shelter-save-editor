@@ -103,7 +103,7 @@
         <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
       </div>
       <div class="col-sm-12 vault_info" ng-show="fileName">
-        <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p></div>
+        <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p><p class="privacy-note">Save version: {{ save.appVersion || "Unknown" }} | Vault type: {{ save.seasonId ? "Experimental" : (save.vault.VaultMode || "Unknown") }}<span ng-if="save.seasonId"> | Season: {{ save.seasonId }}</span></p></div>
         <form ng-show="fileName" name="vaultForm">
           <h3 class="section-heading">Vault resources &amp; supplies</h3>
           <div class="form-group row" ng-class="{ 'has-error': vaultForm.vaultName.$invalid }">
@@ -129,33 +129,34 @@
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-4">Lunch Boxes</label>
-              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount">
+              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
             <div class="col-sm-4">
               <label for="field-5">Mr. Handies</label>
-              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount">
+              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
             <div class="col-sm-4">
               <label for="field-6">Pet Carrier</label>
-              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount">
+              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-7">Starter Pack</label>
-              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount">
+              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
           </div>
 
+          <p id="box-compatibility" ng-show="boxEditBlocked()" role="status">Box editing is locked for this save: special deck associations, unknown box types, or an unverified structure must remain unchanged.</p>
           <h3 class="section-heading">Vault configuration &amp; reserves</h3>
 
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-8">Vault Mode</label>
-              <select id="field-8" class="form-control" name="VaultMode" ng-model="save.vault.VaultMode"
+              <select id="field-8" class="form-control" name="VaultMode" ng-model="save.vault.VaultMode" ng-disabled="!!save.seasonId || !!save.vault.seasonId"
                 ng-options="label as value for (label,value) in { Normal: 'Normal', Survival: 'Survival' }"></select>
             </div>
 
@@ -265,7 +266,7 @@
 
 
     <div class="row box detail-panel" ng-show="section == 'dwellers'">
-      <div class="panel-heading"><span class="eyebrow">02 / PERSONNEL</span><h2>Dweller registry</h2><p>Select a dweller to inspect their record.</p></div>
+      <div class="panel-heading"><span class="eyebrow">02 / PERSONNEL</span><h2>Dweller registry</h2><p>Select a dweller to inspect their record.</p><button type="button" class="btn btn-primary" ng-click="section = 'management'">Add dwellers</button></div>
       <div class="dwellers list-group col-sm-4 record-list" aria-label="Dweller registry">
         <div class="list-heading">RECORDS <span>{{ save.dwellers.dwellers.length }}</span></div>
         <p class="empty-records" ng-show="!(save.dwellers.dwellers.length)">No records found.</p>
@@ -401,7 +402,12 @@
               <button type="button" class="btn btn-primary" ng-disabled="!canEquipPet()" ng-click="equipPet()">Equip selected pet</button>
               <button type="button" class="btn btn-default" ng-click="addPetToStorage()">Add to storage</button>
             </div>
-            <p class="help-block">Equipping requires an empty slot on a living adult dweller. Existing pets are never overwritten. Some entries require a newer game version or special acquisition conditions.</p>
+            <hr>
+            <label for="stored-pet-select">Equip a pet from storage</label>
+            <select id="stored-pet-select" class="form-control" ng-model="petDraft.stored" ng-options="p as ((p.extraData.uniqueName || p.id) + ' [' + p.id + '] / ' + p.extraData.bonus + ' ' + p.extraData.bonusValue) for p in storedPetChoices()"><option value="">Choose a stored pet</option></select>
+            <button type="button" class="btn btn-default" ng-disabled="!canEquipStoredPet()" ng-click="equipStoredPet()">Equip stored pet</button>
+            <p class="help-block" ng-if="petEquipBlock()">{{petEquipBlock()}}</p>
+            <p class="help-block">Existing pets are never overwritten. Stored pets move intact, without duplication. Direct pet creation and equipping still require in-game qualification for this vault type.</p>
           </div>
 
           <h3 class="section-heading">S.P.E.C.I.A.L. attributes</h3>
@@ -508,7 +514,7 @@
 
     <div class="row box" ng-show="section == 'management'">
       <div class="panel-heading"><span class="eyebrow">08 / OVERSEER MANAGEMENT</span><h2>Personnel &amp; records</h2><p>Game data {{overseerCatalog.version}}. Changes are local until export.</p></div>
-      <h3 class="section-heading">Create resident at vault entrance</h3>
+      <h3 class="section-heading">Add dwellers at vault entrance</h3><p>Entrance queue: {{save.dwellerSpawner.dwellersWaiting.length}} / 10. Admit arrivals in-game to free space.</p>
       <div class="form-group row"><div class="col-sm-12"><label for="unique-resident">Named character (optional)</label><select id="unique-resident" class="form-control" ng-model="management.uniqueId" ng-options="p.id as (p.name+' '+p.lastName+' ['+p.id+']') for p in overseerCatalog.unique"><option value="">Custom resident</option></select></div></div>
       <div class="form-group row" ng-show="!management.uniqueId">
         <div class="col-sm-3"><label for="new-first">First name</label><input id="new-first" class="form-control" ng-model="management.name"></div>
@@ -759,6 +765,7 @@
   <script src="js/overseer-ops.js"></script>
   <script src="js/mission-catalog.js"></script>
   <script src="js/mission-ops.js"></script>
+  <script src="js/save-json.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/mission-controller.js"></script>
   <script src="js/jscolor.js"></script>

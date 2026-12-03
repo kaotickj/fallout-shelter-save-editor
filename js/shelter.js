@@ -99,14 +99,14 @@ function decrypt(evt, fileName, base64Str) {
   var jsonStr = sjcl.codec.utf8String.fromBits(plainBits);
   try {
     document.getElementById("presetSaveName").value = fileName;
-    edit(fileName, JSON.parse(jsonStr));
+    edit(fileName, saveJSON.parse(jsonStr));
   } catch (e) {
     throw "Decrypted file does not contain valid JSON: " + e
   }
 }
 
 function encrypt(fileName, save) {
-  var compactJsonStr = JSON.stringify(save);
+  var compactJsonStr = saveJSON.stringify(save);
   var plainBits = sjcl.codec.utf8String.toBits(compactJsonStr);
   var prp = new sjcl.cipher.aes(key);
   var cipherBits = sjcl.mode.cbc.encrypt(prp, plainBits, iv);
@@ -282,8 +282,7 @@ app.controller('dwellerController', function ($scope) {
       return _lunchboxCount
     },
     set: function (val) {
-      _lunchboxCount = val;
-      updateCount();
+      changeBoxCount(0, val);
     }
   });
 
@@ -292,8 +291,7 @@ app.controller('dwellerController', function ($scope) {
       return _handyCount
     },
     set: function (val) {
-      _handyCount = val;
-      updateCount();
+      changeBoxCount(1, val);
     }
   });
 
@@ -302,8 +300,7 @@ app.controller('dwellerController', function ($scope) {
       return _petCarrierCount
     },
     set: function (val) {
-      _petCarrierCount = val;
-      updateCount();
+      changeBoxCount(2, val);
     }
   });
 
@@ -312,8 +309,7 @@ app.controller('dwellerController', function ($scope) {
       return _starterPackCount
     },
     set: function (val) {
-      _starterPackCount = val;
-      updateCount();
+      changeBoxCount(3, val);
     }
   });
 
@@ -353,7 +349,7 @@ app.controller('dwellerController', function ($scope) {
   $scope.petCatalog = typeof shelterPetCatalog !== "undefined" ? shelterPetCatalog.pets : [];
   $scope.petCatalogVersion = typeof shelterPetCatalog !== "undefined" ? shelterPetCatalog.gameVersion : "";
   $scope.petCatalog.forEach(function (p) { petDefinitions[p.id] = p; });
-  $scope.petDraft = {id: "", strength: "max"};
+  $scope.petDraft = {id: "", strength: "max", stored: null};
   $scope.petLabel = function (p) {
     return p.name + " | " + p.breed + " | " + (p.rarity === "None" ? "Unspecified rarity" : p.rarity) +
       (p.hidden ? " | Hidden" : "") + (p.craftOnly ? " | Craft-only" : "") +
@@ -395,10 +391,35 @@ app.controller('dwellerController', function ($scope) {
     var d=selectedDweller();
     return !!d && compatiblePet(d.equippedPet);
   };
-  $scope.canEquipPet = function () {
+  $scope.petEquipBlock = function () {
     var d=selectedDweller();
-    return !!d && !$scope.hasPetSlot() && !!$scope.selectedPetDefinition() &&
-      (!d.experience || d.experience.currentLevel !== 0) && (!d.health || d.health.healthValue > 0);
+    if (!d) return "Select a dweller.";
+    if ($scope.hasPetSlot()) return "Unequip the current pet first.";
+    if (!d.experience || d.experience.currentLevel <= 0 || !d.health || !(d.health.healthValue > 0))
+      return "Select a living adult dweller.";
+    var queue=$scope.save.dwellerSpawner && $scope.save.dwellerSpawner.dwellersWaiting;
+    if (!Array.isArray(queue)) return "Entrance queue format is unsupported.";
+    if (queue.some(function(w){return w && w.charType==="Dweller" && w.dwellerId===d.serializeId;}))
+      return "Admit this dweller into the vault in-game before equipping a pet.";
+    return "";
+  };
+  $scope.canEquipPet = function () {
+    return !$scope.petEquipBlock() && !!$scope.selectedPetDefinition();
+  };
+  $scope.storedPetChoices = function () {
+    var items=inventoryItems();
+    return items ? items.filter(compatiblePet) : [];
+  };
+  $scope.canEquipStoredPet = function () {
+    var items=inventoryItems(), pet=$scope.petDraft.stored;
+    return !$scope.petEquipBlock() && !!items && items.indexOf(pet)!==-1 && compatiblePet(pet);
+  };
+  $scope.equipStoredPet = function () {
+    if (!$scope.canEquipStoredPet()) return;
+    var items=inventoryItems(),pet=$scope.petDraft.stored;
+    $scope.dweller.equippedPet=pet;
+    items.splice(items.indexOf(pet),1);
+    $scope.petDraft.stored=null;
   };
   $scope.canRepairPet = function () {
     var d=selectedDweller(), pet=d && d.equippedPet;
@@ -525,7 +546,7 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.download = function () {
-    encrypt(document.getElementById("presetSaveName").value, $scope.save);
+    try { encrypt(document.getElementById("presetSaveName").value, $scope.save); } catch(e) { alert("Export blocked: " + (e.message || e)); }
   };
 
   $scope.clearemergency = function () {
@@ -923,56 +944,47 @@ app.controller('dwellerController', function ($scope) {
     alert("Added " + (merged.length - existing.length) + " missing recipes from the " + (legacyOnly ? "legacy" : $scope.recipeCatalogVersion) + " catalog. Existing unlocks preserved!");
   };
 
+  // Import must not rewrite box order, unknown types, counts, or parallel deck names.
   function extractCount() {
-    if ($scope.save.vault.LunchBoxesByType.toString().indexOf("0") > -1) {
-      _lunchboxCount = $scope.save.vault.LunchBoxesByType.toString().match(/0/g).length;
-    } else {
-      _lunchboxCount = 0;
-    }
-
-    if ($scope.save.vault.LunchBoxesByType.toString().indexOf("1") > -1) {
-      _handyCount = $scope.save.vault.LunchBoxesByType.toString().match(/1/g).length;
-    } else {
-      _handyCount = 0;
-    }
-
-    if ($scope.save.vault.LunchBoxesByType.toString().indexOf("2") > -1) {
-      _petCarrierCount = $scope.save.vault.LunchBoxesByType.toString().match(/2/g).length;
-    } else {
-      _petCarrierCount = 0;
-    }
-
-    if ($scope.save.vault.LunchBoxesByType.toString().indexOf("3") > -1) {
-      _starterPackCount = $scope.save.vault.LunchBoxesByType.toString().match(/3/g).length;
-    } else {
-      _starterPackCount = 0;
-    }
-
-    $scope.lunchboxCount = _lunchboxCount;
-    $scope.handyCount = _handyCount;
-    $scope.petCarrierCount = _petCarrierCount;
-    $scope.starterPackCount = _starterPackCount;
+    var types = $scope.save.vault.LunchBoxesByType;
+    var counts = [0,0,0,0];
+    if (Array.isArray(types)) types.forEach(function(t) {
+      if (Number.isInteger(t) && t >= 0 && t <= 3) counts[t]++;
+    });
+    _lunchboxCount = counts[0]; _handyCount = counts[1];
+    _petCarrierCount = counts[2]; _starterPackCount = counts[3];
   }
-
-  function updateCount() {
-    var types = $scope.save.vault.LunchBoxesByType = [],
-      count = $scope.save.vault.LunchBoxesCount = _lunchboxCount + _handyCount + _petCarrierCount + _starterPackCount;
-
-    for (var i = 0; i < _lunchboxCount; i++) {
-      types.push(0);
+  // Game-generated 2.7.0 normal and experimental controls establish
+  // deck "Normal" for box types 0-3. Special decks and unknown types are locked.
+  $scope.boxEditBlocked = function () {
+    var v = $scope.save.vault;
+    if (!v || !Array.isArray(v.LunchBoxesByType) ||
+        v.LunchBoxesCount !== v.LunchBoxesByType.length ||
+        v.LunchBoxesByType.some(function(t) { return !Number.isInteger(t) || t < 0 || t > 3; })) return true;
+    var decks = v.LunchBoxDeckNames;
+    if (decks !== undefined) {
+      return String($scope.save.appVersion || "").trim() !== "2.7.0" ||
+        !Array.isArray(decks) || decks.length !== v.LunchBoxesByType.length ||
+        decks.some(function(d) { return d !== "Normal"; });
     }
-
-    for (var i = 0; i < _handyCount; i++) {
-      types.push(1);
-    }
-
-    for (var i = 0; i < _petCarrierCount; i++) {
-      types.push(2);
-    }
-
-    for (var i = 0; i < _starterPackCount; i++) {
-      types.push(3);
-    }
+    return String($scope.save.appVersion || "").trim() === "2.7.0" ||
+      v.SeasonPassLunchboxClaims !== undefined || !!$scope.save.seasonId || !!v.seasonId;
+  };
+  function changeBoxCount(type, val) {
+    if ($scope.boxEditBlocked() || !Number.isSafeInteger(val) || val < 0 || val > 100000) return;
+    var v = $scope.save.vault, original = v.LunchBoxesByType;
+    var count = original.filter(function(t) { return t === type; }).length;
+    if (count === val) return;
+    var next = original.slice(), decks = Array.isArray(v.LunchBoxDeckNames) ? v.LunchBoxDeckNames.slice() : null;
+    if (count > val) {
+      for(var i = next.length-1; i >= 0 && count > val; i--) {
+        if(next[i] === type) { next.splice(i,1); if(decks) decks.splice(i,1); count--; }
+      }
+    } else while(count++ < val) { next.push(type); if(decks) decks.push("Normal"); }
+    v.LunchBoxesByType = next;
+    if(decks) v.LunchBoxDeckNames = decks;
+    v.LunchBoxesCount = next.length;
+    extractCount();
   }
 
   function extractTeams() {
@@ -1409,7 +1421,7 @@ function preset(preset, saveFileName) {
 
   function readPreset() {
     if (xhr.readyState == 4) {
-      var resp = JSON.parse(xhr.responseText);
+      var resp = saveJSON.parse(xhr.responseText);
 
       edit(saveFileName, resp);
     }

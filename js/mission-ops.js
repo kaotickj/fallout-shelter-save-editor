@@ -92,7 +92,9 @@ var missionOps = (function () {
     var epoch=621355968000000000n;
     if(!t||!Number.isSafeInteger(now)||!Number.isFinite(t.timeSaveDate)||!Number.isInteger(t.timeSaveDate)||t.timeSaveDate<=0||
         !Number.isFinite(t.timeGameBegin)||!Number.isInteger(t.timeGameBegin)||t.timeGameBegin<=0)return {ok:false,message:"Unsupported or missing .NET save timestamps."};
-    var current=epoch+BigInt(now)*10000n, saved=BigInt(t.timeSaveDate), begin=BigInt(t.timeGameBegin);
+    var current=epoch+BigInt(now)*10000n, saved, begin;
+    try { saved=saveJSON.exactInteger(t,"timeSaveDate"); begin=saveJSON.exactInteger(t,"timeGameBegin"); }
+    catch(e) { return {ok:false,message:"Exact save timestamps unavailable. Automatic repair is unsafe."}; }
     if(begin>current)return {ok:false,message:"Vault creation time is in the future. Automatic repair is unsafe."};
     if(saved<begin)return {ok:false,message:"Last save precedes vault creation. Automatic repair is unsafe."};
     var offset=(saved-current)/10000000n;
@@ -101,9 +103,8 @@ var missionOps = (function () {
   function repairClock(save,now) {
     var status=clockStatus(save,now);
     check(status.ok&&status.future,"No supported future timestamp to correct.");
-    // Match the existing JSON numeric representation; never adjust task
-    // clocks, timers, quest dates or creation date. This is not a general reset.
-    save.timeMgr.timeSaveDate=Number(621355968000000000n+BigInt(now)*10000n);
+    // Replace only the last-save token with an exact integer, not a rounded Number.
+    saveJSON.setInteger(save.timeMgr,"timeSaveDate",621355968000000000n+BigInt(now)*10000n);
   }
   return {slots:slots,completeObjective:completeObjective,resetObjective:resetObjective,ledger:ledger,replayPlan:replayPlan,replay:replay,clockStatus:clockStatus,repairClock:repairClock};
 })();
