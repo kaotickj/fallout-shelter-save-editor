@@ -278,6 +278,10 @@ Use this section for changes since the last published release. Pending proposals
 
 ### Added
 
+- Pip-Boy-inspired metal casing, tactile controls, green/amber/ice-white phosphor palettes, read-only vault resource strip, local vault-technician and wasteland-vault illustrations, scanlines and brief optional screen transitions. See [interface documentation](docs/terminal-ui.md) and [artwork provenance and generation prompts](docs/pipboy-art-prompts.md).
+- Six original, locally synthesized UI sound effects with an explicit sound toggle, volume control, silent first visit, user-gesture gating and device-local preferences. Audio stops when muted or the page is hidden. See [audio resources and regeneration](docs/pipboy-audio.md).
+- Desktop and Android asset staging/verification for the new images and audio, plus browser regressions for preference persistence, reduced motion, mobile layout and unchanged loaded-vault data while using terminal controls. Existing precision-preserving save and emergency behavior remain covered by the original suites.
+
 - In-terminal About tab displaying the complete local CHANGELOG.md, including historical contributor credits and source links. The former Tools/footer attribution is consolidated in the archive. The same document is bundled for native builds; no third-party Markdown service is used.
 
 - [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11): merged production Android signing workflow; requires owner-configured repository signing credentials. No production-signed APK has been published by this change.
@@ -289,7 +293,7 @@ Use this section for changes since the last published release. Pending proposals
 
 - [PR #15](https://github.com/kaotickj/fallout-shelter-save-editor/pull/15), December 3, 2026: retain the established room-state reset for emergency clearing and explain that the edited vault must be loaded in Fallout Shelter. The editor leaves emergency flags, scheduled tasks, objectives and seasonal data unchanged. The proposed direct task deletion was withdrawn after review of the owner's successful reload and seasonal progress evidence. Browser regression coverage verifies the actual encrypted import, button and export path.
 
-These changes are merged into the current development branch (main), not part of the already-published v0.1.0 native preview.
+This section tracks development after the already-published v0.1.0 native preview. Linked pull requests and the current branch identify which changes have merged; the preview packages do not automatically include later development.
 
 ## Historical sources and maintenance
 

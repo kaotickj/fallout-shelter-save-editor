@@ -6,8 +6,17 @@ const platform=process.argv[2];
 if(!["desktop","android"].includes(platform))throw Error("Usage: node scripts/stage-platform.js desktop|android");
 const target=platform==="desktop"?path.join(root,"platforms/desktop/web"):path.join(root,"platforms/android/app/src/main/assets");
 fs.rmSync(target,{recursive:true,force:true});fs.mkdirSync(target,{recursive:true});
-for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ico","bg.png","fallout-shelter-save-editor.png","LICENSE","CHANGELOG.md","css","fonts","js","presets"]){
+for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ico","bg.png","fallout-shelter-save-editor.png","LICENSE","CHANGELOG.md","css","fonts","js","presets","assets"]){
  fs.cpSync(path.join(root,name),path.join(target,name),{recursive:true});
+}
+// These assets are also needed when the terminal runs without a network in a
+// native wrapper. Fail staging rather than ship a partially themed interface.
+const terminalAssets=["css/pipboy.css","js/pipboy-interface.js","js/pipboy-audio.js",
+ "assets/images/wasteland-vault.webp","assets/images/vault-technician.webp",
+ ...["power","select","error","save","rotary","tab"].map(name=>"assets/audio/"+name+".wav")];
+for(const name of terminalAssets){
+ const staged=path.join(target,name);
+ if(!fs.existsSync(staged)||fs.statSync(staged).size===0)throw Error("Missing terminal asset: "+name);
 }
 if(platform==="android"){
  fs.copyFileSync(path.join(root,"platforms/android/native-save.js"),path.join(target,"js/native-save.js"));
