@@ -27,6 +27,12 @@ The local codec retains original numeric tokens in object-associated metadata, i
 
 The private serializer tests use an independently implemented AES-256-CBC wrapper, not the browser UI. Companion-file results establish codec compatibility, not a supported seasonal editor. Native package qualification and actual in-game acceptance of this branch remain pending. The user-reported Experimental vault edits are not tests of this new branch. Successful appearance of boxes does not establish correct deck associations or justify lifting the conservative guard without before/after evidence.
 
+## Pet and resident follow-up
+
+Owner reports that direct pet equipping in the deployed editor failed in the Experimental vault. The established 2.7.0 control contains 13 equipped pets with the same `equippedPet` record shape as the editor generates, but the Experimental control contains none. The cause remains unresolved; an edited save before game load and a subsequent in-game save would distinguish serialization, eligibility and game-side removal. The Experimental baseline has five waiting arrivals. The editor now blocks equipping waiting residents, exposes the reason, and supports moving a compatible stored pet instance into an empty admitted adult slot. Synthetic tests pass; in-game acceptance remains pending.
+
+Dweller creation already existed in Management. An Add dwellers shortcut now exposes it directly from Dweller registry, and the arrival template matches observed 2.7.0 records by omitting the legacy equipment container and including `wasTemporarilyAssigned:false`. Admission must occur in-game; queue and population limits remain in place. In-game creation is not yet qualified.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
