@@ -62,6 +62,24 @@ Owner reports successful Experimental 2.7.0 tests of the following operations af
 
 These are functional in-game observations. The precise deployed commit was not independently captured during the tests, and no corresponding post-test save has yet been supplied for these additional operations. Do not infer specific equipment categories, stored-pet transfers, individual arrival admission mechanics, preservation of unrelated data, or successful subsequent save/reload from these reports alone. Earlier pending statements about opening boxes and mass SPECIAL testing are superseded by this report. Remaining qualification includes other vault types, other platforms, and the operations not explicitly tested.
 
+## Experimental revision 51: independent saved-data verification
+
+The owner reported successful rock removal and requested verification of recipe unlocking and maximum happiness. The subsequent private 2.7.0 Experimental save (revision 51, compared to revision 36) decrypts successfully and passes byte-identical AES re-encryption.
+
+| Check | Revision 36 | Revision 51 |
+| --- | ---: | ---: |
+| Rock records | 87 | 0 |
+| Recipe entries | 97 | 389 |
+| Distinct recipe IDs | 92 | 382 |
+| Dwellers at 100% happiness | 0/11 | 19/19 |
+| Population | 11 | 19 |
+| Fully maxed SPECIAL dwellers | 10 | 10 |
+| StimPacks / RadAway | 100 / 100 | 120 / 120 |
+
+All 97 original recipe entries remain in the same prefix order; 290 distinct additional recipe IDs are present. Duplicate entries increased from five to seven between game-saved specimens; the cause is not established. Unlocking is confirmed, not exhaustive 2.7.0 catalog completeness or actual crafting. Eight newly observed residents and one previously observed resident are not fully maxed in the latest save. This does not invalidate the owner's earlier bulk SPECIAL test because the population and intervening game actions changed.
+
+The current specimen has 19 box-type entries and 19 corresponding Normal deck entries, matching the saved count. There are no duplicate resident IDs, missing room occupant references, or missing waiting-dweller references in the inspected structures. The season identifier is unchanged; vault-local seasonal data has changed during the intervening activity. No claim of total unrelated-data preservation is made because the game was played between snapshots. No original save content has been published.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
