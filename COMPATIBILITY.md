@@ -86,6 +86,16 @@ Two additional private companion specimens passed AES decryption and byte-identi
 
 The spin challenge Enclave_SpinToWin1 moved from the completed list into the claimed list; its requirement and completion flag reset. The level-two free reward record acquired a claimed-list entry. Other challenge counters changed: collected water 0 to 96, built rooms 4 to 7, leveled dwellers 0 to 1, upgraded rooms 0 to 1. The recorded Quantum reward value increased 100 to 120, which is not the vault's Quantum balance. Premium flags and purchase history are unchanged. Exactly 19 leaf/array-entry differences (including array lengths) were observed under recursive comparison with the previous profile. No seasonal editing was performed by the editor or this inspection. These findings demonstrate continued local seasonal progression following the owner's vault editing tests, but do not establish safe manipulation of seasonal profile counters or claims. Original files remain private.
 
+## Additional Experimental snapshot: revision 46
+
+The later-uploaded private specimen Vault4(5).sav has an earlier embedded revision (46) and earlier last-save timestamp than revision 51. It must not be treated as a subsequent chronological game state. Independent decryption and byte-identical AES re-encryption passed for both snapshots.
+
+Revision 46 records 20 claimed room unlock IDs, zero pending unlock objectives and three completed active objectives. Two objectives have satisfied requirements; RoomT1 has its completion flag set while its requirement remains unsatisfied. These are saved-state observations, not confirmation that the game accepts all unlocks or objective rewards. Revision 51 has three completed room unlocks, 17 pending unlock objectives and zero claimed unlocks; because the snapshots' editing and game-load provenance is not established, this difference warrants an isolated game test, not a conclusion that room unlocking fails.
+
+The two specimens both contain 19 dwellers at 100% happiness and full health with zero radiation, zero rocks, 382 distinct recipe IDs (identical sets), ten fully maxed SPECIAL dwellers, two equipped pets and seven stored pets. Revision 46 has 18 ordinary starter packs and 18 matching Normal deck entries. No duplicate dweller IDs, dangling room occupant references or dangling dweller entrance references were found. The season ID and vault-local season event data match revision 51. No raw specimen or personal character information is published.
+
+Next qualification: build a newly unlocked room, collect each completed objective reward and confirm new objectives appear, then save and reload. Clarify whether revision 46 was exported directly from the editor or saved by the game before interpreting differences.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
