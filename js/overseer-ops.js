@@ -75,5 +75,50 @@ var overseerOps = (function(){
     (s.vault.rooms||[]).forEach(r=>["dwellers","deadDwellers"].forEach(k=>{if(Array.isArray(r[k]))r[k].forEach(id=>{if(typeof id==="number"&&!ids.has(id))issues.push("Room "+r.deserializeID+" "+k+": missing "+id);});}));
     return issues;
   }
-  return {choices:choices,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,audit:audit};
+  // Narrow, evidence-based repair: only the observed resolved-room transitional
+  // state in 2.7.0 Experimental mode. Unknown incident states fail without edits.
+  function clearEmergency(s){
+    var v=s&&s.vault,e=v&&v.emergencyData,t=s&&s.taskMgr;
+    check(e&&typeof e.active==="boolean"&&Array.isArray(v.rooms),"Unsupported emergency record.");
+    if(!e.active){
+      check(!Object.prototype.hasOwnProperty.call(e,"cicleTaskId")&&v.rooms.every(r=>r&&(r.currentStateName==="Idle"||r.currentStateName==="Working")),"Inactive emergency has unresolved or unknown state.");
+      return {changed:false,rooms:0};
+    }
+    check(String(s.appVersion||"").trim()==="2.7.0"&&typeof s.seasonId==="string"&&s.seasonId.length>0&&v.VaultMode==="Normal","Active incident schema is not qualified for this vault version or mode.");
+    var transient=["cicleTaskId","mode","consumedFood","consumedEnergy","consumedWater","emergencyConsumption"];
+    var stable=["active","lastWaveTime","failedPreviousWave","currentWave","graceTimeLeft","randomEventTaskId"];
+    check(Object.keys(e).every(k=>stable.includes(k)||transient.includes(k)||k==="$hashKey")&&stable.concat(transient).every(k=>Object.prototype.hasOwnProperty.call(e,k)),"Unknown emergency fields.");
+    check(e.currentWave===0&&e.failedPreviousWave===false&&e.graceTimeLeft===-1&&e.mode===0&&e.consumedFood===0&&e.consumedEnergy===0&&e.consumedWater===0&&e.emergencyConsumption==="VaultEmergencyConsumption","Active emergency variant is not qualified.");
+    var fixed=v.rooms.filter(r=>r&&r.currentStateName==="RoomFixed");
+    check(fixed.length===1&&v.rooms.every(r=>r&&["Idle","Working","RoomFixed"].includes(r.currentStateName)),"Unknown or multiple incident room states.");
+    var room=fixed[0];
+    check(room.class==="Production"&&room.emergencyDone===true&&room.roomHealth&&room.roomHealth.damageValue===0&&room.currentState&&typeof room.currentState==="object"&&!Array.isArray(room.currentState)&&Object.keys(room.currentState).every(k=>k==="$hashKey"),"Incident room has an unsupported repair state.");
+    var id=e.cicleTaskId;
+    check(Number.isSafeInteger(id)&&id>0&&Number.isSafeInteger(e.randomEventTaskId)&&e.randomEventTaskId>0&&id!==e.randomEventTaskId&&t&&Array.isArray(t.tasks)&&Array.isArray(t.pausedTasks),"Unsupported emergency task structure.");
+    var matches=t.tasks.filter(x=>x&&x.id===id);
+    check(matches.length===1&&matches[0].paused===false&&matches[0].rescheduleToOldest===true&&Number.isFinite(matches[0].startTime)&&Number.isFinite(matches[0].endTime)&&matches[0].endTime>matches[0].startTime&&Object.keys(matches[0]).every(k=>["id","paused","rescheduleToOldest","startTime","endTime","$hashKey"].includes(k)),"Missing, duplicated or unsupported cycle task.");
+    check(t.tasks.filter(x=>x&&x.id===e.randomEventTaskId).length+t.pausedTasks.filter(x=>x&&x.id===e.randomEventTaskId).length===1,"Missing or ambiguous random-event task.");
+    // Reject even incidental numeric matches elsewhere rather than risk deleting
+    // a task shared with an unrecognized dependency. The two known occurrences
+    // are the cycle reference and the task's own ID.
+    var task=matches[0],references=0;
+    function scan(x,depth){
+      check(depth<=256,"Excessive save nesting.");
+      if(!x||typeof x!=="object")return;
+      Object.keys(x).forEach(k=>{
+        if(k==="$hashKey")return;
+        if(x[k]===id){
+          if((x===e&&k==="cicleTaskId")||(x===task&&k==="id"))references++;
+          else throw Error("Cycle task ID also occurs elsewhere; safe removal cannot be established.");
+        }else if(typeof x[k]==="object")scan(x[k],depth+1);
+      });
+    }
+    scan(s,0);check(references===2,"Unexpected cycle task references.");
+    // Preserve identity and exact numeric metadata of all surviving objects.
+    t.tasks.splice(t.tasks.indexOf(task),1);
+    e.active=false;transient.forEach(k=>delete e[k]);
+    room.currentStateName="Idle";
+    return {changed:true,rooms:1};
+  }
+  return {clearEmergency:clearEmergency,choices:choices,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,audit:audit};
 })();
