@@ -106,6 +106,10 @@ Independent OpenSSL AES-256-CBC decryption and re-encryption of the private revi
 
 The vault has a live emergency record (active true, currentWave 0, cicleTaskId 106); its task exists and is unpaused. The NukaCola room has currentStateName RoomFixed and emergencyDone true. Incident species/type is not established. This specimen is suitable as a before-control for testing emergency clearing, with an independent subsequent load and save. Retain the original unchanged. Population is 22; seven waiting entries are present; no duplicate resident IDs or dangling numeric room occupant references were found. Recipe entries remain 389 (382 distinct). No raw private save data or character names are published.
 
+## Emergency-clear regression: revision 57 before/after
+
+Private specimens Vault4(6).sav and Vault4(7).sav both decrypt successfully and independently re-encrypt byte-for-byte. Their versionCount (57) and last-save timestamp match. Recursive comparison with exact decimal values identifies exactly four changed leaves: currentStateName on rooms 31, 32 and 90 changes Working to Idle; on room 103, RoomFixed to Idle. Vault emergencyData is identical, including active=true and cicleTaskId=106; the cycle task remains present and unpaused. Room 103 retains emergencyDone=true. Thus the operation fails saved-state emergency clearing and unnecessarily resets normally working room states. Subsequent game behavior is not established by these files. Do not mark this feature passed; obtain a naturally resolved incident control before designing a safe task/state repair. Both private specimens remain unchanged.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
