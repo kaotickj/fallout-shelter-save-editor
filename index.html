@@ -103,7 +103,7 @@
         <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
       </div>
       <div class="col-sm-12 vault_info" ng-show="fileName">
-        <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p></div>
+        <div class="panel-heading"><span class="eyebrow">01 / OVERSEER OPERATIONS</span><h2>Vault {{ save.vault.VaultName }}</h2><p>Adjust resources, facilities and global dweller attributes.</p><p class="privacy-note">Save version: {{ save.appVersion || "Unknown" }} | Vault type: {{ save.seasonId ? "Experimental" : (save.vault.VaultMode || "Unknown") }}<span ng-if="save.seasonId"> | Season: {{ save.seasonId }}</span></p></div>
         <form ng-show="fileName" name="vaultForm">
           <h3 class="section-heading">Vault resources &amp; supplies</h3>
           <div class="form-group row" ng-class="{ 'has-error': vaultForm.vaultName.$invalid }">
@@ -156,7 +156,7 @@
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-8">Vault Mode</label>
-              <select id="field-8" class="form-control" name="VaultMode" ng-model="save.vault.VaultMode"
+              <select id="field-8" class="form-control" name="VaultMode" ng-model="save.vault.VaultMode" ng-disabled="!!save.seasonId || !!save.vault.seasonId"
                 ng-options="label as value for (label,value) in { Normal: 'Normal', Survival: 'Survival' }"></select>
             </div>
 
