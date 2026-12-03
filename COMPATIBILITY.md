@@ -80,6 +80,12 @@ All 97 original recipe entries remain in the same prefix order; 290 distinct add
 
 The current specimen has 19 box-type entries and 19 corresponding Normal deck entries, matching the saved count. There are no duplicate resident IDs, missing room occupant references, or missing waiting-dweller references in the inspected structures. The season identifier is unchanged; vault-local seasonal data has changed during the intervening activity. No claim of total unrelated-data preservation is made because the game was played between snapshots. No original save content has been published.
 
+## Further seasonal progression (2026-12-03)
+
+Two additional private companion specimens passed AES decryption and byte-identical re-encryption. The active-season identifier file is unchanged from the immediately preceding specimen. In the seasonal profile, schema version 2, the active season remains Enclave_26_10, level increases 1 to 2, token count remains zero, maximum rank increases 1 to 2, and the stored leaderboard score increases 110 to 792. This is saved-profile evidence, not verification of remote leaderboard synchronization.
+
+The spin challenge Enclave_SpinToWin1 moved from the completed list into the claimed list; its requirement and completion flag reset. The level-two free reward record acquired a claimed-list entry. Other challenge counters changed: collected water 0 to 96, built rooms 4 to 7, leveled dwellers 0 to 1, upgraded rooms 0 to 1. The recorded Quantum reward value increased 100 to 120, which is not the vault's Quantum balance. Premium flags and purchase history are unchanged. Exactly 19 leaf/array-entry differences (including array lengths) were observed under recursive comparison with the previous profile. No seasonal editing was performed by the editor or this inspection. These findings demonstrate continued local seasonal progression following the owner's vault editing tests, but do not establish safe manipulation of seasonal profile counters or claims. Original files remain private.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
