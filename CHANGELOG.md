@@ -19,8 +19,6 @@ The original editor and downstream contributions remain credited. Game-data refe
 
 ### Added
 
-- Precision-preserving save import/export and terminal conversion, exact clock correction, non-mutating lunchbox import, guarded legacy box editing and read-only game-version/Experimental identification. See [compatibility specification](COMPATIBILITY.md) for evidence and unqualified operations.
-
 - Initial browser-based Fallout Shelter save editor, using the original `shelter.html` interface.
 - Vault name and resource editing, including caps, lunchboxes, Mr. Handies, food, energy, water, Stimpaks and RadAway.
 - Dweller identity, gender, happiness, health, radiation and SPECIAL editing.
@@ -284,6 +282,12 @@ Use this section for changes since the last published release. Pending proposals
 
 - [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11): merged production Android signing workflow; requires owner-configured repository signing credentials. No production-signed APK has been published by this change.
 - [PR #13](https://github.com/kaotickj/fallout-shelter-save-editor/pull/13): Missions tab with objective completion/reset, searchable completed-quest history and guarded replay, a pinned 1,039-entry quest catalog, and future last-save timestamp diagnostics/correction. Browser and platform build checks passed before merge; actual game behavior and broader timer repair remain unverified. See [mission tools](docs/mission-tools.md).
+
+- [PR #14](https://github.com/kaotickj/fallout-shelter-save-editor/pull/14), December 3, 2026: precision-preserving save import/export and terminal conversion, non-mutating lunchbox import, guarded ordinary box editing and read-only game-version/Experimental identification. See [compatibility specification](COMPATIBILITY.md) for observed schemas and qualification limits.
+
+### Clarified
+
+- [PR #15](https://github.com/kaotickj/fallout-shelter-save-editor/pull/15), December 3, 2026: retain the established room-state reset for emergency clearing and explain that the edited vault must be loaded in Fallout Shelter. The editor leaves emergency flags, scheduled tasks, objectives and seasonal data unchanged. The proposed direct task deletion was withdrawn after review of the owner's successful reload and seasonal progress evidence. Browser regression coverage verifies the actual encrypted import, button and export path.
 
 These changes are merged into the current development branch (main), not part of the already-published v0.1.0 native preview.
 

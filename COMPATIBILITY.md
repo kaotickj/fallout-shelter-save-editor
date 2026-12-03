@@ -106,15 +106,39 @@ Independent OpenSSL AES-256-CBC decryption and re-encryption of the private revi
 
 The vault has a live emergency record (active true, currentWave 0, cicleTaskId 106); its task exists and is unpaused. The NukaCola room has currentStateName RoomFixed and emergencyDone true. Incident species/type is not established. This specimen is suitable as a before-control for testing emergency clearing, with an independent subsequent load and save. Retain the original unchanged. Population is 22; seven waiting entries are present; no duplicate resident IDs or dangling numeric room occupant references were found. Recipe entries remain 389 (382 distinct). No raw private save data or character names are published.
 
-## Emergency-clear regression: revision 57 before/after
+## Emergency-clear export: revision 57 before/after
 
-Private specimens Vault4(6).sav and Vault4(7).sav both decrypt successfully and independently re-encrypt byte-for-byte. Their versionCount (57) and last-save timestamp match. Recursive comparison with exact decimal values identifies exactly four changed leaves: currentStateName on rooms 31, 32 and 90 changes Working to Idle; on room 103, RoomFixed to Idle. Vault emergencyData is identical, including active=true and cicleTaskId=106; the cycle task remains present and unpaused. Room 103 retains emergencyDone=true. Thus the operation fails saved-state emergency clearing and unnecessarily resets normally working room states. Subsequent game behavior is not established by these files. Do not mark this feature passed; obtain a naturally resolved incident control before designing a safe task/state repair. Both private specimens remain unchanged.
+Private specimens Vault4(6).sav and Vault4(7).sav both decrypt successfully and independently re-encrypt byte-for-byte. Their versionCount (57) and last-save timestamp match. Recursive comparison with exact decimal values identifies exactly four changed leaves: currentStateName on rooms 31, 32 and 90 changes Working to Idle; on room 103, RoomFixed to Idle. Vault emergencyData is identical, including active=true and cicleTaskId=106; the cycle task remains present and unpaused. Room 103 retains emergencyDone=true. These are the established editor's room-state preparation changes before loading the exported save in the game. The active flag and retained task at this stage do not, by themselves, establish a failure of the reload-based operation. The earlier failure characterization is superseded by the post-load and seasonal evidence below. Both private specimens remain unchanged.
 
 ## Emergency-clear follow-up: game-resaved revision 58
 
 The owner loaded the edited revision 57 and resaved in Fallout Shelter. Independent OpenSSL AES-256-CBC decryption and byte-identical re-encryption of revision 58 passed. The embedded last-save timestamp advanced. Vault emergencyData.active is now false, cicleTaskId and emergency-specific consumption fields are absent, task 106 is absent from the active task list, and randomEventTaskId remains 13. Rooms 31, 32 and 90 have returned to Working; room 103 is Working and retains emergencyDone=true. Room 33 has also begun Working. Population remains 22 and seasonId remains Enclave_26_10.
 
-The edited save was accepted and the emergency is cleared in the subsequent game state. This supersedes the earlier uncertainty about post-load behavior, but does not isolate whether the editor's room-state reset caused the resolution or whether the incident would have ended naturally. The earlier saved-state defect (indiscriminate room-state resets and unchanged active emergency/task) remains established. Record successful game load and incident resolution, not complete qualification of the emergency-clear implementation. A matched untreated control or naturally resolved incident sample is still needed before implementing a targeted repair. All specimens remain private and unchanged.
+The edited save was accepted and the emergency is cleared in the subsequent game state. The owner confirms that clearing takes effect after loading the edited vault. Working rooms resumed production, and ordinary objectives continued progressing. This is functional acceptance for the observed session; it does not isolate whether the editor's reset caused resolution or whether the incident would have ended naturally. Retaining emergency metadata in the exported save is not an established defect. All specimens remain private and unchanged.
+
+## Seasonal incident progress after reload (2026-12-03)
+
+The owner supplied the seasonal profile spd.dat, season identifier nvf.dat and Vault4.sav. The current vault is byte-identical to the earlier game-resaved revision 58, so its later upload is not evidence of an additional gameplay session. All five inspected season-identifier files are byte-identical and identify the same season. Four earlier profiles and the newly supplied profile contain the seasonal challenge Enclave_StopIncidents, requirement r1.
+
+| Seasonal challenge field | Four earlier profiles | Current profile |
+| --- | --- | --- |
+| currentIncidents | 0 in each | 1 |
+| failedRequirement | false | false |
+| satisfied | false | false |
+| completed | false | false |
+| Listed as completed or claimed | No | No |
+
+This demonstrates one recorded increment of seasonal incident progress during the observed session, with no recorded requirement failure. It is partial progress, not challenge completion or reward claiming. The required target count is absent from the inspected requirement record and is not inferred. The earlier vault-only inspection concerned three ordinary objective slots; it did not cover this separately stored seasonal challenge.
+
+The current profile's saveTime is 402,398 ticks (40.2398 milliseconds under the .NET tick convention) after revision 58's timeSaveDate, consistent with closely aligned save snapshots. The last earlier profile precedes the revision 57 vault by approximately 14 minutes 53 seconds, and the profile-to-profile interval is approximately 22 minutes 28 seconds. There is no seasonal snapshot immediately before the editor action. The increase therefore supports preserved seasonal progress but does not prove whether the editor reset, game reload, or natural incident completion caused it. The stored clocks have no timezone designation; only their relative intervals are used here.
+
+The eight earlier seasonal files and three newly supplied files passed independent AES decrypt/re-encrypt equality and exact editor-codec round trips. Original files remain unchanged and private. No seasonal challenge counter, reward, claim, purchase record or season identity was edited.
+
+## Emergency-clearing implementation decision
+
+Retain the established operation: reset room states to Idle, export, and let Fallout Shelter apply the changes when that save is loaded. The editor does not clear the vault emergency flag, delete cycle tasks or write objective/seasonal completion records. The interface now states the required save-and-reload step. The direct flag/task mutation previously proposed in PR #15 is withdrawn; matching the game's eventual serialized state does not demonstrate equivalent event or quest processing. No game-engine completion mechanism or universal quest-credit guarantee is claimed.
+
+The synthetic browser regression exercises encrypted import, the actual emergency-clearing button and encrypted export. It checks that only room-state values change while emergency/task records, objective and seasonal fields, and exact numeric tokens remain intact. Actual game acceptance remains scoped to the owner's observed 2.7.0 Experimental session. Other incident types, challenge completion and reward claiming require separate evidence.
 
 ## Release gates
 
