@@ -19,6 +19,8 @@ The original editor and downstream contributions remain credited. Game-data refe
 
 ### Added
 
+- Replace the blanket room-state reset with a targeted, guarded repair of the observed 2.7.0 Experimental emergency transition. Preserve unrelated room states and scheduled tasks; refuse unsupported incidents.
+
 - Precision-preserving save import/export and terminal conversion, exact clock correction, non-mutating lunchbox import, guarded legacy box editing and read-only game-version/Experimental identification. See [compatibility specification](COMPATIBILITY.md) for evidence and unqualified operations.
 
 - Initial browser-based Fallout Shelter save editor, using the original `shelter.html` interface.
