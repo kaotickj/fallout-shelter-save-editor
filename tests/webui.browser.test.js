@@ -38,7 +38,7 @@ async function main() {
     const staticPage = await browser.newPage({javaScriptEnabled:false});
     await staticPage.goto(url);
     const canonical = "https://kaotickj.github.io/fallout-shelter-save-editor/";
-    const searchTitle = "Fallout Shelter Save Editor | Free Online Editor";
+    const searchTitle = "Fallout Shelter Save Editor | Advanced Vault Tools";
     const meta = selector => staticPage.locator(selector).getAttribute("content");
     await visible(staticPage.getByRole("heading",{name:"How to edit a Fallout Shelter save file",exact:true}));
     await visible(staticPage.getByRole("heading",{name:"Fallout Shelter save editor FAQ",exact:true}));
