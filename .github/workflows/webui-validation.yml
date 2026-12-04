@@ -33,6 +33,7 @@ jobs:
           node tests/vault-plan.test.js
           node tests/new-vault.test.js
           node tests/handy-controller.test.js
+          node tests/family-ops.test.js
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3
@@ -48,6 +49,7 @@ jobs:
           node tests/editing-session.browser.test.js
           node tests/handy.browser.test.js
           node tests/vault-plan.browser.test.js
+          node tests/family.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4
