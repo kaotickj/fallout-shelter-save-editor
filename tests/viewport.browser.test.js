@@ -85,11 +85,22 @@ async function assertLayout(page, constrained, label) {
 }
 
 async function assertInView(page, locator, constrained, label, partial = false) {
-  const rect = await locator.boundingBox();
+  // Native WebKit focus/caret scrolling can settle after focus() returns.
+  // Observe it briefly; never scroll or refocus the target from this assertion.
+  const deadline = Date.now() + 1000;
+  let rect, size, top, bottom;
+  while (true) {
+    rect = await locator.boundingBox();
+    size = await geometry(page);
+    top = constrained ? Math.max(0, size.scroll.top) : 0;
+    bottom = constrained ? Math.min(size.height, size.scroll.bottom) : size.height;
+    const rendered = rect && rect.width > 0 && rect.height > 0;
+    const horizontal = rendered && rect.x >= -1 && rect.x + rect.width <= size.width + 1;
+    const vertical = rendered && (partial ? rect.y < bottom && rect.y + rect.height > top : rect.y >= top - 1 && rect.y + rect.height <= bottom + 1);
+    if ((horizontal && vertical) || Date.now() >= deadline) break;
+    await page.waitForTimeout(50);
+  }
   assert.ok(rect && rect.width > 0 && rect.height > 0, label + ": target has no rendered bounds");
-  const size = await geometry(page);
-  const top = constrained ? Math.max(0, size.scroll.top) : 0;
-  const bottom = constrained ? Math.min(size.height, size.scroll.bottom) : size.height;
   assert.ok(rect.x >= -1 && rect.x + rect.width <= size.width + 1, label + ": target is horizontally clipped " + JSON.stringify(rect));
   assert.ok(partial ? rect.y < bottom && rect.y + rect.height > top : rect.y >= top - 1 && rect.y + rect.height <= bottom + 1,
     label + ": target is outside the visible editing area " + JSON.stringify({rect, top, bottom}));
@@ -102,13 +113,22 @@ async function resetScroll(page) {
   });
 }
 
-async function scrollOwnership(page, constrained, label) {
+async function scrollOwnership(page, constrained, label, keyboardOnly = false) {
+  const scroller = page.getByRole("region", {name:"Pip-Boy screen", exact:true});
+  // Playwright explicitly does not support mouse.wheel in mobile WebKit.
+  // Focus the real scroll region first, then reset offsets so native focus
+  // movement cannot satisfy the following keyboard-scroll assertion.
+  if (keyboardOnly) await scroller.focus();
   await resetScroll(page);
   const before = await geometry(page);
-  const x = Math.min(before.width - 20, Math.max(20, before.scroll.left + before.scroll.width / 2));
-  const y = Math.min(before.height - 30, Math.max(20, before.scroll.top + 70));
-  await page.mouse.move(x, y);
-  await page.mouse.wheel(0, 280);
+  if (keyboardOnly) {
+    await page.keyboard.press("PageDown");
+  } else {
+    const x = Math.min(before.width - 20, Math.max(20, before.scroll.left + before.scroll.width / 2));
+    const y = Math.min(before.height - 30, Math.max(20, before.scroll.top + 70));
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 280);
+  }
   await page.waitForFunction(inner => inner ? document.querySelector(".terminal-scroll").scrollTop > 0 : scrollY > 0, constrained);
   // Compositor wheel scrolling can continue after the first nonzero offset.
   // Do not accidentally count its remaining motion as the following keypress.
@@ -125,10 +145,10 @@ async function scrollOwnership(page, constrained, label) {
   }));
   const after = await geometry(page);
   if (constrained) {
-    assert.equal(after.pageY, 0, label + ": wheel scrolling must leave the document fixed");
+    assert.equal(after.pageY, 0, label + ": " + (keyboardOnly ? "keyboard" : "wheel") + " scrolling must leave the document fixed");
     assert.equal(after.shell.top, before.shell.top, label + ": the bezel must remain stationary");
     const oldTop = after.scrollTop;
-    await page.locator(".terminal-scroll").press("PageDown");
+    await scroller.press("PageDown");
     await page.waitForFunction(previous => document.querySelector(".terminal-scroll").scrollTop > previous, oldTop);
     assert.equal((await geometry(page)).pageY, 0, label + ": keyboard scrolling must leave the document fixed");
   } else {
@@ -205,14 +225,10 @@ async function resizingAndText(page, caps, label) {
   assert.equal(await page.evaluate(() => document.activeElement.id), focusedId, label + ": resizing must retain the active field");
   assert.equal(await caps.inputValue(), "424242");
   // A reduced viewport is a geometry check, not a physical on-screen keyboard.
-  // Native tab focus must still reveal the field after reflow.
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Shift+Tab");
+  // Resizing must keep the active field visible without another user action.
   await assertInView(page, caps, false, label + " reduced-height field");
   await assertLayout(page, false, label + " reduced-height reflow");
   await page.setViewportSize({width:1440, height:900});
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Shift+Tab");
   await assertInView(page, caps, true, label + " restored desktop field");
   await assertLayout(page, true, label + " restored desktop");
   const enlargement = await page.addStyleTag({content:"html { font-size: 200% !important; }"});
@@ -230,6 +246,7 @@ async function resizingAndText(page, caps, label) {
 async function runViewport(browser, engine, spec, url) {
   const {width, height, constrained} = spec;
   const label = engine + " " + width + "x" + height;
+  const keyboardOnlyScroll = engine === "webkit" && !!spec.touch;
   const context = await browser.newContext({viewport:{width, height}, hasTouch:!!spec.touch, isMobile:!!spec.touch, acceptDownloads:true, reducedMotion:"reduce"});
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
@@ -246,7 +263,7 @@ async function runViewport(browser, engine, spec, url) {
     assert.equal(await page.evaluate(() => document.activeElement.id), "editor-main");
     await assertInView(page, page.locator("#editor-main"), constrained, label + " skip target", true);
     await assertInView(page, page.getByRole("heading", {name:"Welcome, Overseer.", exact:true}), constrained, label + " skipped-to content");
-    await scrollOwnership(page, constrained, label + " welcome");
+    await scrollOwnership(page, constrained, label + " welcome", keyboardOnlyScroll);
     await footerReachable(page, constrained, label + " welcome");
     await settingsReachable(page, label);
     await page.getByRole("button", {name:"About", exact:true}).click();
@@ -257,7 +274,7 @@ async function runViewport(browser, engine, spec, url) {
     await assertInView(page, caps, constrained, label + " editable field");
     await assertLayout(page, constrained, label + " loaded vault");
     await page.screenshot({path:path.join(artifacts, "viewport-" + engine + "-" + width + "x" + height + "-loaded.png")});
-    await scrollOwnership(page, constrained, label + " loaded vault");
+    await scrollOwnership(page, constrained, label + " loaded vault", keyboardOnlyScroll);
     await footerReachable(page, constrained, label + " loaded vault");
     await saveOnce(page, dialogs, label);
     if (width === 1440) await resizingAndText(page, caps, label);
