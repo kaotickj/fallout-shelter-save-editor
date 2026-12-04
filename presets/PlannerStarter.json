@@ -1,0 +1,3400 @@
+{
+  "timeMgr": {
+    "gameTime": 19.63,
+    "questTime": 0.00,
+    "time": 19.74,
+    "timeSaveDate": 637134336000000000,
+    "timeGameBegin": 637134335800000000
+  },
+  "localNotificationMgr": {
+    "UniqueIDS": []
+  },
+  "taskMgr": {
+    "id": 10,
+    "time": 19.74,
+    "tasks": [
+      {
+        "startTime": 0.00,
+        "endTime": 86400.00,
+        "id": 8,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 0.00,
+        "endTime": 86400.00,
+        "id": 7,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 0.00,
+        "endTime": 3600.00,
+        "id": 6,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 0.00,
+        "endTime": 46.96,
+        "id": 1,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 16.00,
+        "endTime": 24.00,
+        "id": 2,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 15.49,
+        "endTime": 20.49,
+        "id": 10,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 10.00,
+        "endTime": 20.00,
+        "id": 5,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 10.00,
+        "endTime": 20.00,
+        "id": 4,
+        "paused": false,
+        "rescheduleToOldest": true
+      },
+      {
+        "startTime": 10.00,
+        "endTime": 20.00,
+        "id": 3,
+        "paused": false,
+        "rescheduleToOldest": true
+      }
+    ],
+    "pausedTasks": []
+  },
+  "ratingMgr": {
+    "sampleId": 6,
+    "dayRatingId": 7,
+    "currentSamples": [],
+    "ratings": [],
+    "ratingsLast": [],
+    "hasWeekRating": false,
+    "hasLastWeekRating": false,
+    "weekRating": 0,
+    "lastWeekRating": 0
+  },
+  "specialTheme": {
+    "themeByRoomType": {},
+    "eventsThemes": {
+      "Cafeteria_Xmas": {
+        "id": "Cafeteria_Xmas",
+        "type": "Theme",
+        "hasBeenAssigned": false,
+        "hasRandonWeaponBeenAssigned": false,
+        "extraData": {
+          "partsCollectedCount": 10,
+          "IsCraftingInProgress": false,
+          "IsCrafted": true,
+          "IsClaimed": true,
+          "IsClaimedInCraftingRoom": true,
+          "IsNew": true
+        }
+      },
+      "Cafeteria_Halloween": {
+        "id": "Cafeteria_Halloween",
+        "type": "Theme",
+        "hasBeenAssigned": false,
+        "hasRandonWeaponBeenAssigned": false,
+        "extraData": {
+          "partsCollectedCount": 10,
+          "IsCraftingInProgress": false,
+          "IsCrafted": true,
+          "IsClaimed": true,
+          "IsClaimedInCraftingRoom": true,
+          "IsNew": true
+        }
+      },
+      "Cafeteria_ThanksGiving": {
+        "id": "Cafeteria_ThanksGiving",
+        "type": "Theme",
+        "hasBeenAssigned": false,
+        "hasRandonWeaponBeenAssigned": false,
+        "extraData": {
+          "partsCollectedCount": 10,
+          "IsCraftingInProgress": false,
+          "IsCrafted": true,
+          "IsClaimed": true,
+          "IsClaimedInCraftingRoom": true,
+          "IsNew": true
+        }
+      },
+      "LivingQuarters_Xmas": {
+        "id": "LivingQuarters_Xmas",
+        "type": "Theme",
+        "hasBeenAssigned": false,
+        "hasRandonWeaponBeenAssigned": false,
+        "extraData": {
+          "partsCollectedCount": 10,
+          "IsCraftingInProgress": false,
+          "IsCrafted": true,
+          "IsClaimed": true,
+          "IsClaimedInCraftingRoom": true,
+          "IsNew": true
+        }
+      },
+      "LivingQuarters_Halloween": {
+        "id": "LivingQuarters_Halloween",
+        "type": "Theme",
+        "hasBeenAssigned": false,
+        "hasRandonWeaponBeenAssigned": false,
+        "extraData": {
+          "partsCollectedCount": 10,
+          "IsCraftingInProgress": false,
+          "IsCrafted": true,
+          "IsClaimed": true,
+          "IsClaimedInCraftingRoom": true,
+          "IsNew": true
+        }
+      },
+      "LivingQuarters_ThanksGiving": {
+        "id": "LivingQuarters_ThanksGiving",
+        "type": "Theme",
+        "hasBeenAssigned": false,
+        "hasRandonWeaponBeenAssigned": false,
+        "extraData": {
+          "partsCollectedCount": 10,
+          "IsCraftingInProgress": false,
+          "IsCrafted": true,
+          "IsClaimed": true,
+          "IsClaimedInCraftingRoom": true,
+          "IsNew": true
+        }
+      }
+    },
+    "lastOverallTheme": "None"
+  },
+  "dwellers": {
+    "dwellers": [
+      {
+        "serializeId": 1,
+        "name": "Avery",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 2,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 5,
+              "mod": 0,
+              "exp": 72000.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4294964980,
+        "hairColor": 4291735864,
+        "outfitColor": 4283614832,
+        "pendingExperienceReward": 0,
+        "faceMask": "f_hair_04",
+        "equipedOutfit": {
+          "id": "costume_04",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Common",
+        "deathTime": -1
+      },
+      {
+        "serializeId": 2,
+        "name": "Blair",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 1,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 3,
+              "mod": 0,
+              "exp": 14400.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4294963954,
+        "hairColor": 4284959268,
+        "outfitColor": 4294874437,
+        "pendingExperienceReward": 0,
+        "hair": "24",
+        "equipedOutfit": {
+          "id": "costume_01",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Normal",
+        "deathTime": -1
+      },
+      {
+        "serializeId": 3,
+        "name": "Casey",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 1,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 5,
+              "mod": 0,
+              "exp": 72000.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4294958281,
+        "hairColor": 4283848802,
+        "outfitColor": 4294872171,
+        "pendingExperienceReward": 0,
+        "hair": "03",
+        "equipedOutfit": {
+          "id": "costume_03",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Common",
+        "deathTime": -1
+      },
+      {
+        "serializeId": 4,
+        "name": "Drew",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 1,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 5,
+              "mod": 0,
+              "exp": 72000.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4294965710,
+        "hairColor": 4288567131,
+        "outfitColor": 4294879808,
+        "pendingExperienceReward": 0,
+        "hair": "22",
+        "equipedOutfit": {
+          "id": "costume_04",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Common",
+        "deathTime": -1
+      },
+      {
+        "serializeId": 5,
+        "name": "Ellis",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 1,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4290152550,
+        "hairColor": 4292105271,
+        "outfitColor": 4294869673,
+        "pendingExperienceReward": 0,
+        "hair": "14",
+        "equipedOutfit": {
+          "id": "costume_02",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Normal",
+        "deathTime": -1
+      },
+      {
+        "serializeId": 6,
+        "name": "Frankie",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 1,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4290152550,
+        "hairColor": 4294967122,
+        "outfitColor": 4294167369,
+        "pendingExperienceReward": 0,
+        "hair": "06",
+        "equipedOutfit": {
+          "id": "costume_10",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Normal",
+        "deathTime": -1
+      },
+      {
+        "serializeId": 7,
+        "name": "Gray",
+        "lastName": "Starter",
+        "happiness": {
+          "happinessValue": 50.00
+        },
+        "health": {
+          "healthValue": 105.00,
+          "radiationValue": 0.00,
+          "permaDeath": false,
+          "lastLevelUpdated": 1,
+          "maxHealth": 105.00
+        },
+        "deathSource": 0,
+        "experience": {
+          "experienceValue": 0.00,
+          "currentLevel": 1,
+          "storage": 0,
+          "accum": 0,
+          "needLvUp": false,
+          "wastelandExperience": 0
+        },
+        "relations": {
+          "relations": [],
+          "partner": -1,
+          "lastPartner": -1,
+          "ascendants": [
+            -1,
+            -1,
+            -1,
+            -1,
+            -1,
+            -1
+          ]
+        },
+        "gender": 2,
+        "stats": {
+          "stats": [
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 1,
+              "mod": 0,
+              "exp": 0.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            },
+            {
+              "value": 2,
+              "mod": 0,
+              "exp": 3600.00
+            }
+          ]
+        },
+        "pregnant": false,
+        "babyReady": false,
+        "assigned": false,
+        "sawIncident": false,
+        "WillGoToWasteland": false,
+        "WillBeEvicted": false,
+        "IsEvictedWaitingForFollowers": false,
+        "skinColor": 4294896868,
+        "hairColor": 4291735864,
+        "outfitColor": 4283614832,
+        "pendingExperienceReward": 0,
+        "hair": "02",
+        "equipedOutfit": {
+          "id": "costume_04",
+          "type": "Outfit",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "equipedWeapon": {
+          "id": "Fist",
+          "type": "Weapon",
+          "hasBeenAssigned": false,
+          "hasRandonWeaponBeenAssigned": false
+        },
+        "savedRoom": -1,
+        "wasTemporarilyAssigned": false,
+        "lastChildBorn": -1,
+        "rarity": "Normal",
+        "deathTime": -1
+      }
+    ],
+    "actors": [],
+    "id": 7,
+    "mrhId": 1,
+    "min_happiness": 0.00
+  },
+  "constructMgr": {
+    "roomDeserializeID": 5
+  },
+  "vault": {
+    "rocks": [
+      {
+        "r": 3,
+        "c": 22
+      },
+      {
+        "r": 3,
+        "c": 3
+      },
+      {
+        "r": 4,
+        "c": 14
+      },
+      {
+        "r": 4,
+        "c": 19
+      },
+      {
+        "r": 5,
+        "c": 17
+      },
+      {
+        "r": 5,
+        "c": 6
+      },
+      {
+        "r": 6,
+        "c": 7
+      },
+      {
+        "r": 6,
+        "c": 16
+      },
+      {
+        "r": 6,
+        "c": 10
+      },
+      {
+        "r": 7,
+        "c": 11
+      },
+      {
+        "r": 7,
+        "c": 4
+      },
+      {
+        "r": 8,
+        "c": 24
+      },
+      {
+        "r": 8,
+        "c": 22
+      },
+      {
+        "r": 8,
+        "c": 12
+      },
+      {
+        "r": 9,
+        "c": 9
+      },
+      {
+        "r": 9,
+        "c": 13
+      },
+      {
+        "r": 9,
+        "c": 2
+      },
+      {
+        "r": 9,
+        "c": 19
+      },
+      {
+        "r": 10,
+        "c": 22
+      },
+      {
+        "r": 10,
+        "c": 7
+      },
+      {
+        "r": 10,
+        "c": 20
+      },
+      {
+        "r": 11,
+        "c": 10
+      },
+      {
+        "r": 11,
+        "c": 21
+      },
+      {
+        "r": 12,
+        "c": 0
+      },
+      {
+        "r": 12,
+        "c": 5
+      },
+      {
+        "r": 12,
+        "c": 7
+      },
+      {
+        "r": 12,
+        "c": 12
+      },
+      {
+        "r": 12,
+        "c": 16
+      },
+      {
+        "r": 13,
+        "c": 9
+      },
+      {
+        "r": 13,
+        "c": 22
+      },
+      {
+        "r": 13,
+        "c": 24
+      },
+      {
+        "r": 14,
+        "c": 19
+      },
+      {
+        "r": 14,
+        "c": 14
+      },
+      {
+        "r": 14,
+        "c": 24
+      },
+      {
+        "r": 14,
+        "c": 7
+      },
+      {
+        "r": 15,
+        "c": 24
+      },
+      {
+        "r": 15,
+        "c": 8
+      },
+      {
+        "r": 15,
+        "c": 2
+      },
+      {
+        "r": 15,
+        "c": 16
+      },
+      {
+        "r": 16,
+        "c": 20
+      },
+      {
+        "r": 16,
+        "c": 22
+      },
+      {
+        "r": 16,
+        "c": 0
+      },
+      {
+        "r": 16,
+        "c": 14
+      },
+      {
+        "r": 16,
+        "c": 4
+      },
+      {
+        "r": 17,
+        "c": 13
+      },
+      {
+        "r": 17,
+        "c": 0
+      },
+      {
+        "r": 17,
+        "c": 16
+      },
+      {
+        "r": 17,
+        "c": 6
+      },
+      {
+        "r": 17,
+        "c": 4
+      },
+      {
+        "r": 18,
+        "c": 21
+      },
+      {
+        "r": 18,
+        "c": 0
+      },
+      {
+        "r": 18,
+        "c": 18
+      },
+      {
+        "r": 18,
+        "c": 9
+      },
+      {
+        "r": 18,
+        "c": 3
+      },
+      {
+        "r": 19,
+        "c": 24
+      },
+      {
+        "r": 19,
+        "c": 7
+      },
+      {
+        "r": 19,
+        "c": 18
+      },
+      {
+        "r": 19,
+        "c": 0
+      },
+      {
+        "r": 19,
+        "c": 13
+      },
+      {
+        "r": 20,
+        "c": 23
+      },
+      {
+        "r": 20,
+        "c": 6
+      },
+      {
+        "r": 20,
+        "c": 3
+      },
+      {
+        "r": 20,
+        "c": 10
+      },
+      {
+        "r": 20,
+        "c": 1
+      },
+      {
+        "r": 21,
+        "c": 8
+      },
+      {
+        "r": 21,
+        "c": 22
+      },
+      {
+        "r": 21,
+        "c": 3
+      },
+      {
+        "r": 21,
+        "c": 6
+      },
+      {
+        "r": 21,
+        "c": 16
+      },
+      {
+        "r": 22,
+        "c": 20
+      },
+      {
+        "r": 22,
+        "c": 7
+      },
+      {
+        "r": 22,
+        "c": 9
+      },
+      {
+        "r": 22,
+        "c": 5
+      },
+      {
+        "r": 23,
+        "c": 1
+      },
+      {
+        "r": 23,
+        "c": 23
+      },
+      {
+        "r": 23,
+        "c": 7
+      },
+      {
+        "r": 23,
+        "c": 15
+      },
+      {
+        "r": 24,
+        "c": 16
+      },
+      {
+        "r": 24,
+        "c": 23
+      },
+      {
+        "r": 24,
+        "c": 3
+      },
+      {
+        "r": 24,
+        "c": 10
+      }
+    ],
+    "ultracite": [],
+    "rooms": [
+      {
+        "emergencyDone": false,
+        "type": "Entrance",
+        "class": "Facility",
+        "mergeLevel": 2,
+        "row": 0,
+        "col": 3,
+        "power": true,
+        "roomHealth": {
+          "damageValue": 0.00,
+          "initialValue": 0.00
+        },
+        "mrHandyList": [],
+        "rushTask": -1,
+        "level": 1,
+        "dwellers": [],
+        "deadDwellers": [],
+        "currentStateName": "Idle",
+        "currentState": {},
+        "deserializeID": 1,
+        "assignedDecoration": "",
+        "roomVisibility": false,
+        "roomOutline": false,
+        "broken": false
+      },
+      {
+        "emergencyDone": false,
+        "type": "FakeWasteland",
+        "class": "Facility",
+        "mergeLevel": 1,
+        "row": 0,
+        "col": 0,
+        "power": true,
+        "roomHealth": {
+          "damageValue": 0.00,
+          "initialValue": 0.00
+        },
+        "mrHandyList": [],
+        "rushTask": -1,
+        "level": 1,
+        "dwellers": [],
+        "deadDwellers": [],
+        "currentStateName": "Idle",
+        "currentState": {},
+        "deserializeID": 2,
+        "assignedDecoration": "",
+        "roomVisibility": false,
+        "roomOutline": false
+      },
+      {
+        "emergencyDone": false,
+        "type": "Elevator",
+        "class": "Utility",
+        "mergeLevel": 1,
+        "row": 0,
+        "col": 9,
+        "power": true,
+        "roomHealth": {
+          "damageValue": 0.00,
+          "initialValue": 0.00
+        },
+        "mrHandyList": [],
+        "rushTask": -1,
+        "level": 1,
+        "dwellers": [],
+        "deadDwellers": [],
+        "currentStateName": "Idle",
+        "currentState": {},
+        "deserializeID": 3,
+        "assignedDecoration": "",
+        "roomVisibility": false,
+        "roomOutline": false,
+        "withHole": false
+      },
+      {
+        "emergencyDone": false,
+        "type": "Elevator",
+        "class": "Utility",
+        "mergeLevel": 1,
+        "row": 1,
+        "col": 9,
+        "power": true,
+        "roomHealth": {
+          "damageValue": 0.00,
+          "initialValue": 0.00
+        },
+        "mrHandyList": [],
+        "rushTask": -1,
+        "level": 1,
+        "dwellers": [],
+        "deadDwellers": [],
+        "currentStateName": "Idle",
+        "currentState": {},
+        "deserializeID": 4,
+        "assignedDecoration": "",
+        "roomVisibility": false,
+        "roomOutline": false,
+        "withHole": false
+      },
+      {
+        "emergencyDone": false,
+        "type": "Elevator",
+        "class": "Utility",
+        "mergeLevel": 1,
+        "row": 2,
+        "col": 9,
+        "power": true,
+        "roomHealth": {
+          "damageValue": 0.00,
+          "initialValue": 0.00
+        },
+        "mrHandyList": [],
+        "rushTask": -1,
+        "level": 1,
+        "dwellers": [],
+        "deadDwellers": [],
+        "currentStateName": "Idle",
+        "currentState": {},
+        "deserializeID": 5,
+        "assignedDecoration": "",
+        "roomVisibility": false,
+        "roomOutline": false,
+        "withHole": false
+      }
+    ],
+    "storage": {
+      "resources": {
+        "Nuka": 1030.00,
+        "Food": 0.25,
+        "Energy": 0.25,
+        "Water": 0.25,
+        "StimPack": 0.00,
+        "RadAway": 0.00,
+        "Lunchbox": 0.00,
+        "MrHandy": 0.00,
+        "PetCarrier": 0.00,
+        "CraftedOutfit": 0.00,
+        "CraftedWeapon": 0.00,
+        "NukaColaQuantum": 0.00,
+        "CraftedTheme": 0.00,
+        "DummyUltracite": 0.00,
+        "PokerChip": 0.00
+      },
+      "bonus": {
+        "Nuka": 0.00,
+        "Food": 0.00,
+        "Energy": 0.00,
+        "Water": 0.00,
+        "StimPack": 0.00,
+        "RadAway": 0.00,
+        "Lunchbox": 0.00,
+        "MrHandy": 0.00,
+        "PetCarrier": 0.00,
+        "CraftedOutfit": 0.00,
+        "CraftedWeapon": 0.00,
+        "NukaColaQuantum": 0.00,
+        "CraftedTheme": 0.00,
+        "DummyUltracite": 0.00,
+        "PokerChip": 0.00
+      }
+    },
+    "inventory": {
+      "items": []
+    },
+    "emergencyData": {
+      "active": false,
+      "lastWaveTime": 637134335790000000,
+      "failedPreviousWave": false,
+      "currentWave": 0,
+      "graceTimeLeft": -1,
+      "randomEventTaskId": 1
+    },
+    "roomConsumption": {
+      "taskIdOnline": 2,
+      "taskIDShutDown": 3
+    },
+    "dwellerWaterConsumption": {
+      "taskIdOnline": 4
+    },
+    "dwellerFoodConsumption": {
+      "taskIdOnline": 5
+    },
+    "LunchBoxesByType": [],
+    "LunchBoxDeckNames": [],
+    "SeasonPassLunchboxClaims": {
+      "SeasonPassLunchboxClaims": []
+    },
+    "LunchBoxesCount": 0,
+    "VaultName": "001",
+    "VaultMode": "Normal",
+    "VaultTheme": 0,
+    "Achievements": {
+      "objectivesInProgress": [
+        {
+          "objectiveID": "rush_success_01",
+          "requirements": [
+            {
+              "requirementID": "rush_success_01",
+              "satisfied": false,
+              "rushCount": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "merge_power_01",
+          "requirements": [
+            {
+              "requirementID": "merge_power_01",
+              "satisfied": false,
+              "higherMergeLevelFound": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "wasteland_kill_01",
+          "requirements": [
+            {
+              "requirementID": "wasteland_kill_01",
+              "satisfied": false,
+              "currentCreatures": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "merge_food_01",
+          "requirements": [
+            {
+              "requirementID": "merge_food_01",
+              "satisfied": false,
+              "higherMergeLevelFound": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "merge_water_01",
+          "requirements": [
+            {
+              "requirementID": "merge_water_01",
+              "satisfied": false,
+              "higherMergeLevelFound": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "make_baby_01",
+          "requirements": [
+            {
+              "requirementID": "make_baby_01",
+              "satisfied": false,
+              "currentBabies": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "upgrade_room_01",
+          "requirements": [
+            {
+              "requirementID": "upgrade_room_01",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "levelup_dweller_01",
+          "requirements": [
+            {
+              "requirementID": "levelup_dweller_01",
+              "satisfied": false,
+              "dweller": -1
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "levelup_dweller_02",
+          "requirements": [
+            {
+              "requirementID": "levelup_dweller_02",
+              "satisfied": false,
+              "dweller": -1
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "levelup_dweller_03",
+          "requirements": [
+            {
+              "requirementID": "levelup_dweller_03",
+              "satisfied": false,
+              "dweller": -1
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "build_rooms_01",
+          "requirements": [
+            {
+              "requirementID": "build_rooms_01",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "build_nukacola_01",
+          "requirements": [
+            {
+              "requirementID": "build_nukacola_01",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "build_rooms_02",
+          "requirements": [
+            {
+              "requirementID": "build_rooms_02",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "stop_raider_01",
+          "requirements": [
+            {
+              "requirementID": "stop_raider_01",
+              "satisfied": false,
+              "currentInvasions": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "build_each_rooms_01",
+          "requirements": [
+            {
+              "requirementID": "build_each_rooms_01_casino",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_storage",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_nukeCola",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_superRoom2",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_hydroponic",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_scienceLab",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_medBay",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_classroom",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_armory",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_radio",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_water2",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_energy2",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_gym",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_bar",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_dojo",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_livingquarters",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_geothermal",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_cafeteria",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_waterplant",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_overseer",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_weaponfactory",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_outfitfactory",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_designfactory",
+              "satisfied": false,
+              "acceptedRoom": 0
+            },
+            {
+              "requirementID": "build_each_rooms_01_barbershop",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "completed_objectives_01",
+          "requirements": [
+            {
+              "requirementID": "completed_objectives_01",
+              "satisfied": false,
+              "numberOfObjectivesCompleted": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_legendary_dwellers_01",
+          "requirements": [
+            {
+              "requirementID": "collect_legendary_dwellers_01",
+              "satisfied": false,
+              "currentLegendaryDwellers": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_legendary_outfits_01",
+          "requirements": [
+            {
+              "requirementID": "collect_legendary_outfits_01",
+              "satisfied": false,
+              "currentLegendaryOutfits": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_legendary_weapons_01",
+          "requirements": [
+            {
+              "requirementID": "collect_legendary_weapons_01",
+              "satisfied": false,
+              "currentLegendaryWeapons": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_caps_01",
+          "requirements": [
+            {
+              "requirementID": "collect_caps_01",
+              "satisfied": false,
+              "nukaCount": 0.00,
+              "isAchievement": true
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_caps_02",
+          "requirements": [
+            {
+              "requirementID": "collect_caps_02",
+              "satisfied": false,
+              "nukaCount": 0.00,
+              "isAchievement": true
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "complete_quests_10",
+          "requirements": [
+            {
+              "requirementID": "complete_quests_10",
+              "satisfied": false,
+              "currentNumberQuestsCompleted": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "complete_quests_30",
+          "requirements": [
+            {
+              "requirementID": "complete_quests_30",
+              "satisfied": false,
+              "currentNumberQuestsCompleted": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "complete_quests_60",
+          "requirements": [
+            {
+              "requirementID": "complete_quests_60",
+              "satisfied": false,
+              "currentNumberQuestsCompleted": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "complete_quests_100",
+          "requirements": [
+            {
+              "requirementID": "complete_quests_100",
+              "satisfied": false,
+              "currentNumberQuestsCompleted": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "barbershop_10",
+          "requirements": [
+            {
+              "requirementID": "barbershop_10",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "craft_10_weapons",
+          "requirements": [
+            {
+              "requirementID": "craft_10_weapons",
+              "satisfied": false,
+              "currentNumberItems": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "craft_10_outfits",
+          "requirements": [
+            {
+              "requirementID": "craft_10_outfits",
+              "satisfied": false,
+              "currentNumberItems": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "craft_outfit_weapon_theme",
+          "requirements": [
+            {
+              "requirementID": "craft_outfit",
+              "satisfied": false,
+              "currentNumberItems": 0
+            },
+            {
+              "requirementID": "craft_weapon",
+              "satisfied": false,
+              "currentNumberItems": 0
+            },
+            {
+              "requirementID": "craft_theme",
+              "satisfied": false,
+              "currentNumberItems": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "",
+          "requirements": [
+            {
+              "requirementID": "scrap_items_500",
+              "satisfied": false,
+              "currentNumberItems": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_theme_all_parts_1",
+          "requirements": [
+            {
+              "requirementID": "collect_theme_all_parts_1",
+              "satisfied": false,
+              "currentAllThemeParts": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_theme_all_parts_4",
+          "requirements": [
+            {
+              "requirementID": "collect_theme_all_parts_4",
+              "satisfied": false,
+              "currentAllThemeParts": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "quest_dialog_choices_01",
+          "requirements": [
+            {
+              "requirementID": "quest_dialog_choices_01",
+              "satisfied": false,
+              "currentNumberQuestDialogChoicesMade": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "craft_themes_8",
+          "requirements": [
+            {
+              "requirementID": "craft_themes_8",
+              "satisfied": false,
+              "currentNumberItems": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "kill_on_quests_500",
+          "requirements": [
+            {
+              "requirementID": "kill_on_quests_500",
+              "satisfied": false,
+              "currentNumberQuestEnemiesToKill": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "stimpacks_100_radaway_100",
+          "requirements": [
+            {
+              "requirementID": "stimpack_100",
+              "satisfied": false,
+              "currentNumberLoot": 0
+            },
+            {
+              "requirementID": "radaway_100",
+              "satisfied": false,
+              "currentNumberLoot": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "boss_kill_10",
+          "requirements": [
+            {
+              "requirementID": "boss_kill_10",
+              "satisfied": false,
+              "currentNumberQuestEnemiesToKill": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "build_rooms_stat",
+          "requirements": [
+            {
+              "requirementID": "build_rooms_stat",
+              "satisfied": false,
+              "acceptedRoom": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        {
+          "objectiveID": "collect_caps_stat",
+          "requirements": [
+            {
+              "requirementID": "collect_caps_stat",
+              "satisfied": false,
+              "nukaCount": 0.00,
+              "isAchievement": true
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        }
+      ],
+      "completed": []
+    },
+    "wasteland": {
+      "state": {
+        "name": "Idle"
+      },
+      "teams": [],
+      "cycles": [
+        {
+          "cycleType": "Radiation"
+        },
+        {
+          "cycleType": "Experience"
+        },
+        {
+          "cycleType": "NukaCaps"
+        },
+        {
+          "cycleType": "Encounters",
+          "pendingCycles": [],
+          "teamEncounters": [],
+          "inProgress": []
+        },
+        {
+          "cycleType": "Item",
+          "pendingCycles": []
+        },
+        {
+          "cycleType": "Speech"
+        },
+        {
+          "cycleType": "Junk",
+          "pendingCycles": [],
+          "teamEncounters": [],
+          "inProgress": []
+        }
+      ],
+      "mrHandyCycles": [
+        {
+          "cycleType": "Speech"
+        },
+        {
+          "cycleType": "NukaCaps"
+        }
+      ],
+      "questCycles": [],
+      "allTimeTeamsCounter": 0,
+      "lastSurpriseQuest": "",
+      "lastSurprisePopupTime": -1.00
+    }
+  },
+  "dwellerSpawner": {
+    "dwellersWaiting": [
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 1
+      },
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 2
+      },
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 3
+      },
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 4
+      },
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 5
+      },
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 6
+      },
+      {
+        "newDweller": true,
+        "charType": "Dweller",
+        "dwellerId": 7
+      }
+    ]
+  },
+  "deviceName": "",
+  "tutorialManager": {
+    "phase": "Phase5",
+    "taskNumber": 0,
+    "objectivesTutorialMessage": false,
+    "lunchboxTutorialMessage": false,
+    "showingObjectiveTutorialMessage": false,
+    "showingLunchboxTutorialMessage": false,
+    "showWastelandMessageTime": 300.00,
+    "showExploreWastelandMessageTime": 10.00,
+    "exploreWastelandMessageShown": false,
+    "skippedTutorial": 1,
+    "questTutorialCompleted": 0,
+    "canShowSeasonButton": 1,
+    "seasonTutorialCompleted": 0,
+    "scorchedAttackWarningShown": 0,
+    "dwellerSpawnedDuringScorchedAttack": 0,
+    "scorchedTimerTutorialCompleted": 0,
+    "builtUltraciteMine": 0,
+    "ultraciteWeaponCraftingTutorialCompleted": 0,
+    "spinToWinTutorialCompleted": 0,
+    "arrivalTimerTutorialCompleted": 0,
+    "arrivalTimerClaimTutorialCompleted": 0,
+    "canShowArrivalTimerClaimTutorial": 0,
+    "seasonalQuestTutorialCompleted": 0,
+    "intialTimerTasks": [
+      {
+        "tutorialTask": "WastelandMessage",
+        "timeToShowMessage": 40.74
+      },
+      {
+        "tutorialTask": "RoomMerge2",
+        "timeToShowMessage": 130.75
+      },
+      {
+        "tutorialTask": "RoomMerge3",
+        "timeToShowMessage": 220.75
+      },
+      {
+        "tutorialTask": "Storage2",
+        "timeToShowMessage": 280.75
+      },
+      {
+        "tutorialTask": "EquippingItemsWeapon",
+        "timeToShowMessage": 340.75
+      },
+      {
+        "tutorialTask": "Luck",
+        "timeToShowMessage": 70.74
+      },
+      {
+        "tutorialTask": "JoystickNavigationInVault",
+        "timeToShowMessage": 10.74
+      }
+    ],
+    "ContextualVaultTecObjectives": false,
+    "ContextualAddFriends": false,
+    "ContextualWasteland": false,
+    "ContextualRadioRoom": false,
+    "ContextualWeaponsAndOutfits": false,
+    "ContextualTrainDweller": false,
+    "ContextualBabies": false,
+    "ContextualDestroyRocks": false,
+    "ContextualStorage": false,
+    "ContextualNoRoomForDwellers": false,
+    "ContextualUnequipedDweller": false,
+    "ContextualBuildAnElevator": false,
+    "ContextualDestroyRockToBuild": false,
+    "ContextualNoBuildZonesAvailableByRock": false,
+    "ContextualDestroyRockToAccessNextFloor": false,
+    "ContextualResourcesAlert": false,
+    "ContextualIncidentOcurs": false,
+    "ContextualLowPowerAlert": false,
+    "ContextualStorageFull": false,
+    "ContextualMergeOrUpgradeRoom": false,
+    "ContextualWastelandMessage": false,
+    "ContextualObjectivesCompleted": false,
+    "ContextualBabiesTutorial": false,
+    "ContextualStimpackMessage": false,
+    "ContextualLunchboxTutorial": false,
+    "ContextualRadawayMessage": false,
+    "ContextualRoomMerge2": false,
+    "ContextualRoomMerge3": false,
+    "ContextualStorage2": false,
+    "ContextualEquippingItemsWeapon": false,
+    "ContextualLuck": false,
+    "ContextualEquppingItemsPet": false,
+    "ContextualCrafting": false,
+    "ContextualDecorations": false,
+    "ContextualRequestJunk": false,
+    "ContextualJunk": false,
+    "ContextualTriggeredBirth": false,
+    "ContextualInventoryFull": false,
+    "ContextualInventoryFullWindow": false,
+    "ContextualJunkGiveAway": false,
+    "ContextualScrapping": false,
+    "ContextualAssignWith3DTouch": false,
+    "ContextualNukaQuantum": false,
+    "ContextualSurpriseQuests": false,
+    "ContextualReturningFromQuests": false,
+    "ContextualRadioRoomToggle": false,
+    "ContextualCraftTheme": false,
+    "ContextualJoystickNavigationInVault": false,
+    "ContextualScorchedAttackWarning": false,
+    "ContextualUltraciteWeapons": false,
+    "ContextualBuildUltraciteMine": false,
+    "ContextualBuildUltraciteWeaponFactory": false,
+    "ContextualScorchedAttackFail": false,
+    "MaleTasksQuant": 0,
+    "FemaleTasksQuant": 0
+  },
+  "objectiveMgr": {
+    "taskID": 8,
+    "canDiscard": true,
+    "nukaQuantumIncrement": 0,
+    "shuffleBags": [
+      [
+        "CollectOutfitsHardcore1",
+        "Power1_Survival",
+        "QuestCollectContainers1",
+        "WastelandCollectCaps1",
+        "SellJunk1",
+        "CollectRareOutfits1",
+        "Water1",
+        "Weapons1",
+        "StopIncidents1",
+        "MergeTwoRooms1",
+        "StopRadroachWithoutPropagate1",
+        "CollectRareWeapons1",
+        "MysteriousStranger1",
+        "KillRandomEnemyUnarmedHardcore1",
+        "RaiseSpecificSpecialLevel1",
+        "Stimpack1",
+        "RightRoom1",
+        "CraftOutfits1",
+        "Couple1",
+        "RushRoom1_Survival",
+        "SurviveGhoulNoCasualties1",
+        "QuestPerformPerfectCriticalHit1",
+        "Food1_Survival",
+        "CompleteQuestInOverseer1",
+        "OutfitsHardcore1",
+        "SurviveDeathclawNoCasualtiesHardcore1",
+        "CollectPets1",
+        "CompleteQuestInWasteland1",
+        "CollectWeaponsHardcore1",
+        "CollectWeapons1",
+        "SurviveMoleratNoCasualties1",
+        "CompleteQuestInOverseer1_Survival",
+        "WeaponsHardcore1",
+        "ExploreWastelandHours1_Survival",
+        "Radaway1",
+        "ExtinguishFireHardcore1",
+        "Food1",
+        "ExtinguishFire1",
+        "QuestWinBattles1_Survival",
+        "QuestCollectContainers1_Survival",
+        "SurviveDeathclawNoCasualties1_Survival",
+        "SurviveDeathclawNoCasualties1",
+        "UpgradeRoom1",
+        "CompleteQuestInWasteland1_Survival",
+        "CraftRareWeapons1",
+        "Outfits1",
+        "ExploreWastelandHoursWithoutRadaway1",
+        "QuestCollectCaps1",
+        "DwellerHappy1",
+        "QuestPerformPerfectCriticalHit1_Survival",
+        "CollectPowerWithinOneMin1",
+        "Power1",
+        "CollectOutfits1",
+        "ExploreWastelandHours1",
+        "SurviveRadscorpionNoCasualties1",
+        "Wasteland1",
+        "BarberShopUse1",
+        "StimpackHardcore1",
+        "CollectJunk1",
+        "RandomEnemyKilledUnarmed",
+        "QuestPerformCriticalHit1_Survival",
+        "RushRoom1",
+        "CollectCaps1",
+        "LevelUp1",
+        "KillCreatureHardcore1",
+        "SurviveRadscorpionNoCasualties1_Survival",
+        "SurviveMoleratNoCasualties1_Survival",
+        "StopMoleratWithoutPropagate1",
+        "RandomEnemyKilledUnarmed1_Survival",
+        "SurviveMoleratNoCasualtiesHardcore1",
+        "QuestCollectCaps1_Survival",
+        "CollectWaterWithinOneMin1",
+        "CraftWeapons1",
+        "SurviveHoursNoCasualties1",
+        "CraftRareOutfits1",
+        "QuestWinBattles1",
+        "KillCreature1",
+        "RushRoomHardcore1",
+        "EquipRandomWeapon",
+        "MakeFriend1",
+        "KillCreature1_Survival",
+        "SurviveGhoulNoCasualties1_Survival",
+        "SellItemHarcore1",
+        "DwellerHappy1_Survival",
+        "WastelandWithPet1",
+        "KillDeathclawAtVaultDoor1",
+        "KillRaiderAtVaultDoor1",
+        "Water1_Survival",
+        "ScrapItems1",
+        "ExploreLocation1",
+        "WastelandLevelUp1",
+        "RaiseSpecialLevel1",
+        "StopIncidents1_Survival",
+        "Pregnant1",
+        "Babies1",
+        "QuestPerformCriticalHit1",
+        "BaldDwellersInVault",
+        "StopIncidentsHardcore1",
+        "CollectFoodWithinOneMin1"
+      ],
+      [
+        "UpgradeRoom2",
+        "SurviveHoursNoCasualties2",
+        "SurviveRadscorpionNoCasualties2_Survival",
+        "LevelUpT1",
+        "Babies2",
+        "OutfitsHardcore2",
+        "Food2",
+        "SurviveMoleratNoCasualties2_Survival",
+        "KillCreatureHardcore2",
+        "KillCreature2",
+        "LevelUp2",
+        "Outfits2",
+        "MakeFriend2",
+        "StopIncidentsHardcore2",
+        "CollectWeaponsHardcore2",
+        "ExploreWastelandHoursWithoutRadaway2",
+        "KillRandomEnemyUnarmedHardcore2",
+        "SellItemHarcore2",
+        "RushRoom2",
+        "SurviveDeathclawNoCasualties2_Survival",
+        "DwellerHappy2_Survival",
+        "QuestPerformPerfectCriticalHit2",
+        "CraftOutfits2",
+        "CollectRareOutfits2",
+        "ExploreLocation2",
+        "RandomEnemyKilledUnarmed2",
+        "RushRoomHardcore2",
+        "FoodTut1",
+        "CraftRareOutfits2",
+        "RandomEnemyKilledUnarmed2_Survival",
+        "KillRaiderAtVaultDoor2",
+        "Water2_Survival",
+        "SurviveDeathclawNoCasualtiesHardcore2",
+        "StopIncidents2",
+        "SurviveGhoulNoCasualties2",
+        "KillCreature2_Survival",
+        "QuestWinBattles2_Survival",
+        "RightRoom2",
+        "CraftRareWeapons2",
+        "SurviveDeathclawNoCasualties2",
+        "BarberShopUse2",
+        "CollectCaps2",
+        "WastelandWithPet2",
+        "CollectOutfits2",
+        "SurviveMoleratNoCasualties2",
+        "DwellerHappy2",
+        "QuestCollectCaps2",
+        "StimpackHardcore2",
+        "ExploreWastelandHours2_Survival",
+        "StopMoleratWithoutPropagate2",
+        "ExploreWastelandHours2",
+        "WastelandCollectCaps2",
+        "Food2_Survival",
+        "Power2_Survival",
+        "SurviveGhoulNoCasualties2_Survival",
+        "RaiseSpecialLevel2",
+        "EquipRandomWeapon2",
+        "CompleteQuestInOverseer2",
+        "CollectOutfitsHardcore2",
+        "KillDeathclawAtVaultDoor2",
+        "Weapons2",
+        "QuestCollectContainers2",
+        "StopRadroachWithoutPropagate2",
+        "QuestCollectCaps2_Survival",
+        "WeaponsHardcore2",
+        "QuestPerformCriticalHit2",
+        "WaterTut1",
+        "WastelandLevelUp2",
+        "SurviveRadscorpionNoCasualties2",
+        "Water2",
+        "QuestPerformPerfectCriticalHit2_Survival",
+        "Radaway2",
+        "CollectFoodWithinOneMin2",
+        "Power2",
+        "CollectWaterWithinOneMin2",
+        "ExtinguishFireHardcore2",
+        "CollectPowerWithinOneMin2",
+        "StopIncidents2_Survival",
+        "CollectPets2",
+        "CraftWeapons2",
+        "CollectRareWeapons2",
+        "QuestWinBattles2",
+        "Pregnant2",
+        "CollectJunk2",
+        "SellJunk2",
+        "CompleteQuestInWasteland2_Survival",
+        "ExtinguishFire2",
+        "RaiseSpecificSpecialLevel2",
+        "Stimpack2",
+        "ScrapItems2",
+        "BaldDwellersInVault2",
+        "QuestCollectContainers2_Survival",
+        "Wasteland2",
+        "QuestPerformCriticalHit2_Survival",
+        "CollectWeapons2",
+        "MysteriousStranger2",
+        "SurviveMoleratNoCasualtiesHardcore2",
+        "Couple2",
+        "MergeTwoRooms2",
+        "RushRoom2_Survival",
+        "CompleteQuestInWasteland2",
+        "CompleteQuestInOverseer2_Survival"
+      ],
+      [
+        "WeaponsT1",
+        "WastelandLevelUp3",
+        "RandomEnemyKilledUnarmed3_Survival",
+        "CompleteQuestInOverseer3",
+        "ScrapItems3",
+        "Pregnant3",
+        "Power3",
+        "Stimpack3",
+        "SurviveMoleratNoCasualties3_Survival",
+        "CollectPets3",
+        "KillCreature3",
+        "Water3_Survival",
+        "CollectPowerWithinOneMin3",
+        "QuestWinBattles3",
+        "CollectOutfitsHardcore3",
+        "ExploreWastelandHours3_Survival",
+        "CompleteQuestInWasteland3",
+        "CollectWeaponsHardcore3",
+        "CollectWaterWithinOneMin3",
+        "StopIncidents3_Survival",
+        "WastelandCollectCaps3",
+        "RushRoom3_Survival",
+        "Food3",
+        "Couple3",
+        "BarberShopUse3",
+        "SurviveMoleratNoCasualtiesHardcore3",
+        "CompleteQuestInWasteland3_Survival",
+        "QuestWinBattles3_Survival",
+        "RaiseSpecialLevel3",
+        "ExploreWastelandHoursWithoutRadaway3",
+        "UpgradeRoom3",
+        "Food3_Survival",
+        "RushRoom3",
+        "SurviveMoleratNoCasualties3",
+        "SurviveRadscorpionNoCasualties3",
+        "WastelandWithPet3",
+        "BaldDwellersInVault3",
+        "DwellerHappy3_Survival",
+        "RushRoomHardcore3",
+        "Wasteland3",
+        "ExtinguishFireHardcore3",
+        "Radaway3",
+        "RightRoom3",
+        "ExtinguishFire3",
+        "CraftOutfits3",
+        "CollectFoodWithinOneMin3",
+        "RaiseSpecificSpecialLevel3",
+        "MysteriousStranger3",
+        "QuestCollectContainers3_Survival",
+        "CraftRareOutfits3",
+        "QuestPerformCriticalHit3",
+        "Water3",
+        "KillRandomEnemyUnarmedHardcore3",
+        "QuestPerformPerfectCriticalHit3_Survival",
+        "DwellerHappy3",
+        "QuestCollectCaps3_Survival",
+        "QuestCollectCaps3",
+        "SellItemHarcore3",
+        "SurviveDeathclawNoCasualties3_Survival",
+        "KillDeathclawAtVaultDoor3",
+        "SurviveDeathclawNoCasualtiesHardcore3",
+        "KillRaiderAtVaultDoor3",
+        "SurviveGhoulNoCasualties3",
+        "StopMoleratWithoutPropagate3",
+        "RadawayT1",
+        "QuestPerformPerfectCriticalHit3",
+        "WeaponsHardcore3",
+        "QuestCollectContainers3",
+        "CraftRareWeapons3",
+        "OutfitsHardcore3",
+        "MakeFriend3",
+        "CollectRareOutfits3",
+        "QuestPerformCriticalHit3_Survival",
+        "CollectRareWeapons3",
+        "CraftWeapons3",
+        "ExploreLocation3",
+        "CollectOutfits3",
+        "StopIncidentsHardcore3",
+        "Babies3",
+        "Outfits3",
+        "SurviveGhoulNoCasualties3_Survival",
+        "KillCreature3_Survival",
+        "StopRadroachWithoutPropagate3",
+        "SellJunk3",
+        "EquipRandomWeapon3",
+        "LevelUp3",
+        "KillCreatureHardcore3",
+        "Power3_Survival",
+        "Weapons3",
+        "SurviveDeathclawNoCasualties3",
+        "RandomEnemyKilledUnarmed3",
+        "CollectCaps3",
+        "CompleteQuestInOverseer3_Survival",
+        "ExploreWastelandHours3",
+        "CollectWeapons3",
+        "OutfitsT1",
+        "StopIncidents3",
+        "MergeTwoRooms3",
+        "SurviveRadscorpionNoCasualties3_Survival",
+        "StimpackHardcore3",
+        "CollectJunk3",
+        "SurviveHoursNoCasualties3"
+      ],
+      [
+        "StopIncidents4_Survival",
+        "RaiseSpecialLevel4",
+        "CollectRareOutfits4",
+        "CompleteQuestInOverseer4",
+        "RandomEnemyKilledUnarmed4_Survival",
+        "SurviveMoleratNoCasualties4",
+        "CollectFoodWithinOneMin4",
+        "ExploreWastelandHoursWithoutRadaway4",
+        "CollectWeapons4",
+        "DwellerHappy4",
+        "SurviveGhoulNoCasualties4_Survival",
+        "CollectOutfits4",
+        "CollectCaps4",
+        "QuestPerformPerfectCriticalHit4",
+        "KillCreatureHardcore4",
+        "Water4_Survival",
+        "LevelUp4",
+        "CollectJunk4",
+        "ExploreWastelandHours4_Survival",
+        "CompleteQuestInWasteland4_Survival",
+        "RushRoom4_Survival",
+        "KillRaiderAtVaultDoor4",
+        "CollectRareWeapons4",
+        "CollectOutfitsHardcore4",
+        "Radaway4",
+        "WastelandWithPet4",
+        "StopMoleratWithoutPropagate4",
+        "StopRadroachWithoutPropagate4",
+        "RaiseSpecificSpecialLevel4",
+        "CraftRareOutfits4",
+        "ExploreLocation4",
+        "CraftOutfits4",
+        "SurviveDeathclawNoCasualties4",
+        "SurviveDeathclawNoCasualtiesHardcore4",
+        "CollectPets4",
+        "Power4",
+        "Couple4",
+        "SurviveHoursNoCasualties4",
+        "Wasteland4",
+        "RightRoom4",
+        "DwellerHappy4_Survival",
+        "CompleteQuestInOverseer4_Survival",
+        "Water4",
+        "StopIncidentsHardcore4",
+        "Food4",
+        "BaldDwellersInVault4",
+        "CraftRareWeapons4",
+        "StimpackHardcore4",
+        "SurviveMoleratNoCasualties4_Survival",
+        "QuestPerformPerfectCriticalHit4_Survival",
+        "QuestCollectContainers4_Survival",
+        "SellJunk4",
+        "MergeTwoRooms4",
+        "Stimpack4",
+        "SurviveMoleratNoCasualtiesHardcore4",
+        "SurviveRadscorpionNoCasualties4",
+        "KillDeathclawAtVaultDoor4",
+        "KillCreature4",
+        "KillRandomEnemyUnarmedHardcore4",
+        "CollectWeaponsHardcore4",
+        "FoodTut2",
+        "QuestWinBattles4_Survival",
+        "ExtinguishFire4",
+        "QuestCollectCaps4_Survival",
+        "QuestPerformCriticalHit4_Survival",
+        "SellItemHarcore4",
+        "CraftWeapons4",
+        "EquipRandomWeapon4",
+        "ScrapItems4",
+        "RandomEnemyKilledUnarmed4",
+        "WeaponsHardcore4",
+        "Outfits4",
+        "SurviveDeathclawNoCasualties4_Survival",
+        "Weapons4",
+        "SurviveRadscorpionNoCasualties4_Survival",
+        "MakeFriend4",
+        "ExploreWastelandHours4",
+        "CollectPowerWithinOneMin4",
+        "Pregnant4",
+        "SurviveGhoulNoCasualties4",
+        "WastelandLevelUp4",
+        "QuestPerformCriticalHit4",
+        "BarberShopUse4",
+        "RushRoomHardcore4",
+        "RushRoom4",
+        "UpgradeRoom4",
+        "WastelandCollectCaps4",
+        "KillCreature4_Survival",
+        "StopIncidents4",
+        "Babies4",
+        "WaterTut2",
+        "MysteriousStranger4",
+        "Food4_Survival",
+        "ExtinguishFireHardcore4",
+        "CompleteQuestInWasteland4",
+        "QuestCollectContainers4",
+        "CollectWaterWithinOneMin4",
+        "QuestCollectCaps4",
+        "PowerTut2",
+        "OutfitsHardcore4",
+        "Power4_Survival",
+        "QuestWinBattles4"
+      ],
+      [
+        "SurviveGhoulNoCasualties5",
+        "QuestWinBattles5_Survival",
+        "CollectRareWeapons5",
+        "SurviveDeathclawNoCasualtiesHardcore5",
+        "SurviveMoleratNoCasualtiesHardcore5",
+        "CollectWeapons5",
+        "SurviveGhoulNoCasualties5_Survival",
+        "CollectJunk5",
+        "SurviveDeathclawNoCasualties5_Survival",
+        "RaiseSpecificSpecialLevel5",
+        "RushRoomHardcore5",
+        "StopIncidents5_Survival",
+        "DwellerHappyT1",
+        "CraftRareWeapons5",
+        "QuestPerformCriticalHit5_Survival",
+        "QuestWinBattles5",
+        "StopIncidentsHardcore5",
+        "CompleteQuestInWasteland5",
+        "DwellerHappy5",
+        "LevelUp5",
+        "CollectOutfitsHardcore5",
+        "ExploreWastelandHours5_Survival",
+        "ExtinguishFire5",
+        "ExtinguishFireT1",
+        "QuestCollectContainers5_Survival",
+        "KillCreature5",
+        "RushRoom5_Survival",
+        "RushRoom5",
+        "KillRaiderAtVaultDoor5",
+        "CompleteQuestInWasteland5_Survival",
+        "KillCreature5_Survival",
+        "BabiesT1",
+        "Wasteland5",
+        "CollectFoodWithinOneMin5",
+        "QuestCollectCaps5_Survival",
+        "RandomEnemyKilledUnarmed5",
+        "BaldDwellersInVault5",
+        "RandomEnemyKilledUnarmed5_Survival",
+        "QuestPerformPerfectCriticalHit5",
+        "Water5",
+        "Power5",
+        "WastelandWithPet5",
+        "CollectPets5",
+        "MergeTwoRooms5",
+        "QuestCollectContainers5",
+        "ExploreLocation5",
+        "StimpackHardcore5",
+        "ExploreWastelandHoursWithoutRadaway5",
+        "SurviveHoursNoCasualties5",
+        "StopMoleratWithoutPropagate5",
+        "SurviveMoleratNoCasualties5_Survival",
+        "ExtinguishFireHardcore5",
+        "Outfits5",
+        "Weapons5",
+        "Food5",
+        "WeaponsHardcore5",
+        "CollectWaterWithinOneMin5",
+        "WastelandLevelUp5",
+        "CompleteQuestInOverseer5_Survival",
+        "CollectPowerWithinOneMin5",
+        "Pregnant5",
+        "SurviveDeathclawNoCasualties5",
+        "MysteriousStranger5",
+        "KillCreatureHardcore5",
+        "Water5_Survival",
+        "EquipRandomWeapon5",
+        "ExploreWastelandHours5",
+        "StopRadroachWithoutPropagate5",
+        "BarberShopUse5",
+        "StopIncidents5",
+        "KillRandomEnemyUnarmedHardcore5",
+        "CraftWeapons5",
+        "SurviveRadscorpionNoCasualties5_Survival",
+        "SellJunk5",
+        "RaiseSpecialLevel5",
+        "ScrapItems5",
+        "DwellerHappy5_Survival",
+        "Babies5",
+        "SurviveRadscorpionNoCasualties5",
+        "CollectOutfits5",
+        "QuestPerformPerfectCriticalHit5_Survival",
+        "CollectRareOutfits5",
+        "QuestCollectCaps5",
+        "KillDeathclawAtVaultDoor5",
+        "SellItemHarcore5",
+        "Stimpack5",
+        "WastelandCollectCaps5",
+        "CompleteQuestInOverseer5",
+        "MakeFriend5",
+        "SurviveMoleratNoCasualties5",
+        "Radaway5",
+        "UpgradeRoom5",
+        "RightRoom5",
+        "OutfitsHardcore5",
+        "CraftOutfits5",
+        "CraftRareOutfits5",
+        "Food5_Survival",
+        "Power5_Survival",
+        "CollectCaps5",
+        "QuestPerformCriticalHit5",
+        "Couple5",
+        "CollectWeaponsHardcore5"
+      ]
+    ],
+    "slotArray": [
+      {
+        "objective": {
+          "objectiveID": "RushT1",
+          "requirements": [
+            {
+              "requirementID": "r1",
+              "satisfied": false,
+              "rushCount": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        "incLevel": 0,
+        "lottery": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "objective": {
+          "objectiveID": "WastelandT1",
+          "requirements": [
+            {
+              "requirementID": "r1",
+              "satisfied": false,
+              "currentDwellers": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        "incLevel": 0,
+        "lottery": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "objective": {
+          "objectiveID": "RoomT1",
+          "requirements": [
+            {
+              "requirementID": "r1",
+              "satisfied": false,
+              "dwellersIds": [],
+              "dwellerCount": 0
+            }
+          ],
+          "completed": false,
+          "incrementLevel": 0
+        },
+        "incLevel": 0,
+        "lottery": [
+          true,
+          true,
+          true,
+          true,
+          true
+        ]
+      }
+    ]
+  },
+  "unlockableMgr": {
+    "objectivesInProgress": [
+      {
+        "objectiveID": "MedbayUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock1",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "RadioStationUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock3",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "NukacolaUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock15",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "SciencelabUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock2",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "GymUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock4",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "StorageUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock11",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "ArmoryUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock6",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "PowerPlantUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock12",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "CardioUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock8",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "WaterroomUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock13",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "HydroponicUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock14",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "BarUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock9",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "ClassUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock7",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "DojoUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock5",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "GameRoomUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock10",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "WeaponFactoryUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock16",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "OutfitFactoryUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock17",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "BarberShopUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock18",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "OverseerUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock20",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      },
+      {
+        "objectiveID": "DesignFactoryUnlock",
+        "requirements": [
+          {
+            "requirementID": "unlock21",
+            "satisfied": false,
+            "currentCount": 0
+          }
+        ],
+        "completed": false,
+        "incrementLevel": 0
+      }
+    ],
+    "completed": [],
+    "claimed": []
+  },
+  "survivalW": {
+    "weapons": [],
+    "outfits": [],
+    "dwellers": [],
+    "pets": [],
+    "breeds": [],
+    "decorations": [],
+    "junk": [],
+    "recipes": [
+      "BOSUniform_Advanced",
+      "RadiationSuit_Advanced",
+      "UtilityJumpsuit",
+      "BattleArmor",
+      "CombatArmor",
+      "ScribeRobe_Elder",
+      "InstituteJumper_Expert",
+      "FormalWear_Fancy",
+      "FlightSuit",
+      "FormalWear",
+      "HandymanJumpsuit",
+      "BattleArmor_Heavy",
+      "RiotGear_Heavy",
+      "ScribeRobe_Initiate",
+      "ScientistScrubs",
+      "LabCoat",
+      "WandererArmor",
+      "MechanicJumpsuit",
+      "RiotGear",
+      "MilitaryJumpsuit",
+      "MoviefanSpecial",
+      "AllNightware",
+      "NinjaSuit",
+      "ScientistScrubs_Officer",
+      "PolkaDotDress",
+      "SweaterVest",
+      "RadiationSuit",
+      "RaiderArmor",
+      "WorkDress",
+      "CheckeredShirt",
+      "CombatArmor_Sturdy",
+      "PowerArmor",
+      "HunterGear_Treasure",
+      "SequinDress",
+      "HazmatSuit",
+      "WastelandSurgeon_Settler",
+      "WastelandSurgeon",
+      "PowerArmor_MkI",
+      "032Pistol",
+      "032Pistol_Enhanced",
+      "032Pistol_Rusty",
+      "AlienBlaster_Tuned",
+      "BBGun",
+      "BBGun_Enhanced",
+      "BBGun_Hardened",
+      "BBGun_Rusty",
+      "CombatShotgun_DoubleBarrelled",
+      "CombatShotgun_Enhanced",
+      "Flamer",
+      "GaussRifle_Enhanced",
+      "HuntingRifle",
+      "HuntingRifle_Enhanced",
+      "HuntingRifle_Hardened",
+      "HuntingRifle_Rusty",
+      "LaserPistol_Rusty",
+      "LaserPistol_Tuned",
+      "LaserRifle",
+      "LaserRifle_Amplified",
+      "Magnum",
+      "Magnum_ArmorPiercing",
+      "Magnum_Enhanced",
+      "Magnum_Rusty",
+      "Minigun_ArmorPiercing",
+      "MissilLauncher_Guided",
+      "MissilLauncher_Rusty",
+      "PipePistol",
+      "PipePistol_HairTrigger",
+      "PipePistol_Heavy",
+      "Pistol",
+      "Pistol_Enhanced",
+      "Pistol_Hardened",
+      "Pistol_Rusty",
+      "PlasmaPistol_Amplified",
+      "PlasmaPistol_Rusty",
+      "PlasmaRifle_Rusty",
+      "PlasmaRifle_Tuned",
+      "Railgun_Accelerated",
+      "Rifle",
+      "Rifle_Enhanced",
+      "Rifle_Rusty",
+      "SawedOffShotgun",
+      "SawedOffShotgun_DoubleBarrelled",
+      "SawedOffShotgun_Enhanced",
+      "SawedOffShotgun_Rusty",
+      "Shotgun",
+      "UltraciteGatling1",
+      "UltraciteGatling2",
+      "UltracitePlasma1",
+      "UltracitePlasma2",
+      "UltraciteSword1",
+      "UltraciteSword2"
+    ],
+    "claimedRecipes": [],
+    "collectedThemes": {
+      "themeList": []
+    }
+  },
+  "ShopWindow": {
+    "isStarterPackPurchased": false,
+    "hasStarterPackPopupShown": false
+  },
+  "happinessManager": {},
+  "refugeeSpawner": {
+    "newGameTask": -1,
+    "succeed": -1,
+    "currentPool": "Pool1",
+    "currentPoolData": {
+      "retrievedDwellers": 0,
+      "failedChances": 0
+    },
+    "globalTimerGPTime": 121.37,
+    "collectedAllRefugees": false
+  },
+  "LunchBoxCollectWindow": null,
+  "SeasonShopWarningModal": {},
+  "DeathclawManager": {
+    "deathclawTotalExtraChance": 0.00,
+    "canDeathclawEmergencyOccurs": true,
+    "deathclawCooldownID": -1
+  },
+  "PromoCodesWindow": null,
+  "JunkGiveAwayWindow": null,
+  "MysteriousStranger": {
+    "currentState": "Hiding",
+    "canAppear": false,
+    "timeToAppear": 60.00,
+    "remainingTimeToAppear": 10.00
+  },
+  "StatsWindow": {
+    "vaultData": {
+      "collectedRes": {
+        "Nuka": 1030.00,
+        "Food": 0.25,
+        "Energy": 0.25,
+        "Water": 0.25,
+        "StimPack": 0.00,
+        "RadAway": 0.00,
+        "Lunchbox": 0.00,
+        "MrHandy": 0.00,
+        "PetCarrier": 0.00,
+        "CraftedOutfit": 0.00,
+        "CraftedWeapon": 0.00,
+        "NukaColaQuantum": 0.00,
+        "CraftedTheme": 0.00,
+        "DummyUltracite": 0.00,
+        "PokerChip": 0.00
+      },
+      "collectedOutfits": 0,
+      "collectedWeapons": 0,
+      "collectedDecorations": 0,
+      "collectedPets": 0,
+      "raidersKilled": 0,
+      "elevatorRides": 0,
+      "lunchBoxesOpened": 0,
+      "petCarriersOpened": 0,
+      "totalLifetimeDwellers": 0,
+      "babiesBorn": 0,
+      "dwellersRevived": 0,
+      "levelsGained": 0,
+      "specialStatTrained": 0,
+      "takenStimpack": 0,
+      "takenRadaway": 0,
+      "deadDwellers": 0,
+      "evictedDwellers": 0,
+      "highestDwellerCount": 0,
+      "soldWeapons": 0,
+      "soldOutfits": 0,
+      "soldDecorations": 0,
+      "soldPets": 0,
+      "scrappedOutfits": 0,
+      "scrappedWeapons": 0,
+      "craftedWeapons": 0,
+      "craftedOutfits": 0,
+      "craftedDecorations": 0,
+      "craftedThemes": 0,
+      "collectedJunk": 0,
+      "soldJunk": 0,
+      "successfulRushes": 0,
+      "failRushes": 0,
+      "firesExtinguised": 0,
+      "emergencyStopRaider": 0,
+      "emergencyStopDeathClaw": 0,
+      "emergencyStopGhoul": 0,
+      "emergencyStopRadroach": 0,
+      "emergencyStopRadscorpion": 0,
+      "emergencyStopMolerat": 0,
+      "emergencyStopAlien": 0,
+      "dwellersSentWasteland": 0,
+      "wastelandTotalTime": 0.00,
+      "wastelandCreaturesKilled": 0.00,
+      "vaultCreatedBeforeUpdate": false,
+      "dwellersCustomized": 0,
+      "measuringSince": 637134335790000000,
+      "previousVResources": {
+        "Nuka": 1030.00,
+        "Food": 0.25,
+        "Energy": 0.25,
+        "Water": 0.25,
+        "StimPack": 0.00,
+        "RadAway": 0.00,
+        "Lunchbox": 0.00,
+        "MrHandy": 0.00,
+        "PetCarrier": 0.00,
+        "CraftedOutfit": 0.00,
+        "CraftedWeapon": 0.00,
+        "NukaColaQuantum": 0.00,
+        "CraftedTheme": 0.00,
+        "DummyUltracite": 0.00,
+        "PokerChip": 0.00
+      },
+      "weaponFactoryBuilt": false,
+      "outfitFactoryBuilt": false
+    }
+  },
+  "PromotionFlags": [],
+  "appVersion": " 2.7.0",
+  "BottleAndCappyMgrSerializeKey": {
+    "SerializeAccumulatedTriggerChance": 0.00,
+    "SerializeLocked": false
+  },
+  "completedQuestDataManager": {
+    "completedQuests": [],
+    "foundClues": [],
+    "standaloneQuestPicker": {},
+    "dailyQuestPicker": {
+      "currentDailies": [],
+      "historyDailies": []
+    },
+    "weeklyQuestPicker": {
+      "currentWeeklies": [],
+      "historyWeeklies": []
+    },
+    "nukaQuantumIncrement": 0,
+    "standaloneQuestSkipper": {
+      "skippedQuests": []
+    },
+    "dailyQuestSkipper": {
+      "skippedQuests": []
+    },
+    "weeklyQuestSkipper": {
+      "skippedQuests": []
+    },
+    "eventQuestCompletedTimes": {}
+  },
+  "seasonEventData": {
+    "currentEvent": 0,
+    "nextEventTime": "0001-01-01T00:00:00Z",
+    "claimedEvents": [],
+    "areAllSeasonEventsClaimed": false,
+    "isNewQuestUnlocked": false
+  },
+  "dayToDayRewardMgr": {
+    "states": []
+  },
+  "seasonId": "",
+  "versionCount": 1
+}

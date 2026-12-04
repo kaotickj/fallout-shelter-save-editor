@@ -448,7 +448,7 @@ async function main() {
         await page.goto(url+"/?view=tools");
         await visible(page.getByRole("heading", {name:"Terminal tools", exact:true}));
         await visible(page.locator("#our-resources"));
-        await page.getByRole("button", {name:/^Vault/}).click();
+        await page.locator("#vault-tab").click();
         const resourcesURL = page.url();
         await page.locator(".footer-links").getByRole("link", {name:"Our resources", exact:true}).click();
         await visible(page.locator("#our-resources"));

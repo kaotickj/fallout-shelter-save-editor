@@ -208,7 +208,7 @@ app.controller('dwellerController', function ($scope) {
   if (typeof window !== "undefined" && window.location && typeof URLSearchParams !== "undefined") {
     var initialView = new URLSearchParams(window.location.search).get("view");
     if (initialView === "tools") $scope.section = "extras";
-    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio" || initialView === "seasonal" || initialView === "changes") $scope.section = initialView;
+    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio" || initialView === "seasonal" || initialView === "changes" || initialView === "planner") $scope.section = initialView;
   }
 
   $scope.fileName = '';

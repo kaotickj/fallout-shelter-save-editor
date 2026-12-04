@@ -1,0 +1,75 @@
+"use strict";
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const planner = require("../js/vault-plan.js");
+
+const root = path.resolve(__dirname, "..");
+const read = name => fs.readFileSync(path.join(root, name), "utf8");
+const codec = vm.runInNewContext(read("js/save-json.js") + "\nsaveJSON;");
+const newVault = require("../js/new-vault.js")(planner, codec);
+const text = read("presets/PlannerStarter.json");
+const starter = codec.parse(text);
+const starterPlan = newVault.starterPlan(text);
+const date = new Date("2026-12-04T16:48:00.000Z");
+const options = {vaultNumber:"123", slot:3, date};
+const add = (plan, type, row, col, size = 1, level = 1) =>
+  planner.edit(plan, {action:"add", room:{type, row, col, size, level}});
+const normal = (plan, overrides) => newVault.compile(text, plan, {...options, ...overrides});
+
+assert.equal(starter.deviceName, "");
+assert.equal(Object.hasOwn(starter.vault, "lunchboxRandomGenerator"), false);
+assert.equal(starterPlan.rooms.length, 4);
+assert.equal(starter.dwellers.dwellers.length, 7);
+assert(starter.dwellers.dwellers.every(dweller => dweller.lastName === "Starter"));
+assert.equal(new Set(starter.dwellers.dwellers.map(dweller => dweller.name)).size, 7);
+
+let plan = add(starterPlan, "power", 0, 10);
+plan = add(plan, "living", 0, 13);
+plan = add(plan, "diner", 1, 10);
+plan = add(plan, "water", 2, 10);
+plan = add(plan, "elevator", 3, 9);
+const result = normal(plan);
+assert.equal(result.filename, "Vault3.sav");
+const save = result.save;
+assert.equal(save.vault.VaultMode, "Normal");
+assert.equal(save.vault.VaultName, "123");
+assert.deepEqual(save.vault.rooms.slice(0, starter.vault.rooms.length), starter.vault.rooms);
+assert.deepEqual(save.dwellers, starter.dwellers);
+assert.deepEqual(save.dwellerSpawner, starter.dwellerSpawner);
+assert.deepEqual(save.taskMgr, starter.taskMgr);
+assert.deepEqual(save.vault.storage, starter.vault.storage);
+assert.deepEqual(save.vault.rocks, starter.vault.rocks);
+assert.deepEqual(Array.from(save.vault.rooms.slice(5), room => [room.type, room.row, room.col, room.deserializeID]), [
+  ["Geothermal",0,10,6], ["LivingQuarters",0,13,7], ["Cafeteria",1,10,8], ["WaterPlant",2,10,9], ["Elevator",3,9,10]
+]);
+assert.equal(save.constructMgr.roomDeserializeID, 10);
+for (const room of save.vault.rooms.slice(5)) {
+  assert.equal(room.currentStateName, "Idle");
+  assert.equal(room.rushTask, -1);
+  assert.equal(room.dwellers.length + room.deadDwellers.length + room.mrHandyList.length, 0);
+}
+assert.deepEqual(Object.keys(save.vault.rooms[5].storage.resources), Object.keys(starter.vault.storage.resources));
+assert.equal(save.vault.rooms[5].ExperienceRewardIsDirty, false);
+assert.deepEqual(save.vault.rooms[6].partners, []);
+assert.equal(save.vault.rooms[9].withHole, false);
+const expectedTime = BigInt(date.getTime() - date.getTimezoneOffset() * 60000) * 10000n + 621355968000000000n;
+const exact = codec.parse(codec.stringify(save));
+assert.equal(codec.exactInteger(exact.timeMgr, "timeSaveDate"), expectedTime);
+assert.equal(codec.exactInteger(exact.timeMgr, "timeGameBegin"), expectedTime - 200000000n);
+assert.equal(codec.exactInteger(exact.vault.emergencyData, "lastWaveTime"), expectedTime - 210000000n);
+assert.equal(codec.exactInteger(exact.StatsWindow.vaultData, "measuringSince"), expectedTime - 210000000n);
+
+assert.throws(() => normal(planner.newPlan()), /starter elevators/);
+assert.throws(() => normal(add(starterPlan, "power", 24, 0)), /Connect every room/);
+assert.throws(() => normal(add(starterPlan, "living", 0, 0)), /reserved terrain/);
+assert.throws(() => normal(add(starterPlan, "storage", 0, 10)), /blueprints only/);
+assert.throws(() => normal(add(starterPlan, "power", 0, 10, 2)), /size 1 and level 1/);
+assert.throws(() => normal(add(starterPlan, "power", 0, 10, 1, 2)), /size 1 and level 1/);
+assert.throws(() => normal(add(add(starterPlan, "power", 0, 10), "power", 0, 13)), /same type/);
+assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/);
+assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
+assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
+assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
+console.log("PASS: exact new-vault export, native room shapes and IDs, starter state, layout and slot guards");

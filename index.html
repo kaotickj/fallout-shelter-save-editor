@@ -101,6 +101,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <link rel="stylesheet" href="css/seasonal.css?v=1">
   <link rel="stylesheet" href="css/edit-session.css?v=1">
   <link rel="stylesheet" href="css/handy.css?v=1">
+  <link rel="stylesheet" href="css/vault-plan.css">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
@@ -159,7 +160,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <button type="button" class="btn btn-link" ng-click="sessionReview()">Review changes &amp; backups</button>
     </div>
     <nav class="row tabs" aria-label="Editor sections" ng-cloak>
-      <button type="button" class="tab" ng-click="section = 'vault'" ng-class="{ 'active': section == 'vault' }" ng-attr-aria-current="{{section == 'vault' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Vault <small>{{ save.vault.VaultName }}</small></button>
+      <button type="button" class="tab" id="vault-tab" ng-click="section = 'vault'" ng-class="{ 'active': section == 'vault' }" ng-attr-aria-current="{{section == 'vault' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Vault <small>{{ save.vault.VaultName }}</small></button>
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'dwellers'" ng-class="{ 'active': section == 'dwellers' }" ng-attr-aria-current="{{section == 'dwellers' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-user" aria-hidden="true"></span> Dwellers <small>{{ save.dwellers.dwellers.length }}</small></button>
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'Others'" ng-class="{ 'active': section == 'Others' }" ng-attr-aria-current="{{section == 'Others' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Others <small>{{ save.dwellers.actors.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
@@ -167,6 +168,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}" ng-attr-aria-current="{{section == 'inventory' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'missions'" ng-class="{'active':section=='missions'}" ng-attr-aria-current="{{section == 'missions' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-flag" aria-hidden="true"></span> Missions</button>
       <button type="button" class="tab" ng-click="section = 'seasonal'" ng-class="{'active':section=='seasonal'}" ng-attr-aria-current="{{section == 'seasonal' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-calendar" aria-hidden="true"></span> Seasonal</button>
+      <button type="button" class="tab" ng-click="section = 'planner'" ng-class="{active: section == 'planner'}" ng-attr-aria-current="{{section == 'planner' ? 'page' : 'false'}}">Vault planner</button>
       <button type="button" class="tab" id="changes-tab" ng-click="sessionReview()" ng-class="{'active':section=='changes'}" ng-attr-aria-current="{{section == 'changes' ? 'page' : 'false'}}">Changes &amp; backups</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}" ng-attr-aria-current="{{section == 'management' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" id="radio-tab" data-radio-state="off" aria-controls="radio-panel" ng-click="section = 'radio'" ng-class="{ 'active': section == 'radio' }" ng-attr-aria-current="{{section == 'radio' ? 'page' : 'false'}}">Radio <span class="radio-tab-light" aria-hidden="true"></span></button>
@@ -182,6 +184,52 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     </div>
     <main id="editor-main" tabindex="-1">
     <div ng-cloak data-nosnippet>
+    <section class="row box" id="vault-planner" ng-show="section == 'planner'" aria-labelledby="plan-title">
+      <div class="panel-heading"><h2 id="plan-title">Vault planner</h2><p>Design a layout without opening a save.</p></div>
+      <p>Coordinates begin at 1. Floors increase downward. Use the controls or select a room on the map; the map scrolls on narrow screens.</p>
+      <div class="plan-controls" role="group" aria-label="Placement and upgrades">
+        <label>Room type <select class="form-control" id="plan-type"></select></label>
+        <label>Floor <input class="form-control" type="number" min="1" max="25" value="1" id="plan-row"></label>
+        <label>Column <input class="form-control" type="number" min="1" max="26" value="10" id="plan-col"></label>
+        <label>Room size <input class="form-control" type="number" min="1" max="3" value="1" id="plan-size"></label>
+        <label>Upgrade level <input class="form-control" type="number" min="1" max="3" value="1" id="plan-level"></label>
+        <button type="button" id="plan-add" class="btn btn-primary">Place room</button>
+      </div>
+      <div class="plan-controls" role="group" aria-label="Room actions">
+        <label>Selected room <select class="form-control" id="plan-selected"></select></label>
+        <label>Room to merge with <select class="form-control" id="plan-other"></select></label>
+        <button type="button" id="plan-move" class="btn btn-default">Move to floor and column above</button>
+        <button type="button" id="plan-apply-level" class="btn btn-default">Set upgrade level</button>
+        <button type="button" id="plan-merge" class="btn btn-default">Merge selected rooms</button>
+        <button type="button" id="plan-remove" class="btn btn-default">Remove selected room</button>
+      </div>
+      <p id="plan-summary"></p>
+      <div class="plan-scroll" tabindex="0" role="region" aria-label="Scrollable plan map">
+        <div class="plan-grid" id="plan-grid"></div>
+      </div>
+      <div class="plan-controls" role="group" aria-label="Plan files">
+        <button type="button" id="plan-download" class="btn btn-primary">Download plan</button>
+        <label>Open plan JSON <input type="file" id="plan-import" accept=".json,application/json"></label>
+        <button type="button" id="plan-undo" class="btn btn-default">Undo plan edit</button>
+        <button type="button" id="plan-reset" class="btn btn-default">Start fresh plan</button>
+      </div>
+      <p class="plan-status" id="plan-status" role="status" aria-live="polite"></p>
+      <form id="plan-new-vault" aria-labelledby="plan-new-vault-heading">
+        <h3 id="plan-new-vault-heading">New Vault</h3>
+        <p>Create a Normal-mode save with seven dwellers waiting outside. Keep the starter elevators and use connected size-one, level-one rooms.</p>
+        <div class="plan-controls">
+          <button type="button" id="plan-load-starter" class="btn btn-default" disabled>Load starter layout</button>
+          <label>Vault number <input class="form-control" id="plan-vault-number" inputmode="numeric" value="001" maxlength="3" required></label>
+          <label>Save slot <select class="form-control" id="plan-vault-slot">
+            <option value="1">Slot 1</option>
+            <option value="2">Slot 2</option>
+            <option value="3">Slot 3</option>
+          </select></label>
+          <button type="submit" id="plan-playable" class="btn btn-primary" disabled>Download playable vault</button>
+        </div>
+        <p class="plan-status" id="plan-playable-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
     <section class="row box session-panel" id="session-panel" ng-show="section == 'changes'" aria-labelledby="session-heading" data-history-controls>
       <div class="panel-heading"><span class="eyebrow">EDIT / REVIEW / RECOVER</span><h2 id="session-heading">Changes &amp; backups</h2><p>Keep your originals. Review your edits. Return to an earlier state.</p></div>
       <p class="session-intro">Save vault downloads your current edits immediately. Review and backups are optional. Your editing session stays in memory until you close or reload the editor; recovery bundles contain the imported originals.</p>
@@ -1196,6 +1244,9 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/season-catalog.js"></script>
   <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
+  <script src="js/vault-plan.js"></script>
+  <script src="js/new-vault.js"></script>
+  <script src="js/vault-plan-ui.js"></script>
   <script src="js/mission-controller.js"></script>
   <script src="js/season-controller.js"></script>
   <script src="js/handy-controller.js"></script>
