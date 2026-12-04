@@ -74,6 +74,7 @@
   <link rel="stylesheet" href="css/style.css?v=6">
   <link rel="stylesheet" href="css/pipboy.css?v=2">
   <link rel="stylesheet" href="css/terminal-radio.css?v=1">
+  <link rel="stylesheet" href="css/seasonal.css?v=1">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
@@ -132,6 +133,7 @@
       <button type="button" class="tab" ng-hide="!wastelandTeams2.length" ng-click="section = 'wastelandH'" ng-class="{ 'active': section == 'wastelandH' }" ng-attr-aria-current="{{section == 'wastelandH' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> Mr. Handies <small>{{ wastelandTeams2.length }}</small></button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'inventory'" ng-class="{'active':section=='inventory'}" ng-attr-aria-current="{{section == 'inventory' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-briefcase" aria-hidden="true"></span> Inventory</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'missions'" ng-class="{'active':section=='missions'}" ng-attr-aria-current="{{section == 'missions' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-flag" aria-hidden="true"></span> Missions</button>
+      <button type="button" class="tab" ng-click="section = 'seasonal'" ng-class="{'active':section=='seasonal'}" ng-attr-aria-current="{{section == 'seasonal' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-calendar" aria-hidden="true"></span> Seasonal</button>
       <button type="button" class="tab" ng-show="fileName" ng-click="section = 'management'" ng-class="{'active':section=='management'}" ng-attr-aria-current="{{section == 'management' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-list-alt" aria-hidden="true"></span> Management</button>
       <button type="button" class="tab" id="radio-tab" data-radio-state="off" aria-controls="radio-panel" ng-click="section = 'radio'" ng-class="{ 'active': section == 'radio' }" ng-attr-aria-current="{{section == 'radio' ? 'page' : 'false'}}">Radio <span class="radio-tab-light" aria-hidden="true"></span></button>
       <button type="button" class="tab" ng-click="section = 'extras'" ng-class="{ 'active': section == 'extras' }" ng-attr-aria-current="{{section == 'extras' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-wrench" aria-hidden="true"></span> Tools</button>
@@ -579,6 +581,112 @@
       <div class="terminal-log" role="status" aria-atomic="true">{{mission.status}}</div>
     </div>
 
+    <section class="row box terminal-document seasonal-panel" data-seasonal-panel ng-show="section == 'seasonal'" ng-controller="seasonController" aria-labelledby="season-heading">
+      <div class="panel-heading"><span class="eyebrow">SEASONAL OPERATIONS</span><h2 id="season-heading">Seasonal command center</h2><p class="season-intro">Inspect challenges, reward claims and quest prerequisites. Seasonal progress lives in companion files alongside your vault save.</p></div>
+      <p>Your files stay in this browser. Read progress with <strong>spd.dat</strong>; add <strong>nvf.dat</strong> and open the matching vault for editing and quest diagnostics.</p>
+      <div class="season-files">
+        <div class="season-file">
+          <label for="season-profile-file">Seasonal progress (spd.dat)</label>
+          <input id="season-profile-file" type="file" accept=".dat,.json" season-file="profile" aria-describedby="season-profile-name">
+          <span id="season-profile-name" class="file-status">{{season.loading.profile ? 'Reading file…' : (season.files.profile || 'No seasonal progress file loaded')}}</span>
+          <button type="button" class="btn btn-default" ng-if="season.files.profile" ng-click="clearSeasonFile('profile')">Clear seasonal progress</button>
+        </div>
+        <div class="season-file">
+          <label for="season-flags-file">Season flags (nvf.dat)</label>
+          <input id="season-flags-file" type="file" accept=".dat,.json" season-file="flags" aria-describedby="season-flags-name">
+          <span id="season-flags-name" class="file-status">{{season.loading.flags ? 'Reading file…' : (season.files.flags || 'No season flags file loaded')}}</span>
+          <button type="button" class="btn btn-default" ng-if="season.files.flags" ng-click="clearSeasonFile('flags')">Clear season flags</button>
+        </div>
+      </div>
+      <p class="season-meta">Vault context: {{fileName || 'Open the matching .sav using Open save above.'}} <span ng-if="seasonReport.summary.appVersion"> · Save reports {{seasonReport.summary.appVersion}}</span></p>
+      <div id="season-status" class="terminal-log" role="status" aria-live="polite" aria-atomic="true">{{season.status}}</div>
+      <div class="season-issues" ng-if="seasonReport.issues.length"><h3>Profile notes</h3><ul><li ng-repeat="issue in seasonReport.issues track by $index">{{issue}}</li></ul></div>
+      <div ng-if="seasonReport.summary.profileLoaded">
+        <h3>{{seasonReport.summary.seasonTitle || seasonReport.summary.seasonId || 'Seasonal profile'}}</h3>
+        <dl class="season-summary">
+          <div><dt>Season rank</dt><dd>{{seasonReport.summary.rank === null ? 'Unknown' : seasonReport.summary.rank}}</dd></div>
+          <div><dt>Remaining tokens</dt><dd>{{seasonReport.summary.tokens === null ? 'Unknown' : seasonReport.summary.tokens}}</dd></div>
+          <div><dt>Ready to claim</dt><dd>{{seasonReport.summary.pendingCount === null ? 'Unknown' : seasonReport.summary.pendingCount}}</dd></div>
+          <div><dt>Claimed challenges</dt><dd>{{seasonReport.summary.claimedCount === null ? 'Unknown' : seasonReport.summary.claimedCount}}</dd></div>
+        </dl>
+      </div>
+      <p ng-if="!seasonReport.summary.profileLoaded" class="season-meta">Catalog preview: {{seasonCatalog.season.title}}. Load spd.dat to see saved status.</p>
+      <div class="season-tabs" role="group" aria-label="Seasonal views">
+        <button type="button" class="btn btn-default" ng-repeat="view in seasonViews" ng-click="season.view = view" ng-attr-aria-pressed="{{season.view === view}}">{{view}}</button>
+      </div>
+
+      <div ng-show="season.view === 'Challenges'">
+        <h3 class="section-heading">Challenges</h3>
+        <p>Claimed and ready-to-claim records take priority over saved counters. Collect pending rewards in game.</p>
+        <div class="season-edit" ng-if="seasonReport.summary.profileLoaded">
+          <h3>Prepare Sell Junk progress</h3>
+          <p>Two supported adjustments start from zero: leave one sale remaining, or reach the target of 50. The game evaluates completion on a fresh load.</p>
+          <p class="season-meta">Experimental export. Game behavior was tested on Steam build {{seasonCatalog.support.steamBuild}}, version {{seasonCatalog.support.appVersion}}, Experimental Vault4. Save files cannot verify your installed build or whether the game is running.</p>
+          <div ng-if="!seasonReport.edit.ok"><p><strong>Adjustment unavailable:</strong> {{seasonReport.edit.reasons[0]}}</p><details ng-if="seasonReport.edit.reasons.length > 1"><summary>More compatibility details</summary><ul><li ng-repeat="reason in seasonReport.edit.reasons track by $index">{{reason}}</li></ul></details></div>
+          <label class="season-confirm" for="season-context-confirm">
+            <input id="season-context-confirm" type="checkbox" ng-model="season.acknowledged" ng-disabled="!seasonReport.edit.ok || season.loading.profile || season.loading.flags">
+            <span>I use the tested Steam build and Experimental Vault4. These files were copied together after Save &amp; Exit, the game is closed, Steam Cloud is paused, I kept the originals, and Sell Junk is available in game.</span>
+          </label>
+          <div class="season-actions">
+            <button type="button" class="btn btn-default" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(49)">Leave one junk sale remaining</button>
+            <button type="button" class="btn btn-primary" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(50)">Set progress to the completion target</button>
+          </div>
+          <div class="season-preview" ng-if="season.preview">
+            <h4>Prepared companion file</h4><p><strong>Sell Junk: {{season.preview.before}} to {{season.preview.target}} of 50.</strong> The downloaded file contains this one counter change. Your imported files are unchanged.</p>
+            <div class="season-actions"><button type="button" class="btn btn-primary" ng-click="downloadSeason()">Download spd-edited.dat</button><button type="button" class="btn btn-default" ng-click="discardSeasonChange()">Discard change</button></div>
+          </div>
+          <details class="season-install"><summary>Install and check the edited companion file</summary><ol>
+            <li>Keep the game closed and Steam Cloud paused. Preserve the complete original vault, spd.dat, nvf.dat and their existing backups together.</li>
+            <li>Download spd-edited.dat. Rename the downloaded copy to spd.dat and place it in the same profile folder as the matching vault.</li>
+            <li>Start a fresh game process and enter Experimental Vault4. At 49, sell one junk item. At 50, check for the pending challenge reward.</li>
+            <li>Use the game's Save, then claim the challenge in game when ready. Save &amp; Exit and reopen to check that the claim persists.</li>
+          </ol><p>The toolbar's Save vault button exports the .sav only. This seasonal action exports spd.dat separately. Do not use these files to resolve a live or cloud save conflict.</p></details>
+        </div>
+        <div class="season-filters">
+          <div><label for="season-search">Search challenges</label><input id="season-search" type="search" class="form-control" ng-model="season.search" placeholder="Challenge name or requirement"></div>
+          <div><label for="season-status-filter">Challenge status</label><select id="season-status-filter" class="form-control" ng-model="season.statusFilter"><option value="">All statuses</option><option ng-repeat="status in seasonStatuses" value="{{status}}">{{status}}</option></select></div>
+        </div>
+        <p class="season-meta">{{seasonRows().length}} of {{seasonReport.challenges.length}} challenges shown. Unlock days are authored offsets from the season start, not a live availability check.</p>
+        <div class="season-grid">
+          <article class="season-card" ng-repeat="challenge in seasonRows() track by challenge.id" ng-attr-data-season-challenge="{{challenge.id}}">
+            <div class="season-card-head"><h4>{{challenge.title}}</h4><span class="season-badge">{{challenge.status}}</span></div>
+            <p class="season-progress">{{challenge.progressText}}</p>
+            <p class="season-meta">Target {{challenge.target}} · {{challenge.tokenReward}} tokens · Unlock day {{challenge.unlockDay}}</p>
+            <details><summary>Requirements and saved record</summary><ul><li ng-repeat="detail in challenge.details track by $index">{{detail}}</li></ul><p class="season-id">{{challenge.id}}</p></details>
+          </article>
+        </div>
+        <p ng-if="!seasonRows().length">No challenges match these filters.</p>
+      </div>
+
+      <div ng-show="season.view === 'Quest diagnostics'">
+        <h3 class="section-heading">Quest diagnostics</h3>
+        <p>Arrival events open the seasonal quest chains. Their timers, population requirements and prerequisites are separate from challenge-card progress.</p>
+        <p class="season-meta">Open the matching vault to inspect recorded events, completed steps and active expeditions. These diagnostics do not establish live availability or reset quests.</p>
+        <button type="button" class="btn btn-default" ng-click="refreshSeason()">Refresh quest diagnostics</button>
+        <div class="season-grid">
+          <article class="season-card" ng-repeat="event in seasonReport.events track by event.id">
+            <div class="season-card-head"><h4>{{event.title}}</h4><span class="season-badge">{{event.status}}</span></div>
+            <p>{{event.progressText}}</p>
+            <ul class="season-quest-steps"><li ng-repeat="quest in event.quests track by quest.id"><span>{{seasonQuestTitle(quest.id)}}</span><span class="season-meta">{{quest.status}}</span></li></ul>
+            <details><summary>Event prerequisites and saved state</summary><ul><li ng-repeat="detail in event.details track by $index">{{detail}}</li></ul><p class="season-id">{{event.name}}</p></details>
+          </article>
+        </div>
+      </div>
+
+      <div ng-show="season.view === 'Pass rewards'">
+        <h3 class="section-heading">Pass rewards</h3>
+        <p>Reward claims are recorded per vault. Seasonal rank, challenge claims and pass reward delivery are separate. Eligibility and delivery are decided in game.</p>
+        <div ng-repeat="track in ['free','premium']">
+          <h4>{{track === 'free' ? 'Free track' : 'Premium track'}}</h4>
+          <div class="inventory-scroll" role="region" ng-attr-aria-label="{{track === 'free' ? 'Free' : 'Premium'}} pass rewards" tabindex="0">
+            <table class="terminal-table season-reward-table"><thead><tr><th scope="col">Rank</th><th scope="col">Reward</th><th scope="col">Recorded claims</th></tr></thead><tbody>
+              <tr ng-repeat="reward in seasonReport.rewards[track] track by $index"><td>{{reward.levelRequired}}</td><td>{{reward.title}}</td><td>{{reward.claimText}}<br><span class="season-meta">{{reward.status}}</span></td></tr>
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <div class="row box" ng-show="section == 'management'">
       <div class="panel-heading"><span class="eyebrow">08 / OVERSEER MANAGEMENT</span><h2>Personnel &amp; records</h2><p>Game data {{overseerCatalog.version}}. Changes are local until export.</p></div>
       <h3 class="section-heading">Add dwellers at vault entrance</h3><p>Entrance queue: {{save.dwellerSpawner.dwellersWaiting.length}} / 10. Admit arrivals in-game to free space.</p>
@@ -822,7 +930,7 @@
       <button type="button" class="btn btn-default" ng-click="section = 'vault'">Return to vault</button>
     </div>
     </div>
-    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName || section == 'about' || section == 'radio'">
+    <section class="editor-guide" aria-labelledby="guide-heading" ng-hide="fileName || section == 'about' || section == 'radio' || section == 'seasonal'">
       <figure class="vault-landscape" aria-hidden="true"><img class="phosphor-art" src="assets/images/wasteland-vault.webp" alt="" width="1774" height="887" loading="lazy" decoding="async"><figcaption>SECURE YOUR FUTURE. BUILD A BETTER VAULT.</figcaption></figure>
       <p class="eyebrow">OVERSEER FIELD MANUAL</p>
       <h2 id="guide-heading" tabindex="-1">How to edit a Fallout Shelter save file</h2>
@@ -856,7 +964,7 @@
           </div>
           <div class="faq-answer">
             <h3>Can I complete objectives or replay quests?</h3>
-            <p>Missions can complete or reset supported existing objectives and replay eligible entries in the recorded questline history. They do not directly add rewards or rewrite active expeditions. Dedicated seasonal challenge, reward and purchase editing is unsupported. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> before editing quest progress.</p>
+            <p>Missions can complete or reset supported existing objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares two limited Sell Junk progress adjustments for the supported Steam season. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
           </div>
           <div class="faq-answer">
             <h3>Does it support version 2.7.0 and Experimental vaults?</h3>
@@ -901,8 +1009,11 @@
   <script src="js/mission-catalog.js"></script>
   <script src="js/mission-ops.js"></script>
   <script src="js/save-json.js"></script>
+  <script src="js/season-catalog.js"></script>
+  <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/mission-controller.js"></script>
+  <script src="js/season-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>

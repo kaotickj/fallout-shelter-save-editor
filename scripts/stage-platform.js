@@ -13,6 +13,7 @@ for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ic
 // native wrapper. Fail staging rather than ship a partially themed interface.
 const terminalAssets=["css/pipboy.css","js/pipboy-interface.js","js/pipboy-audio.js",
  "css/terminal-radio.css","js/terminal-radio.js",
+ "css/seasonal.css","js/season-catalog.js","js/season-ops.js","js/season-controller.js",
  "assets/images/wasteland-vault.webp","assets/images/vault-technician.webp",
  ...["power","select","error","save","rotary","tab"].map(name=>"assets/audio/"+name+".wav")];
 for(const name of terminalAssets){

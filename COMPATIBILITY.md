@@ -140,6 +140,14 @@ Retain the established operation: reset room states to Idle, export, and let Fal
 
 The synthetic browser regression exercises encrypted import, the actual emergency-clearing button and encrypted export. It checks that only room-state values change while emergency/task records, objective and seasonal fields, and exact numeric tokens remain intact. Actual game acceptance remains scoped to the owner's observed 2.7.0 Experimental session. Other incident types, challenge completion and reward claiming require separate evidence.
 
+## Seasonal companion implementation (2026-12-03)
+
+The dedicated Seasonal tab now separates companion import/export from vault editing. It reads the supported season's catalog, progress, pending/claimed lists, pass reward claim slots and vault-local quest records. The first write operation prepares only Sell Junk's existing currentItems counter from zero to 49 or 50, under supported profile and state checks. It preserves all other exact values and verifies encrypted output against the expected one-leaf change.
+
+Controlled game acceptance passed for both Sell Junk files downloaded through the web interface at commit fd28d9a87be37d1974b817b0315e62248a222c77, using Steam build 25639016, game 2.7.0, Experimental Vault4 and season Enclave_26_10. The checks covered game load, completion, explicit save and fresh-process reload. A separate in-game claim and restart preserved claimed status and the resulting rank.
+
+This qualification covers only the two web-interface counter adjustments in the tested isolated offline environment. Browser regressions, native export transport and application builds passed separate automated checks; native game round trips remain unqualified. Other challenge edits, quest-state writes, builds, seasons and cloud convergence remain outside this game-acceptance scope. See [seasonal tools](docs/seasonal-tools.md) for the supported workflow and limitations.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.

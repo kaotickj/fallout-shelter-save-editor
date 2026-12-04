@@ -379,6 +379,22 @@ Sources: [PR #16](https://github.com/kaotickj/fallout-shelter-save-editor/pull/1
 
 Sources: [PR #18](https://github.com/kaotickj/fallout-shelter-save-editor/pull/18), [radio behavior and integration](docs/radio.md), [native build documentation](docs/native-builds.md).
 
+## 2026-12-03 | Seasonal companion tools
+
+### Added
+
+- Seasonal tab with separate local imports for spd.dat and nvf.dat, a searchable 32-challenge catalog, saved progress and pending/claimed status, and per-vault pass reward records.
+- Read-only diagnostics for four seasonal arrival events and their 16 quest steps, keeping event prerequisites separate from challenge progress.
+- Two guarded Sell Junk adjustments from zero to 49 or 50 for the supported Steam season. Export creates spd-edited.dat and checks the encrypted round trip against exactly one intended counter change.
+- Desktop and Android support for encrypted seasonal .dat exports, with targeted native transport and synthetic browser regression tests.
+
+### Compatibility
+
+- Preserves timestamps and unrelated data, leaves reward claims to the game, and treats transient timed progress as unavailable from the save.
+- Both Sell Junk files exported by the web interface passed controlled game load, completion, save and restart checks on Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. A separate in-game claim persisted after restart. Other seasonal writes, quest resets and native game round trips remain outside this qualification.
+
+Sources: [PR #21](https://github.com/kaotickj/fallout-shelter-save-editor/pull/21), [seasonal tools and validation scope](docs/seasonal-tools.md).
+
 ## Native release status
 
 As of December 3, 2026, the latest published native release remains [v0.1.0 Native Preview](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), published December 1, 2026. The dated December 3 entries above record merged development, and the web interface changes are deployed to GitHub Pages. Those changes are not included in the existing v0.1.0 download assets; a successful native build does not publish a new release automatically.
