@@ -408,3 +408,23 @@ As of December 3, 2026, the latest published native release remains [v0.1.0 Nati
 - External technical references for the newer catalog work: [FSSE](https://robot9706.github.io/FSSE/) (functional reference) and the [pinned 2.5.0 game-data extraction](https://github.com/dneverson/fallout-shelter-save-editor/tree/9d41e84dd96bc66c6b8bc793c0aecb52ff6a939e/public/gamedata). See the technical guides for detailed provenance.
 
 For future entries, record the date, version when released, material additions/changes/fixes/removals, contributor attribution, source PR or commit, and relevant validation limitations. Historical gaps should remain explicit; do not invent changes or assign retrospective release numbers.
+
+
+## 2026-12-03 | Editing history, review and original-file recovery
+
+### Added
+
+- Vault undo/redo with exact-number snapshots, grouped field edits and bounded history. Restore the imported vault as an undoable action.
+- A **Changes & backups** tab showing exact saved differences before export, with a complete downloadable change report for larger edits.
+- Byte-exact original-file downloads and a versioned recovery bundle for the imported vault, seasonal profile and season flags. Bundles contain originals, not edited working files or history.
+- Recovery-bundle validation before replacing the session, with rejection of unsupported records, malformed vault references, unsafe filenames and oversized inputs.
+- An explicit development roadmap that preserves this edition's repairs and distinctive tools and adds deletion of selected Mr. Handies with full reference cleanup to planned work.
+
+### Changed
+
+- **Save vault** now opens the change review; **Download reviewed vault** exports the reviewed snapshot. Further edits invalidate the review. Encrypted output is decrypted and compared before download.
+- Source imports establish fresh history contexts. Superseded reads cannot overwrite later imports, and rejected companion replacements retain the last accepted original and vault history.
+- Vault import accepts compatible encrypted saves, JSON and backup copies. Android original-file transport preserves binary bytes, including a UTF-8 BOM and line endings.
+- Session data remains in memory with no save-content autosave or upload. Existing seasonal prepare/discard behavior and operation-specific game qualification remain unchanged.
+
+See [editing sessions](docs/editing-session.md), the [development roadmap](docs/development-roadmap.md) and [compatibility](COMPATIBILITY.md) for workflow and verification limits.

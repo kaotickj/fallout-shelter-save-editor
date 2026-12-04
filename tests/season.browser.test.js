@@ -105,6 +105,12 @@ async function downloadText(page,button,filename){
   assert.equal(await download.failure(),null);
   return fs.readFileSync(await download.path(),"utf8");
 }
+async function downloadVault(page,filename){
+  await page.getByRole("button",{name:"Save vault",exact:true}).click();
+  const text=await downloadText(page,page.locator("#session-export"),filename);
+  await openSeason(page);
+  return text;
+}
 async function verifyCompanionDownload(page,profileText,target){
   const encrypted=await downloadText(page,exportButton(page),"spd-edited.dat");
   assert.match(encrypted,/^[A-Za-z0-9+/]+={0,2}$/, "Companion export must be encrypted base64 text");
@@ -207,7 +213,7 @@ async function guardedStates(page,fixture,vaultText,profileText,flagsText){
   const rejectionMessage=(await rejected).message();
   assert.match(rejectionMessage,/not a vault save.*Seasonal tab/i);
   assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault4-restored.sav");
-  const vaultExport=await downloadText(page,page.getByRole("button",{name:"Save vault",exact:true}),"Vault4-restored.sav");
+  const vaultExport=await downloadVault(page,"Vault4-restored.sav");
   assert.equal(canonical(await decryptedText(page,vaultExport)),canonical(vaultText),"Rejected companion import must not replace or mutate the loaded vault");
   return rejectionMessage;
 }
@@ -246,7 +252,7 @@ async function main(){
       await blocked(page,"discarded preview");
       await prepare(page,50);
       await verifyCompanionDownload(page,profileText,50);
-      const vaultExport=await downloadText(page,page.getByRole("button",{name:"Save vault",exact:true}),"Vault4.sav");
+      const vaultExport=await downloadVault(page,"Vault4.sav");
       assert.equal(canonical(await decryptedText(page,vaultExport)),canonical(vaultText),"Seasonal read/prepare/export must leave the loaded vault unchanged");
       await inputCompanion(page,"flags","nvf-reloaded.dat",flagsText);
       await blocked(page,"replacement companion clears preview and acknowledgement");

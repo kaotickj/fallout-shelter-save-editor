@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -16,6 +17,7 @@ import android.webkit.WebViewClient;
 import android.widget.Toast;
 import androidx.webkit.WebViewAssetLoader;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -24,6 +26,7 @@ import java.util.Map;
 public final class MainActivity extends Activity {
     private static final int OPEN_FILE = 410, EXPORT_FILE = 411;
     private static final int MAX_TEXT = 45_000_000;
+    private static final int MAX_BYTES = 45_000_000;
     private static final String HOST = "appassets.androidplatform.net";
     private static final String HOME = "https://" + HOST + "/assets/index.html";
     private static final String RADIO_GOODNEIGHBOR = "https://goodneighborblues.com/radio-stream";
@@ -120,29 +123,52 @@ public final class MainActivity extends Activity {
     // The bridge is accessible only in the bundled local page: remote loads and
     // navigation are blocked, CSP disables subframes, and the only remote
     // exceptions are the two HTTPS radio streams as media subresources.
-    // Chunked UTF-16 transport avoids a single oversized WebView IPC message.
+    // Base64 chunks preserve original bytes, including BOMs and non-UTF-8 data.
+    // The legacy text entry point remains available to existing local callers.
     public final class ExportBridge {
         private String name, mime;
         private StringBuilder payload;
+        private ByteArrayOutputStream binaryPayload;
+        private boolean binaryEnded;
         private boolean pending;
         @JavascriptInterface public synchronized boolean begin(String filename, String type) {
-            if (pending || payload!=null || filename==null || !filename.matches("(?i).{1,200}\\.(sav|dat|json|csv)")) return false;
+            return start(filename, false);
+        }
+        @JavascriptInterface public synchronized boolean beginBinary(String filename, String type) {
+            return start(filename, true);
+        }
+        private boolean start(String filename, boolean binary) {
+            if (pending || payload!=null || binaryPayload!=null || filename==null || !filename.matches("(?i).{1,200}\\.(sav|dat|json|csv|bkp)")) return false;
             name=filename.replaceAll("[/\\\\\\p{Cntrl}]", "_");
             String lower=name.toLowerCase(java.util.Locale.ROOT);
             mime=lower.endsWith(".json")?"application/json":lower.endsWith(".csv")?"text/csv":"application/octet-stream";
-            payload=new StringBuilder();
+            if (binary) binaryPayload=new ByteArrayOutputStream();
+            else payload=new StringBuilder();
+            binaryEnded=false;
             return true;
         }
         @JavascriptInterface public synchronized boolean append(String chunk) {
-            if (pending || payload==null || chunk==null || chunk.length()>65536 || payload.length()+chunk.length()>MAX_TEXT) {
-                if (!pending) payload=null;
+            if (pending || (payload==null && binaryPayload==null) || chunk==null || chunk.length()>65536) {
+                if (!pending) clear();
                 return false;
             }
+            if (binaryPayload!=null) {
+                try {
+                    if (binaryEnded || chunk.length()%4!=0) throw new IllegalArgumentException("Invalid base64 chunk");
+                    byte[] decoded=Base64.decode(chunk,Base64.NO_WRAP);
+                    if (!Base64.encodeToString(decoded,Base64.NO_WRAP).equals(chunk)
+                            || binaryPayload.size()+decoded.length>MAX_BYTES) throw new IllegalArgumentException("Invalid or oversized payload");
+                    binaryPayload.write(decoded,0,decoded.length);
+                    binaryEnded=chunk.endsWith("=");
+                    return true;
+                } catch (IllegalArgumentException ex) { clear();return false; }
+            }
+            if (payload.length()+chunk.length()>MAX_TEXT) { clear();return false; }
             payload.append(chunk); return true;
         }
-        @JavascriptInterface public synchronized void abort() { if(!pending)payload=null; }
+        @JavascriptInterface public synchronized void abort() { if(!pending)clear(); }
         @JavascriptInterface public synchronized boolean finish() {
-            if (pending || payload==null) return false;
+            if (pending || (payload==null && binaryPayload==null)) return false;
             pending=true;
             runOnUiThread(() -> {
                 Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -155,8 +181,11 @@ public final class MainActivity extends Activity {
             });
             return true;
         }
-        synchronized String take() { return pending && payload!=null ? payload.toString() : null; }
-        synchronized void clear() { payload=null;pending=false;name=null;mime=null; }
+        synchronized byte[] take() {
+            if (!pending) return null;
+            return binaryPayload!=null ? binaryPayload.toByteArray() : payload!=null ? payload.toString().getBytes(StandardCharsets.UTF_8) : null;
+        }
+        synchronized void clear() { payload=null;binaryPayload=null;binaryEnded=false;pending=false;name=null;mime=null; }
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -167,12 +196,12 @@ public final class MainActivity extends Activity {
             if(callback!=null)callback.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())?new Uri[]{uri}:null);
         } else if(request==EXPORT_FILE) {
             if(uri==null||!"content".equals(uri.getScheme())){bridge.clear();notifyUser("Export cancelled.");return;}
-            String content=bridge.take();
+            byte[] content=bridge.take();
             if(content==null){bridge.clear();notifyUser("Export was lost. Please retry.");return;}
             new Thread(() -> {
                 try(OutputStream output=getContentResolver().openOutputStream(uri,"wt")){
                     if(output==null)throw new IllegalStateException("No output stream");
-                    output.write(content.getBytes(StandardCharsets.UTF_8));
+                    output.write(content);
                     notifyUser("Vault file saved.");
                 } catch(Exception ex){notifyUser("Export failed. Your loaded vault is unchanged.");}
                 finally{bridge.clear();}

@@ -26,7 +26,7 @@ app.whenReady().then(async()=>{
  ses.webRequest.onBeforeRequest((details,callback)=>callback({cancel:!(trusted(details.url)||radioMedia(details)||details.url.startsWith("blob:"+origin+"/")||details.url.startsWith("data:"))}));
  ses.on("will-download",(_event,item)=>{
   const name=path.basename(item.getFilename()).replace(/[\x00-\x1f]/g,"_");
-  if(!/\.(sav|dat|json|csv)$/i.test(name)){item.cancel();return;}
+  if(!/\.(sav|dat|json|csv|bkp)$/i.test(name)){item.cancel();return;}
   item.setSaveDialogOptions({title:"Export vault file",defaultPath:path.join(app.getPath("documents"),name)});
  });
  const win=new BrowserWindow({width:1280,height:900,minWidth:360,minHeight:480,show:!smoke,autoHideMenuBar:true,backgroundColor:"#040904",webPreferences:{nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,allowRunningInsecureContent:false}});

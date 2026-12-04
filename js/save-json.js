@@ -55,6 +55,13 @@ var saveJSON = (function () {
     if(!/^-?\d+$/.test(raw))throw Error("Unsupported exact integer notation.");
     return BigInt(raw);
   }
+  // Read a number through its containing object so exact imported digits are
+  // available to read-only comparisons. This does not alter numeric metadata.
+  function readNumberToken(parent,key){
+    if(!parent||typeof parent!=="object"||!own(parent,key)||typeof parent[key]!=="number")
+      throw Error("Expected a numeric JSON property.");
+    return numberToken(parent,key,parent[key]);
+  }
   function setInteger(parent,key,n){
     if(!parent||Array.isArray(parent)||typeof n!=="bigint")throw Error("Expected an exact object integer.");
     var raw=n.toString(),v=Number(raw);if(!Number.isFinite(v))throw Error("Integer exceeds editor range.");
@@ -93,5 +100,5 @@ var saveJSON = (function () {
     }
     return write(root,null,null,0);
   }
-  return {parse:parse,stringify:stringify,exactInteger:exactInteger,setInteger:setInteger};
+  return {parse:parse,stringify:stringify,exactInteger:exactInteger,setInteger:setInteger,numberToken:readNumberToken};
 })();
