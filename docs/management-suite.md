@@ -12,6 +12,18 @@ Independently implemented for the existing AngularJS editor. Functional referenc
 - Append missing Survival Guide entries without altering existing entries or recipe unlocks.
 - CSV statistics export with formula-injection mitigation; read-only room and entrance reference audit.
 
+## Selected dweller batch editing
+
+Open **Dwellers → Batch edit** and select living adult residents in the vault. **Select visible** adds eligible residents matching the current filters. Fill in the fields to change, review each resident in **Preview batch edit**, and apply the batch. **Undo** restores the entire batch in one step.
+
+- Enter a surname to replace the selected residents' surnames.
+- Raise eligible residents to a target level up to 50. The editor writes the target level and its minimum experience from the Steam 2.7.0 character level table. The game applies the health increase on load. Collect pending level-ups and experience in the game first.
+- Replace equipped outfits and weapons directly. Replaced gear is discarded and existing equipment objective flags are preserved. Outfit choices use the Steam 2.7.0 model availability for each gender.
+
+Levels and equipment require a 2.7.0 save. Eligibility checks exclude residents at the entrance, on expeditions, in transit out of the vault, deceased, or still growing up. An incompatible choice blocks the batch before any change is applied.
+
+The browser download for a disposable Experimental Vault 4 contained exactly the requested edits and their XP update for two residents. In the isolated offline Steam 2.7.0 build 25639016, both residents kept the surname, level, outfit and weapon after an explicit save, clean exit, reopen and second save. All 22 control residents retained those four fields. The game applied the expected max-health increase for the new level.
+
 ## Limits and next work
 
-Custom rarity presets set SPECIAL to editor-defined values, not simulated loot rolls. Hidden named characters require confirmation. Game-engine validation and current-version coverage remain unverified. Full quest/objective editing, time-glitch repair, comprehensive dependency repair and vault layout/planning need separate validated implementations. No destructive guessing of undocumented task or quest fields. 
+Custom rarity presets set SPECIAL to editor-defined values, not simulated loot rolls. Hidden named characters require confirmation. Other management operations have separate game-engine validation and version limits. Full quest/objective editing, time-glitch repair and comprehensive dependency repair require separate validation.

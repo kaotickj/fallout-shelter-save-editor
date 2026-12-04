@@ -102,6 +102,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <link rel="stylesheet" href="css/edit-session.css?v=1">
   <link rel="stylesheet" href="css/handy.css?v=1">
   <link rel="stylesheet" href="css/family.css">
+  <link rel="stylesheet" href="css/dweller-batch.css">
   <link rel="stylesheet" href="css/vault-plan.css">
 </head>
 
@@ -485,18 +486,81 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
 
 
-    <div class="row box detail-panel" ng-show="section == 'dwellers'">
-      <div class="panel-heading"><span class="eyebrow">02 / PERSONNEL</span><h2>Dweller registry</h2><p>Select a dweller to inspect their record.</p><button type="button" class="btn btn-primary" ng-click="section = 'management'">Add dwellers</button></div>
+    <div class="row box detail-panel" ng-show="section == 'dwellers'" ng-controller="dwellerBatchController">
+      <div class="panel-heading">
+        <span class="eyebrow">02 / PERSONNEL</span><h2>Dweller registry</h2>
+        <p ng-if="!batch.open">Select a dweller to inspect their record.</p>
+        <button type="button" class="btn btn-primary" ng-click="$parent.section = 'management'">Add dwellers</button>
+        <button type="button" class="btn btn-default" ng-click="batch.toggle()" aria-controls="batch-editor" ng-attr-aria-expanded="{{batch.open}}">{{batch.open ? 'Back to individual editing' : 'Batch edit'}}</button>
+      </div>
       <div class="dwellers list-group col-sm-4 record-list" aria-label="Dweller registry">
         <div class="list-heading">RECORDS <span>{{ save.dwellers.dwellers.length }}</span></div>
         <p class="empty-records" ng-show="!(save.dwellers.dwellers.length)">No records found.</p>
         <label for="resident-search">Find resident</label><input id="resident-search" class="form-control" ng-model="management.query" placeholder="Name or ID">
         <label for="resident-rarity">Rarity</label><select id="resident-rarity" class="form-control" ng-model="management.rarityFilter"><option value="">All</option><option>Normal</option><option>Common</option><option>Rare</option><option>Legendary</option></select>
         <label for="resident-sort">Sort by</label><select id="resident-sort" class="form-control" ng-model="management.sort"><option value="name">Name</option><option value="-experience.currentLevel">Level (highest)</option><option value="serializeId">ID</option></select>
-        <button type="button" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }" ng-attr-aria-pressed="{{dweller == d ? 'true' : 'false'}}"
-          class="list-group-item">{{ d.name }} {{ d.lastName }}</button>
+        <div ng-if="!batch.open">
+          <button type="button" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }" ng-attr-aria-pressed="{{dweller == d ? 'true' : 'false'}}"
+            class="list-group-item">{{ d.name }} {{ d.lastName }}</button>
+        </div>
+        <div ng-if="batch.open" class="batch-roster">
+          <div class="batch-actions">
+            <button type="button" class="btn btn-default" ng-click="batch.selectVisible()" ng-disabled="session.loading || batch.rosterError">Select visible</button>
+            <button type="button" class="btn btn-default" ng-click="batch.clear()" ng-disabled="!batch.count">Clear selection</button>
+          </div>
+          <label class="batch-choice" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort">
+            <input type="checkbox" ng-attr-data-batch-resident="{{d.serializeId}}" ng-checked="batch.isSelected(d)" ng-click="batch.select(d)" ng-disabled="session.loading || !batch.selectable(d)">
+            <span>{{d.name}} {{d.lastName}} <small>· #{{d.serializeId}}</small><small class="batch-reason" ng-if="batch.reason(d)">{{batch.reason(d)}}</small></span>
+          </label>
+        </div>
       </div>
-      <div class="dweller_info col-sm-8" ng-hide="!dweller.name">
+      <section class="col-sm-8 batch-panel" id="batch-editor" ng-show="batch.open" aria-labelledby="batch-heading">
+        <h3 id="batch-heading">Edit selected dwellers</h3>
+        <p>Choose dwellers in the registry. Your selection stays active when you filter the list.</p>
+        <p role="status">{{batch.count}} selected</p>
+        <p class="batch-error" role="alert" ng-if="batch.rosterError">{{batch.rosterError}}</p>
+        <form name="batchForm" ng-if="batch.open" ng-submit="batchForm.$valid && batch.review()" novalidate>
+          <p>Fill in the fields you want to change.</p>
+          <div class="batch-fields">
+            <div>
+              <label for="batch-surname">Surname</label>
+              <input id="batch-surname" class="form-control" type="text" maxlength="80" ng-model="batch.fields.surname" ng-change="batch.changed()">
+            </div>
+            <div>
+              <label for="batch-level">Raise to level</label>
+              <input id="batch-level" class="form-control" type="number" min="1" max="50" step="1" aria-describedby="batch-level-help" ng-model="batch.fields.level" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion">
+              <small class="batch-reason" id="batch-level-help">Levels 1–50. The game applies the health increase on load.</small>
+            </div>
+            <div>
+              <label for="batch-outfit">Outfit</label>
+              <select id="batch-outfit" class="form-control" ng-model="batch.fields.outfit" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.label for item in batch.outfits | orderBy:'name'"><option value="">Keep current outfit</option></select>
+            </div>
+            <div>
+              <label for="batch-weapon">Weapon</label>
+              <select id="batch-weapon" class="form-control" ng-model="batch.fields.weapon" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.name for item in batch.weapons | orderBy:'name'"><option value="">Keep current weapon</option></select>
+            </div>
+          </div>
+          <p class="batch-reason" ng-if="batch.fields.outfit || batch.fields.weapon">Replacing equipped items discards the previous gear in those slots.</p>
+          <p class="batch-reason" ng-if="!batch.supportedVersion">Level and equipment changes are available for Fallout Shelter 2.7.0 saves.</p>
+          <button type="submit" class="btn btn-default" ng-disabled="!batch.count || batchForm.$invalid || session.loading">Preview batch edit</button>
+          <p class="batch-error" role="alert" ng-if="batch.error">{{batch.error}}</p>
+          <p id="batch-status" role="status" tabindex="-1" ng-if="batch.status">{{batch.status}}</p>
+          <section id="batch-preview" class="batch-preview" ng-if="batch.preview && batchForm.$valid" aria-labelledby="batch-preview-heading">
+            <h4 id="batch-preview-heading" tabindex="-1">Proposed changes</h4>
+            <ul class="batch-preview-rows">
+              <li ng-repeat="row in batch.preview track by row.id">
+                <strong>{{row.name}} · #{{row.id}}</strong>
+                <ul ng-if="row.changes.length">
+                  <li ng-repeat="change in row.changes track by $index" ng-bind="change"></li>
+                </ul>
+                <p ng-if="!row.changes.length">Already has these values.</p>
+              </li>
+            </ul>
+            <button type="button" class="btn btn-primary" ng-click="batch.apply()" ng-disabled="session.loading">Apply batch edit</button>
+          </section>
+        </form>
+      </section>
+      <div class="dweller_info col-sm-8" ng-hide="!dweller.name || batch.open">
         <button type="button" class="btn btn-default back_button" ng-click="closeDweller()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
         <h3 class="record-title">{{ dweller.name }} {{ dweller.lastName }}</h3>
         <form name="dwellerForm">
@@ -1317,6 +1381,8 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/mission-ops.js"></script>
   <script src="js/save-json.js"></script>
   <script src="js/family-ops.js"></script>
+  <script src="js/dweller-batch.js"></script>
+  <script src="js/dweller-batch-catalog.js"></script>
   <script src="js/backup-files.js"></script>
   <script src="js/edit-history.js"></script>
   <script src="js/edit-session.js"></script>
@@ -1331,6 +1397,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/season-controller.js"></script>
   <script src="js/handy-controller.js"></script>
   <script src="js/family-controller.js"></script>
+  <script src="js/dweller-batch-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js?v=2"></script>
