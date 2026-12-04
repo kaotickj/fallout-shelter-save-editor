@@ -6,7 +6,7 @@
     "name": "Kaotick Jay",
     "url": "https://kaotickj.github.io/fallout-shelter-save-editor/"
   },
-  "license": "GPL-3.0",
+  "license": "AGPL-3.0-or-later",
   "main": "main.cjs",
   "private": true,
   "scripts": {

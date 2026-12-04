@@ -30,7 +30,7 @@ Live radio requires an internet connection and contacts the selected station onl
 
 ## Website and native versions
 
-The deployed website follows the current `main` branch. As of December 3, 2026, the latest published download remains [v0.1.0 Native Preview](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), published December 1. Its existing packages do not include the later December 3 features described here. Newer Actions build artifacts are separate from published releases; see [native builds](docs/native-builds.md) and the [changelog](CHANGELOG.md).
+The deployed website follows the `main` branch. As of December 4, 2026, the latest published release remains [v0.1.0 Native Preview](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), published December 1. Its historical packages predate the later features and restored licensing notices described here. Corrected native packages are available from newer [Actions builds](https://github.com/kaotickj/fallout-shelter-save-editor/actions/workflows/native-builds.yml), separately from published releases; see [native builds](docs/native-builds.md) and the [changelog](CHANGELOG.md).
 
 ## Requirements
 
@@ -116,7 +116,11 @@ For metadata, canonicals, sitemap maintenance and public verification, see the [
 
 ## License
 
-This project is licensed under the GNU/GPL3 License - see the [LICENSE](LICENSE) file for details.
+The modified editor is licensed under the **GNU Affero General Public License v3 or later (AGPL-3.0-or-later)**, preserving the terms of the inherited rakion99 editor. See [LICENSE](LICENSE) for the full terms and [NOTICE.md](NOTICE.md) for provenance, modification notices and corresponding-source instructions.
+
+The earlier MobileSam editor retains its [original MIT copyright and permission notice](LICENSES/MobileSam-MIT.txt). Separately licensed libraries, fonts and other components retain their own terms, documented in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [LICENSES](LICENSES/). The editor's license does not grant rights to Bethesda game content or trademarks.
+
+The About tab includes locally readable licenses and attribution. Native builds bundle the same notices; their download artifacts also include matching source and build information. Source is available in this repository without submitting changes to an upstream project.
 
 ## Disclaimer and Justification 
 

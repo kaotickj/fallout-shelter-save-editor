@@ -1,4 +1,8 @@
 /* Pip-Boy-inspired presentation. Save handling remains in the existing editor. */
+.license-documents { margin: 1.5rem 0; }
+.license-documents > summary { cursor: pointer; font-weight: 700; padding: .65rem 0; }
+.license-documents > p, .license-documents > label { margin-top: 1rem; }
+.license-text { max-height: 28rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 1rem/1.6 monospace; background: var(--bg); color: var(--bright); border-color: var(--line); }
 :root {
   --green: #a4fa7c;
   --bright: #d0ffc0;

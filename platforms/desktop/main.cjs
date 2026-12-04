@@ -6,7 +6,7 @@ const radioStreams=["https://goodneighborblues.com/radio-stream","https://metalf
 // These links open in the system browser, never as remote editor resources.
 const creatorWebsites=["https://plagued-mods.com/","https://goodneighborblues.com/","https://metalfixradio.com/"];
 protocol.registerSchemesAsPrivileged([{scheme:"vault",privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
-const types={".md":"text/plain; charset=utf-8",".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".png":"image/png",".webp":"image/webp",".wav":"audio/wav",".ico":"image/x-icon",".svg":"image/svg+xml",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".eot":"application/vnd.ms-fontobject"};
+const types={".md":"text/plain; charset=utf-8",".txt":"text/plain; charset=utf-8",".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".png":"image/png",".webp":"image/webp",".wav":"audio/wav",".ico":"image/x-icon",".svg":"image/svg+xml",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".eot":"application/vnd.ms-fontobject"};
 const csp="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' "+radioStreams.join(" ")+"; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
 function trusted(raw){try{const u=new URL(raw);return u.protocol==="vault:"&&u.hostname==="editor"&&!u.port&&!u.username&&!u.password;}catch{return false;}}
 function radioMedia(request){return request.method==="GET"&&request.resourceType==="media"&&radioStreams.includes(request.url);}
@@ -17,9 +17,9 @@ app.whenReady().then(async()=>{
   try{
    if(!trusted(request.url)||request.method!=="GET")return new Response("Forbidden",{status:403});
    const u=new URL(request.url),relative=decodeURIComponent(u.pathname).replace(/^\/+/, "")||"index.html";
-   if(!/^(?:index\.html|SaveDecrypt\.html|disclaimer\.html|CHANGELOG\.md|favicon\.ico|bg\.png|fallout-shelter-save-editor\.png|(?:css|js|fonts|presets|assets)\/[A-Za-z0-9_./-]+)$/.test(relative)||relative.split("/").some(p=>p===".."||p==="."))return new Response("Not found",{status:404});
+   if(!/^(?:index\.html|SaveDecrypt\.html|disclaimer\.html|CHANGELOG\.md|LICENSE|NOTICE\.md|THIRD_PARTY_NOTICES\.md|LICENSES\/[A-Za-z0-9_.-]+\.txt|favicon\.ico|bg\.png|fallout-shelter-save-editor\.png|(?:css|js|fonts|presets|assets)\/[A-Za-z0-9_./-]+)$/.test(relative)||relative.split("/").some(p=>p===".."||p==="."))return new Response("Not found",{status:404});
    const file=path.resolve(root,relative);if(!file.startsWith(root+path.sep))return new Response("Forbidden",{status:403});
-   return new Response(await fs.readFile(file),{headers:{"Content-Type":types[path.extname(file)]||"application/octet-stream","Content-Security-Policy":csp,"X-Content-Type-Options":"nosniff"}});
+   return new Response(await fs.readFile(file),{headers:{"Content-Type":relative==="LICENSE"?"text/plain; charset=utf-8":types[path.extname(file)]||"application/octet-stream","Content-Security-Policy":csp,"X-Content-Type-Options":"nosniff"}});
   }catch{return new Response("Not found",{status:404});}
  });
  const ses=session.defaultSession;
@@ -53,12 +53,22 @@ app.whenReady().then(async()=>{
     ["assets/images/wasteland-vault.webp","image/webp"],
     ["assets/audio/power.wav","audio/wav"],
     ["js/terminal-radio.js","application/javascript; charset=utf-8"],
-    ["css/terminal-radio.css","text/css; charset=utf-8"]
+    ["css/terminal-radio.css","text/css; charset=utf-8"],
+    ["LICENSE","text/plain; charset=utf-8"],
+    ["NOTICE.md","text/plain; charset=utf-8"],
+    ["THIRD_PARTY_NOTICES.md","text/plain; charset=utf-8"],
+    ["LICENSES/MobileSam-MIT.txt","text/plain; charset=utf-8"]
    ].map(async([file,type])=>{
     const response=await fetch(file);
     return response.ok&&response.headers.get("Content-Type")===type&&(await response.arrayBuffer()).byteLength>0;
    }));
-   return !!(media.every(Boolean)&&archive.textContent.includes("MobileSam")&&archive.textContent.includes("v0.1.0 Native Preview")&&f.length&&s&&s.section==="vault"&&typeof encrypt==="function"&&typeof saveAs==="function"&&document.getElementById("sav_file2")&&document.getElementById("json_file2"));
+   const licenses=document.getElementById("about-licenses"),selection=document.getElementById("license-document");
+   selection.value="LICENSES/MobileSam-MIT.txt";
+   licenses.open=true;
+   const licenseEnd=Date.now()+8000;
+   while(!document.getElementById("license-text").textContent.includes("Samuel Dionne")&&Date.now()<licenseEnd)await new Promise(resolve=>setTimeout(resolve,100));
+   const notice=document.getElementById("license-text").textContent;
+   return !!(media.every(Boolean)&&notice.includes("Samuel Dionne")&&notice.includes("Permission is hereby granted")&&archive.textContent.includes("MobileSam")&&archive.textContent.includes("v0.1.0 Native Preview")&&f.length&&s&&s.section==="vault"&&typeof encrypt==="function"&&typeof saveAs==="function"&&document.getElementById("sav_file2")&&document.getElementById("json_file2"));
   })()`);
   console.log("Packaged desktop smoke: "+result);app.exit(result?0:1);
  }

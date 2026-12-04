@@ -71,7 +71,19 @@ jobs:
           unzip -Z1 "$apk" > "$RUNNER_TEMP/apk-entries.txt"
           grep -Fx 'assets/index.html' "$RUNNER_TEMP/apk-entries.txt"
           grep -Fx 'assets/js/native-save.js' "$RUNNER_TEMP/apk-entries.txt"
-          (cd signed && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Verify bundled license notices
+        shell: bash
+        run: |
+          apk=signed/Fallout-Shelter-Save-Editor-0.1.0-android-release.apk
+          for notice in LICENSE NOTICE.md THIRD_PARTY_NOTICES.md; do
+            unzip -p "$apk" "assets/$notice" | cmp - "$notice"
+          done
+          while IFS= read -r -d '' notice; do
+            unzip -p "$apk" "assets/$notice" | cmp - "$notice"
+          done < <(find LICENSES -type f -print0)
+          unzip -p "$apk" assets/js/terminal-licenses.js | cmp - js/terminal-licenses.js
+      - name: Include license notices and corresponding source
+        run: node scripts/prepare-distribution.js signed
       - uses: actions/upload-artifact@v4
         with:
           name: fallout-editor-android-release
