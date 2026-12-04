@@ -2,7 +2,7 @@
 
 **Status: implemented.** This guide describes the editing-session implementation. It does not describe every published native version or extend the game-acceptance scope of existing operations.
 
-The editing-session foundation adds vault undo/redo, review of current changes, exact original-file downloads and recovery from an original-files bundle. Its purpose is to make edits understandable and reversible while preserving the exact-number handling used by the save codec.
+The editing-session foundation adds optional vault undo/redo and change review, exact original-file downloads and recovery from an original-files bundle. **Save vault** downloads the latest current valid state in one click, with no confirmation or required review step. The exact-number handling used by the save codec remains in place.
 
 ## What belongs to a session
 
@@ -12,18 +12,19 @@ Successfully importing a replacement vault or companion file, or explicitly clea
 
 Seasonal companion files are imported separately. Their originals remain immutable, and a prepared seasonal edit is a separate copy. Vault history does not turn seasonal progress, claims or rewards into ordinary vault fields.
 
-## Edit, review and export
+## Edit and save
 
 1. Close the game and retain a separate backup of the files you intend to edit.
 2. Import the vault and any matching seasonal companion files you need.
-3. Make the supported edits. Use **Undo** or **Redo** to inspect an earlier or later vault state.
-4. Choose **Save vault** or **Changes & backups** to review the current changes against the imported vault.
-5. Choose **Download reviewed vault** to export that reviewed state. If the vault changes after review, choose **Review current changes** before downloading. Seasonal exports remain in their separate workflow.
-6. Install the chosen file using the normal workflow for the same game edition and profile, then verify the result in game.
+3. Make the supported edits. **Undo**, **Redo** and **Changes & backups** are available when you want them.
+4. Choose **Save vault** to download the latest current vault directly. Existing validation and encrypted-output checks run before the file is handed to the browser or native export flow. Seasonal exports remain in their separate workflow.
+5. Install the chosen file using the normal workflow for the same game edition and profile, then verify the result in game.
 
 Undo and redo operate inside the editor. They do not reverse a downloaded file, replace a game save on disk, undo an in-game action or reconcile a cloud save. Downloading a file does not install it into the game.
 
-Review distinguishes actual saved changes from display-only values. The history and review paths must retain supported precision-sensitive numeric tokens and unknown fields. The limits in [save serialization](../COMPATIBILITY.md#serialization) still apply; this is not unrestricted arbitrary-precision JSON editing.
+**Changes & backups** provides an optional comparison with the imported original. Choose **Review current changes** whenever you want to refresh it. Saving always uses the current vault, including edits made after viewing that comparison and the state reached through undo or redo.
+
+The comparison distinguishes actual saved changes from display-only values. Saving, history and review retain supported precision-sensitive numeric tokens and unknown fields. The limits in [save serialization](../COMPATIBILITY.md#serialization) still apply; this is not unrestricted arbitrary-precision JSON editing.
 
 The table shows up to 500 changed values and abbreviates long values. **Download complete change report** includes all changed values with their full text and exact numeric tokens. Saved arrays are compared by position; the review does not guess that a removed and added entry represents the same actor or item.
 
@@ -67,7 +68,7 @@ The recovery bundle contains save data. Treat it as part of your own backup set.
 
 ## Validation scope
 
-Node regressions cover the history engine, exact change comparison, original-file containers and native export transport. The browser regression exercises actual file inputs and downloads, precise values through edit/undo/redo/restore, original BOM and line-ending bytes, rejected imports, recovery boundaries, stale seasonal previews and complete reports larger than the on-screen table. Automated run results are recorded with [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22).
+Node regressions cover the history engine, exact change comparison, original-file containers and native export transport. The browser regression exercises actual file inputs and downloads, precise values through edit/undo/redo/restore, original BOM and line-ending bytes, rejected imports, recovery boundaries, stale seasonal previews and complete reports larger than the on-screen table. The original editing-session run results are recorded with [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22). Direct-save regressions must also verify one-click export without opening review, export after a later edit, and export of the current undo/redo state.
 
 Run the focused browser regression with `node tests/editing-session.browser.test.js` in the configured browser-test environment. Focused Node regressions are `node tests/edit-history.test.js`, `node tests/backup-files.test.js` and `node tests/edit-session.test.js`.
 

@@ -106,9 +106,9 @@ async function downloadText(page,button,filename){
   return fs.readFileSync(await download.path(),"utf8");
 }
 async function downloadVault(page,filename){
-  await page.getByRole("button",{name:"Save vault",exact:true}).click();
-  const text=await downloadText(page,page.locator("#session-export"),filename);
-  await openSeason(page);
+  const section=await page.evaluate(()=>angular.element(document.body).scope().section);
+  const text=await downloadText(page,page.getByRole("button",{name:"Save vault",exact:true}),filename);
+  assert.equal(await page.evaluate(()=>angular.element(document.body).scope().section),section,"Saving a vault must keep the current tab open");
   return text;
 }
 async function verifyCompanionDownload(page,profileText,target){

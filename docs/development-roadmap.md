@@ -21,7 +21,7 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 
 | Priority | Workstream | Status | Intended result |
 | --- | --- | --- | --- |
-| 1 | Editing-session foundation | **Implemented** | Precision-preserving vault undo/redo, change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
+| 1 | Editing-session foundation | **Implemented** | One-click saving, precision-preserving optional undo/redo and change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
 | 2 | Selected actors, pets and carried inventory | Planned | Delete selected Mr. Handies with reference cleanup; edit supported pet names and bonus values; inspect and edit a dweller's own carried inventory without confusing it with vault storage. |
 | 3 | Room planning and assignments | Planned | A visual layout with build, move, merge and removal previews; bounds, overlap, connectivity and capacity checks; staffing and Mr. Handy assignment tools. |
 | 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
@@ -32,7 +32,7 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 
 ### 1. Editing-session foundation
 
-Every later destructive operation needs a reliable way to inspect and undo its changes. The implementation now covers vault edit history, review against the imported state, exact original-file recovery, and clear session boundaries when a replacement file is imported. Browser and native CI cover this change; see [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22) for run results. Its presence does not extend any operation's game-acceptance scope.
+Every later destructive operation needs a reliable way to inspect and undo its changes. The implementation now covers vault edit history, optional review against the imported state, exact original-file recovery, and clear session boundaries when a replacement file is imported. **Save vault** directly downloads the latest current valid state; history and change review must not add a confirmation or review requirement to normal saving. Browser and native CI covered the editing-session foundation; see [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22) for those run results. Its presence does not extend any operation's game-acceptance scope.
 
 Seasonal companion imports remain immutable. The existing prepare, inspect, download and discard workflow remains separate from vault undo/redo. Importing a replacement file or recovery bundle must invalidate any seasonal preview tied to the previous inputs.
 
@@ -84,7 +84,7 @@ Challenge progress, pending completion, challenge claims, pass rank, purchases, 
 ## Definition of done
 
 - The interface explains what the operation changes and why unsupported input is blocked.
-- The change is reviewable and, for vault operations, recoverable through undo and exact original-file downloads.
+- The change can be inspected through optional review and, for vault operations, recovered through undo and exact original-file downloads. Normal **Save vault** remains a one-click export of the current valid state.
 - Synthetic regressions exercise meaningful failure cases and preserve unrelated fields and exact numeric values.
 - The actual web import/edit/export path and applicable native packaging or file transport checks pass.
 - Game qualification follows the [release gates](../COMPATIBILITY.md#release-gates), with the tested build, save type, operation and remaining limits recorded.

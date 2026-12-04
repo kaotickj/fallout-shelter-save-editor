@@ -8,7 +8,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 
 ## Features
 
-- Undo and redo vault edits, review exact saved changes before export, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
+- Save the current vault in one click, optionally undo/redo edits or inspect exact changes, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
@@ -64,8 +64,8 @@ Once the save file is loaded into the app:
 
 After making changes:
 
-- Click **Save vault** to review the changed fields, then **Download reviewed vault** to export the reviewed state. If you edit the vault again, refresh the review before exporting.
-- Use **Undo** and **Redo** to revisit vault edits. **Restore imported vault** returns to the original imported state as an undoable change.
+- Click **Save vault** to download the latest current vault in one click, with no confirmation or required review step. Saving includes any edits made since you last viewed the change report.
+- **Undo**, **Redo** and **Changes & backups** are optional tools for revisiting edits and inspecting changes. **Restore imported vault** returns to the original imported state as an undoable change.
 - Keep a separate backup of the original before replacing any game files.
 
 Session history stays in memory and is bounded to 100 states and a 32 MB snapshot budget. Closing or reloading the editor clears it. Importing a replacement source or recovery bundle starts a new history context; the recovery bundle preserves the original bytes of the included vault and seasonal files.

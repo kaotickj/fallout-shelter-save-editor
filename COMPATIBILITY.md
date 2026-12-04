@@ -150,18 +150,18 @@ This qualification covers only the two web-interface counter adjustments in the 
 
 ## Editing sessions and original-file recovery (2026-12-03)
 
-The editing-session layer records exact serialized vault states for undo/redo, compares the current vault with the imported original, and requires a current review before exporting. Restoring the imported vault is an undoable action. Replacing an associated source or recovering an originals bundle starts a new history context; replacing a companion does not redefine an already-edited vault as its original.
+The editing-session layer records exact serialized vault states for optional undo/redo and comparison with the imported original. **Save vault** downloads the latest current valid state in one click, without a confirmation or required review step. The optional Changes & backups report does not gate saving. Export retains the exact-number codec and encrypted-output verification. Restoring the imported vault is an undoable action. Replacing an associated source or recovering an originals bundle starts a new history context; replacing a companion does not redefine an already-edited vault as its original.
 
 Original downloads retain the selected file bytes separately from the working object. Recovery bundles contain only the included original files and their roles. Every record and its game-data structure is checked before the loaded files are replaced. Rejected source replacements retain the prior accepted originals and history; pending reads invalidate prepared seasonal exports. Array positions in the change report are compared in order, without inferred actor or item identities.
 
-Automated tests cover exact numeric and unknown-field preservation, history bounds and branching, original-byte transport, restore/undo, stale review rejection, malformed-bundle rejection and asynchronous import ordering. Browser and native checks exercise the download and packaging paths separately. These are editing-workflow and file-integrity checks. They do not establish additional in-game acceptance for an underlying operation or qualify new game versions, vault types, seasonal writes or native device behavior.
+Automated tests cover exact numeric and unknown-field preservation, history bounds and branching, original-byte transport, restore/undo, malformed-bundle rejection and asynchronous import ordering. Direct-save regressions must verify export of the current state without visiting review, including edits made after viewing an optional comparison and states reached through undo/redo. Browser and native checks exercise the download and packaging paths separately. These are editing-workflow and file-integrity checks. They do not establish additional in-game acceptance for an underlying operation or qualify new game versions, vault types, seasonal writes or native device behavior.
 
 History is memory-only, capped at 100 states within a 32 MB serialized-snapshot budget. The retained original is separate; if one snapshot exceeds the budget it is kept and the interface discloses the limit. The browser's actual memory use is larger than the serialized byte count. Original files and complete recovery bundles are limited to 30 MB; bundle encoding and metadata count toward that limit. No cross-game migration, persistent undo storage or automatic game-file replacement is provided. See [editing sessions](docs/editing-session.md).
 
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.
-2. Synthetic regressions cover schema shapes, unknown fields, precision, guarded operations and import/export paths.
+2. Synthetic regressions cover schema shapes, unknown fields, precision, guarded operations and import/export paths, including one-click saving of the current valid vault without a review requirement.
 3. All browser and native build checks must pass.
 4. For each advertised operation and vault type, obtain a controlled before/after comparison, successful load in the game, then save and reload in the game.
 5. Record results and limitations; do not mark unsupported or untested features as qualified.

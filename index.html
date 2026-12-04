@@ -126,6 +126,7 @@
         <button type="button" class="btn btn-primary" ng-click="download()" ng-disabled="session.loading"><span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span> Save vault</button>
       </div>
     </div>
+    <p class="session-warning" id="session-save-error" role="alert" ng-show="fileName && session.saveError" ng-cloak>Could not save: {{session.saveError}}</p>
     <div class="session-toolbar" ng-show="fileName" ng-cloak data-history-controls role="group" aria-label="Editing history">
       <button type="button" class="btn btn-default" id="session-undo" ng-click="sessionUndo()" ng-disabled="!session.canUndo || session.loading" ng-attr-title="{{session.undoLabel || 'No earlier edit'}}">Undo</button>
       <button type="button" class="btn btn-default" id="session-redo" ng-click="sessionRedo()" ng-disabled="!session.canRedo || session.loading" ng-attr-title="{{session.redoLabel || 'No later edit'}}">Redo</button>
@@ -158,7 +159,7 @@
     <div ng-cloak data-nosnippet>
     <section class="row box session-panel" id="session-panel" ng-show="section == 'changes'" aria-labelledby="session-heading" data-history-controls>
       <div class="panel-heading"><span class="eyebrow">EDIT / REVIEW / RECOVER</span><h2 id="session-heading">Changes &amp; backups</h2><p>Keep your originals. Review your edits. Return to an earlier state.</p></div>
-      <p class="session-intro">Your editing session stays in memory until you close or reload the editor. Download your original files or a recovery bundle before leaving. The bundle contains the imported originals; use the reviewed vault download to keep your edits.</p>
+      <p class="session-intro">Save vault downloads your current edits immediately. Review and backups are optional. Your editing session stays in memory until you close or reload the editor; recovery bundles contain the imported originals.</p>
       <div id="session-status" class="terminal-log" role="status" aria-live="polite" aria-atomic="true">{{session.status}}</div>
       <p class="session-warning" ng-show="session.error">Export is blocked: {{session.error}}. Undo can recover the last valid vault state.</p>
       <div class="session-grid">
@@ -167,10 +168,10 @@
           <p>Compare the working vault with its original imported state. Seasonal companion exports have their own preview in the Seasonal tab.</p>
           <div class="session-actions">
             <button type="button" class="btn btn-default" id="session-review" ng-click="sessionReview()" ng-disabled="session.loading">Review current changes</button>
-            <button type="button" class="btn btn-primary" id="session-export" ng-click="sessionExport()" ng-disabled="!session.exportReady || session.loading || session.error">Download reviewed vault</button>
+            <button type="button" class="btn btn-primary" id="session-export" ng-click="sessionExport()" ng-disabled="session.loading">Download current vault</button>
           </div>
-          <p id="session-review-summary" role="status" ng-show="session.review">{{session.review.total}} changed values. {{session.exportReady ? 'This review matches the current vault.' : 'The vault changed. Refresh this review before downloading.'}}</p>
-          <p ng-hide="session.review">Review the vault to enable its download.</p>
+          <p id="session-review-summary" role="status" ng-show="session.review">{{session.review.total}} changed values. {{session.reviewCurrent ? 'This review matches the current vault.' : 'The vault changed. Refresh this review to see the latest differences.'}}</p>
+          <p ng-hide="session.review">Review changes whenever you want to inspect them. Saving is always available.</p>
           <p class="help-block">Undo steps available: {{session.index || 0}}. Redo steps available: {{session.count - session.index - 1 || 0}}. History keeps up to 100 states within its 32 MB snapshot budget.</p>
           <p class="session-warning" ng-show="session.trimmed || session.overBudget">Older undo states were limited by the history budget. The imported original remains available below.</p>
         </section>
@@ -1001,7 +1002,7 @@
       <h3>Vault, dweller and inventory editing</h3>
       <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and attributes; manage weapons, outfits and compatible pets. Management tools can add residents, unlock supported rooms and export dweller statistics. Box edits and other operations are guarded when a save structure is unsupported.</p>
       <h3>Getting started</h3>
-      <ol><li>Close Fallout Shelter and make a separate backup of your original vault save.</li><li>Copy a compatible .sav file to a location your browser can access, then choose <strong>Open save</strong>.</li><li>Edit your vault, dwellers or inventory, then choose <strong>Save vault</strong> to review your changes. Choose <strong>Download reviewed vault</strong> to keep the modified file.</li><li>Restore the edited file to the game's save location and load that vault in Fallout Shelter. Keep the original backup until you have verified the result.</li></ol>
+      <ol><li>Close Fallout Shelter and make a separate backup of your original vault save.</li><li>Copy a compatible .sav file to a location your browser can access, then choose <strong>Open save</strong>.</li><li>Edit your vault, dwellers or inventory, then choose <strong>Save vault</strong> to download the modified file immediately. Undo, Redo and change review are optional.</li><li>Restore the edited file to the game's save location and load that vault in Fallout Shelter. Keep the original backup until you have verified the result.</li></ol>
       <h3>Compatibility and save conversion</h3>
       <p>Save locations and access depend on the game edition and device. Not all versions, platforms or catalog entries have been verified. The <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Fallout Shelter save decryptor and encryptor</a> converts compatible SAV and JSON files locally without changing the loaded vault. Check the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/COMPATIBILITY.md">save compatibility report</a> for tested operations and remaining limits.</p>
 

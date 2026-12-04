@@ -142,7 +142,7 @@ function encrypt(fileName, save) {
   var cipherBits = sjcl.mode.cbc.encrypt(prp, plainBits, iv);
   var base64Str = sjcl.codec.base64.fromBits(cipherBits);
   var verified = sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(prp, sjcl.codec.base64.toBits(base64Str), iv));
-  if (verified !== compactJsonStr) throw Error("The encrypted vault did not match the reviewed save.");
+  if (verified !== compactJsonStr) throw Error("The encrypted vault did not match the current save.");
   var blob = new Blob([base64Str], {
     type: "text/plain"
   });
@@ -578,7 +578,7 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.download = function () {
-    if ($scope.sessionReview) { $scope.sessionReview(); return; }
+    if ($scope.sessionExport) { $scope.sessionExport(); return; }
     try { encrypt(document.getElementById("presetSaveName").value, $scope.save); } catch(e) { alert("Export blocked: " + (e.message || e)); }
   };
 

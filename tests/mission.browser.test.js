@@ -40,8 +40,8 @@ async function main(){
         const violations=await page.evaluate(async()=>(await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}})).violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)})));
         assert.deepEqual(violations,[]);
       }
+      const promised=page.waitForEvent("download");
       await page.getByRole("button",{name:"Save vault",exact:true}).click();
-      const promised=page.waitForEvent("download");await page.locator("#session-export").click();
       const file=await promised,raw=fs.readFileSync(await file.path(),"utf8");
       const result=await page.evaluate(data=>JSON.parse(sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(data),iv))),raw);
       assert.deepEqual(result.completedQuestDataManager.completedQuests,[first]);
