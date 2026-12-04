@@ -122,6 +122,7 @@ async function main() {
     assert.equal(exported.name, "SyntheticHandies-again.sav");
     assert.equal(codec.stringify(codec.parse(decrypt(exported.bytes))), data.after);
     await page.locator("#session-undo").click(); assert.equal(await current(page), data.before);
+    assert.doesNotMatch(await page.locator(".handy-status").textContent(), /\[DELETED\]/, "Undo must clear the obsolete deletion result");
     await page.locator("#session-redo").click(); assert.equal(await current(page), data.after);
     await upload(page, "Roundtrip.sav", exported.bytes); assert.equal(await current(page), data.after);
 
@@ -146,13 +147,13 @@ async function main() {
     await actors(page); await page.locator(".Others button").first().click();
     assert.equal(await page.locator(".Others button").count(), 6);
     assert.equal(await page.getByRole("button", {name:"Preview deletion", exact:true}).isDisabled(), true);
-    assert.match(await page.locator(".handy-removal").innerText(), /duplicate|unique|ambiguous/i);
+    assert.match(await page.locator(".handy-issues").innerText(), /Another actor has the selected ID/);
 
     // Responsive layout and visible controls are checked on the actual preview.
     await upload(page, "ResponsiveHandies.sav", data.bytes);
     await select(page, 1); await page.getByRole("button", {name:"Preview deletion", exact:true}).click();
     fs.mkdirSync(path.join(root, "test-artifacts"), {recursive:true});
-    for (const width of [1440, 390]) {
+    for (const width of [1440, 390, 320]) {
       await page.setViewportSize({width, height:1000});
       await page.locator(".handy-preview").scrollIntoViewIfNeeded();
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), "no horizontal overflow at " + width);

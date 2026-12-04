@@ -141,10 +141,32 @@ function harness(options = {}) {
   assert.equal(h.scope.handy.canPrepare, false);
   assert.equal(h.scope.handy.canApply, false);
   assert.equal(h.history.state().count, 2, "One apply requests one transaction/history entry");
-  assert.equal(h.history.undo().vault, before);
-  assert.equal(h.history.redo().vault, expected);
+  const undone = h.history.undo().vault;
+  assert.equal(undone, before);
+  h.scope.save = h.codec.parse(undone); h.scope.other = {}; h.digest();
+  assert.equal(h.scope.save.dwellers.actors.length, 2);
+  assert.doesNotMatch(h.scope.handy.status, /^\[DELETED\]/, "Root Undo must clear the previous deletion result");
+  const redone = h.history.redo().vault;
+  assert.equal(redone, expected);
+  h.scope.save = h.codec.parse(redone); h.scope.other = {}; h.digest();
+  assert.equal(h.scope.save.dwellers.actors.length, 1);
+  assert.doesNotMatch(h.scope.handy.status, /^\[DELETED\]/, "Redo does not resurrect a stale controller success message");
   for (const token of ["9007199254740993", "0.123456789012345678901", "638987654321012301"]) assert.ok(h.current().includes(token));
   assert.equal(h.scope.handy.apply(), false, "A second click cannot reuse the applied plan");
+  assert.equal(h.calls.length, 1);
+  h.digest();
+  assert.match(h.scope.handy.status, /^\[BLOCKED\]/, "Failed apply must not reuse the previous success status");
+}
+
+for (const [label, change] of [
+  ["unrelated vault edit", h => { h.scope.save.vault.storage.resources.Nuka = 222; h.digest(); }],
+  ["new file selection", h => { h.event("session:input-start", "vault"); }],
+  ["companion context change", h => { h.scope.session.files = [{role:"vault", name:"Synthetic.sav"}]; h.digest(); }]
+]) {
+  const h = harness(); h.select(0); h.scope.handy.prepare(); h.scope.handy.apply(); h.digest();
+  assert.match(h.scope.handy.status, /^\[DELETED\]/);
+  change(h);
+  assert.doesNotMatch(h.scope.handy.status, /^\[DELETED\]/, label + ": clear the previous result without requiring a new selection");
   assert.equal(h.calls.length, 1);
 }
 

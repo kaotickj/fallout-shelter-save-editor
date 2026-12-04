@@ -2,7 +2,7 @@
  * only the root session transaction may install the prepared result. */
 app.controller("handyController", function ($scope) {
   "use strict";
-  var prepared = null, previousSelection = null, disposed = false, snapshotProblem = "";
+  var prepared = null, previousSelection = null, disposed = false, snapshotProblem = "", lastAppliedSnapshot = null;
   var state = $scope.handy = {
     inspection: null, preview: null,
     status: "[READY] Select a Mr. Handy to inspect its saved record."
@@ -56,6 +56,11 @@ app.controller("handyController", function ($scope) {
     prepared = null; state.preview = null;
     if (message && hadPreview) state.status = message;
   }
+  function clearAppliedStatus(message) {
+    if (lastAppliedSnapshot === null) return;
+    lastAppliedSnapshot = null;
+    if (state.status.indexOf("[DELETED]") === 0) state.status = message;
+  }
   function refresh(reason) {
     if (disposed) return;
     var selectionChanged = previousSelection !== $scope.other;
@@ -64,6 +69,8 @@ app.controller("handyController", function ($scope) {
     var problem = sessionProblem(), exact = null;
     snapshotProblem = "";
     try { exact = snapshot(); } catch (error) { problem = snapshotProblem = error.message || String(error); }
+    if (lastAppliedSnapshot !== null && exact !== lastAppliedSnapshot)
+      clearAppliedStatus("[UPDATED] The vault changed. Select an actor to inspect its current state.");
     if (prepared && (problem || selectedIndex() !== prepared.index || $scope.other !== prepared.selected || exact !== prepared.before || contextKey() !== prepared.context))
       invalidate("[STALE] The selected actor or vault changed. Prepare a new deletion preview.");
     if (reason === "selection" && selectionChanged && !prepared) {
@@ -73,6 +80,7 @@ app.controller("handyController", function ($scope) {
     }
   }
   function blocked(error) {
+    lastAppliedSnapshot = null;
     invalidate(); refresh();
     state.status = "[BLOCKED] " + (error.message || String(error));
     return false;
@@ -105,6 +113,7 @@ app.controller("handyController", function ($scope) {
 
   state.prepare = function () {
     try {
+      lastAppliedSnapshot = null;
       invalidate(); refresh();
       var problem = sessionProblem(), index = selectedIndex();
       if (problem) throw Error(problem);
@@ -136,12 +145,14 @@ app.controller("handyController", function ($scope) {
       var label = prepared.label, before = prepared.before, after = prepared.after;
       $scope.sessionApplyTransaction(before, after, "Delete " + label);
       invalidate(); refresh("applied");
+      lastAppliedSnapshot = after;
       state.status = "[DELETED] " + label + " removed from the working vault. Undo restores this deletion.";
       focusStatus();
       return true;
     } catch (error) { return blocked(error); }
   };
   state.cancel = function () {
+    lastAppliedSnapshot = null;
     invalidate(); refresh();
     state.status = "[CANCELLED] Deletion preview discarded.";
   };
@@ -149,7 +160,10 @@ app.controller("handyController", function ($scope) {
   $scope.$watch(sourceKey, function () { refresh("save"); });
   $scope.$watch("other", function () { refresh("selection"); });
   $scope.$watch(contextKey, function (value, previous) {
-    if (value !== previous) invalidate("[STALE] The loaded file context changed. Prepare a new deletion preview.");
+    if (value !== previous) {
+      clearAppliedStatus("[UPDATED] The loaded files changed. Select an actor to inspect the current vault.");
+      invalidate("[STALE] The loaded file context changed. Prepare a new deletion preview.");
+    }
     refresh("context");
   });
   $scope.$watch("session.loading", function (loading) {
@@ -158,6 +172,7 @@ app.controller("handyController", function ($scope) {
   });
   $scope.$watch("session.error", function () { refresh("error"); });
   $scope.$on("session:input-start", function () {
+    clearAppliedStatus("[UPDATED] A new file was selected. Inspect the current vault after it loads.");
     invalidate("[STALE] A new file was selected. Prepare a new deletion preview after it loads.");
     refresh("input");
   });
