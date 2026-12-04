@@ -1,6 +1,6 @@
 # Selected Mr. Handy deletion
 
-**Status: draft implementation, pending game qualification.** The focused operation, controller and history/session regressions pass locally. Browser and native CI results are pending. Keep the implementation in a draft pull request until the required load, save and fresh-process restart checks pass. It is not a claim that the released editor supports qualified robot deletion.
+**Status: draft implementation, pending game qualification.** The focused operation, controller and history/session regressions pass locally. Browser and native CI results are tracked in [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks). Keep the implementation in a draft pull request until the required load, save and fresh-process restart checks pass. It is not a claim that the released editor supports qualified robot deletion.
 
 The operation targets one existing ordinary Mr. Handy in the **Others** section. Unopened Mr. Handy boxes remain a separate supply count. Deleting an actor must not consume a box, grant a replacement, refund resources, or change another actor.
 
@@ -78,12 +78,14 @@ Existing serializer and editing-session checks are useful prerequisites, but do 
 | Synthetic operation tests: supported removal, identity collisions, unsupported shapes and preservation | Passed locally: `tests/handy-ops.test.js` |
 | Preview/apply tests: stale selections, changed vaults, atomic failure and history-capacity rejection | Passed locally: `tests/handy-controller.test.js`, `tests/edit-session.test.js` |
 | Undo/redo and original-restoration tests with exact numeric and unknown data | Passed locally: history and session suites |
-| Actual browser file input, selected deletion, review and encrypted download | Pending |
-| Independent decoded comparison of the actual downloaded result | Pending |
-| Browser regression and applicable native packaging/export checks | Pending |
+| Actual browser file input, selected deletion, review and encrypted download | `tests/handy.browser.test.js`; current result in [PR checks](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks) |
+| Independent decoded comparison of the actual downloaded result | Independent Node AES and exact expected-snapshot comparison in the browser suite |
+| Browser regression and applicable native packaging/export checks | Web UI and native build jobs in [PR checks](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks) |
 | Controlled game load, explicit save and fresh-process restart | Pending |
 
 An in-memory check against a supplied private `2.7.0` specimen also accepted its ordinary assigned candidates, blocked waiting and special actors, and matched independently constructed actor/room removals exactly. Exact undo/redo and an independent AES round trip passed. Original specimen bytes were unchanged and no edited specimen was written. This establishes preservation for that saved structure, not game acceptance.
+
+The managed browser preview was also exercised using a synthetic preset: ordinary selection, exact two-removal preview, apply, status focus, Undo restoration and a blocked waiting robot. That manual preview complements the actual-file browser regression; it is not a game test.
 
 ## Controlled game acceptance
 
