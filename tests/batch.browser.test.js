@@ -43,14 +43,18 @@ function expectedEdit(json, ids, edit) {
     const matches = save.dwellers.dwellers.filter(dweller => dweller.serializeId === id);
     assert.equal(matches.length, 1, "unique selected resident ID");
     const dweller = matches[0];
-    dweller.lastName = edit.surname;
-    dweller.experience.currentLevel = edit.level;
-    dweller.experience.experienceValue = edit.xp;
-    dweller.equipedOutfit.id = edit.outfit;
-    if (dweller.equipedWeapon) dweller.equipedWeapon.id = edit.weapon;
-    else dweller.equipedWeapon = {
-      id:edit.weapon, type:"Weapon", hasBeenAssigned:false, hasRandonWeaponBeenAssigned:false
-    };
+    if (edit.surname !== undefined) dweller.lastName = edit.surname;
+    if (edit.level !== undefined) {
+      dweller.experience.currentLevel = edit.level;
+      dweller.experience.experienceValue = edit.xp;
+    }
+    if (edit.outfit) dweller.equipedOutfit.id = edit.outfit;
+    if (edit.weapon) {
+      if (dweller.equipedWeapon) dweller.equipedWeapon.id = edit.weapon;
+      else dweller.equipedWeapon = {
+        id:edit.weapon, type:"Weapon", hasBeenAssigned:false, hasRandonWeaponBeenAssigned:false
+      };
+    }
   }
   return codec.stringify(save);
 }
@@ -161,14 +165,22 @@ async function openBatch(page) {
   await surname.waitFor();
 }
 
-async function fillEdit(page, edit) {
-  await page.locator("#batch-surname").fill(edit.surname);
-  await page.locator("#batch-level").fill(String(edit.level));
+async function fillGear(page, edit) {
   for (const [field, id] of [["outfit", edit.outfit], ["weapon", edit.weapon]]) {
     const picker = page.locator("#batch-" + field);
+    if (!id) {
+      await picker.selectOption("");
+      continue;
+    }
     const option = picker.locator(`option[value="${id}"], option[value="string:${id}"]`);
     await picker.selectOption({value:await option.getAttribute("value")});
   }
+}
+
+async function fillEdit(page, edit) {
+  await page.locator("#batch-surname").fill(edit.surname);
+  await page.locator("#batch-level").fill(String(edit.level));
+  await fillGear(page, edit);
 }
 
 async function preview(page) {
@@ -189,6 +201,50 @@ async function exportSelected(page, {name, bytes, ids, edit}) {
   const exported = await download(page, name);
   const expected = expectedEdit(before.json, ids, edit);
   assert.ok(decrypt(exported) === expected, "only the requested fields changed in the encrypted download");
+  return exported;
+}
+
+async function saveGearLoadout(page, name, edit, viaKeyboard = false) {
+  await fillGear(page, edit);
+  const input = page.locator("#batch-loadout-name");
+  await input.fill(name);
+  if (viaKeyboard) await input.press("Enter");
+  else await button(page, "Save loadout").click();
+  await page.locator("#batch-loadout-select").getByRole("option", {name, exact:true}).waitFor({state:"attached"});
+}
+
+async function useGearLoadout(page, name) {
+  const picker = page.locator("#batch-loadout-select");
+  await picker.selectOption({label:name});
+  await button(page, "Use loadout").click();
+}
+
+async function exportLoadout(page, {name, bytes, ids, edit, loadoutName}) {
+  await upload(page, name, bytes);
+  await openBatch(page);
+  const original = await sessionSnapshot(page);
+  await saveGearLoadout(page, loadoutName, edit);
+  const afterSave = await sessionSnapshot(page);
+  assert.ok(afterSave.json === original.json && afterSave.index === original.index, "saving a loadout preserves the vault");
+  const stored = await page.evaluate(loadout => Object.keys(localStorage)
+    .filter(key => key.startsWith(dwellerLoadouts.prefix))
+    .map(key => JSON.parse(localStorage.getItem(key)))
+    .find(entry => entry.name === loadout), loadoutName);
+  assert.ok(stored && Object.keys(stored).sort().join(",") === "name,outfit,weapon" &&
+    stored.outfit === (edit.outfit ?? null) && stored.weapon === (edit.weapon ?? null),
+    "the saved loadout contains only its name and equipment choices");
+
+  await page.reload();
+  await upload(page, name, bytes);
+  await openBatch(page);
+  for (const id of ids) await resident(page, id).check();
+  await useGearLoadout(page, loadoutName);
+  const afterUse = await sessionSnapshot(page);
+  assert.ok(afterUse.json === original.json && afterUse.index === original.index, "using a loadout only fills the equipment fields");
+  await preview(page);
+  await button(page, "Apply batch edit").click();
+  const exported = await download(page, name);
+  assert.ok(decrypt(exported) === expectedEdit(original.json, ids, edit), "applying the saved loadout changes only the selected equipment slots");
   return exported;
 }
 
@@ -277,10 +333,62 @@ async function regression(page) {
   assert.equal((await sessionSnapshot(page)).json, expectedLevel, "A rejected downgrade preserves level, XP and other records");
 }
 
-module.exports = {withBrowser, exportSelected};
+async function loadoutRegression(page) {
+  const name = "SyntheticLoadouts.sav";
+  const original = fixture(), bytes = encrypt(original), ids = [1, 2];
+  const edit = {outfit:"MilitaryJumpsuit", weapon:"HuntingRifle"};
+  await exportLoadout(page, {name, bytes, ids, edit, loadoutName:"Patrol kit"});
+  const equipped = await sessionSnapshot(page);
+  assert.equal(equipped.json, expectedEdit(original, ids, edit));
+  await page.locator("#session-undo").click();
+  assert.ok((await download(page, name)).equals(bytes), "one Undo restores the exact original after applying a loadout");
+
+  await saveGearLoadout(page, "Sidearm only", {weapon:"PipePistol"}, true);
+  assert.equal(await page.locator("#batch-preview").isVisible(), false, "Enter saves the name without submitting the batch form");
+  await page.locator("#batch-surname").fill("Draft only");
+  await page.locator("#batch-level").fill("4");
+  await useGearLoadout(page, "Patrol kit");
+  assert.equal(await page.locator("#batch-surname").inputValue(), "Draft only");
+  assert.equal(await page.locator("#batch-level").inputValue(), "4");
+  await page.locator("#batch-surname").fill("");
+  await page.locator("#batch-level").fill("");
+  await preview(page);
+  await useGearLoadout(page, "Sidearm only");
+  await page.locator("#batch-preview").waitFor({state:"hidden"});
+  assert.equal(await page.locator("#batch-outfit").inputValue(), "", "a weapon-only loadout leaves the current outfit in place");
+  await preview(page);
+  await button(page, "Apply batch edit").click();
+  assert.equal(decrypt(await download(page, name)), expectedEdit(original, ids, {weapon:"PipePistol"}));
+
+  const beforeIncompatible = await sessionSnapshot(page);
+  await saveGearLoadout(page, "Wedding attire", {outfit:"WeddingDress"});
+  await useGearLoadout(page, "Wedding attire");
+  await button(page, "Preview batch edit").click();
+  await page.getByRole("alert").filter({hasText:"The outfit is unavailable for this dweller."}).waitFor();
+  assert.equal(await page.locator("#batch-preview").isVisible(), false);
+  assert.deepEqual(await sessionSnapshot(page), beforeIncompatible, "an incompatible loadout preserves the entire vault and Undo history");
+
+  await page.locator("#batch-loadout-select").selectOption({label:"Sidearm only"});
+  await button(page, "Delete loadout").click();
+  await button(page, "Cancel").click();
+  assert.equal(await page.locator("#batch-loadout-select").getByRole("option", {name:"Sidearm only", exact:true}).count(), 1);
+  await button(page, "Delete loadout").click();
+  await button(page, "Confirm delete").click();
+  await page.reload();
+  await upload(page, name, bytes);
+  await openBatch(page);
+  const saved = page.locator("#batch-loadout-select").getByRole("option");
+  assert.equal(await saved.filter({hasText:"Sidearm only"}).count(), 0);
+  assert.equal(await saved.filter({hasText:"Patrol kit"}).count(), 1);
+}
+
+module.exports = {withBrowser, exportSelected, exportLoadout};
 
 if (require.main === module) {
-  withBrowser(regression).then(() => {
-    console.log("PASS: batch selection across filters, preview and stale guards, exact encrypted export, one-step Undo/Redo and mobile layout");
+  withBrowser(async page => {
+    await regression(page);
+    await loadoutRegression(page);
+  }).then(() => {
+    console.log("PASS: batch editing, exact encrypted exports, and reusable loadout persistence, application and removal");
   }).catch(error => { console.error(error); process.exitCode = 1; });
 }
