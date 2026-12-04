@@ -11,7 +11,8 @@
     living: {type:"LivingQuarters", class:"Facility"},
     power: {type:"Geothermal", class:"Production"},
     diner: {type:"Cafeteria", class:"Production"},
-    water: {type:"WaterPlant", class:"Production"}
+    water: {type:"WaterPlant", class:"Production"},
+    storage: {type:"Storage", class:"Facility"}
   };
   const starterTypes = {Entrance:"entrance", Elevator:"elevator"};
   const epochTicks = 621355968000000000n;
@@ -131,7 +132,7 @@
     } else if (room.type === "living") {
       record.partners = [];
       record.children = [];
-    } else {
+    } else if (room.type === "elevator") {
       record.withHole = false;
     }
     return record;

@@ -127,7 +127,7 @@ async function main(){
   assert.match(await issues(8).textContent(),/rock at floor 4, column 4/i);
   assert.equal(await room(8).getAttribute("aria-describedby"),"plan-issue-8");
   await place("storage",5,24,2);
-  assert.match(await issues(9).textContent(),/Connect every room.*blueprints only/i);
+  assert.match(await issues(9).textContent(),/Connect every room to the entrance/i);
   await place("power",1,11);
   await place("power",1,14);
   assert.match(await issues(10).textContent(),/same type/);
@@ -181,6 +181,14 @@ async function main(){
   await place("living",2,11,2,3);
   await place("living",2,20,2,2);
   await place("water",3,11,2);
+  await place("storage",3,14);
+  await place("storage",3,17);
+  assert.match(await issues(10).textContent(),/same type and level/);
+  await page.locator("#plan-selected").selectOption("10");
+  await page.locator("#plan-other").selectOption("11");
+  await page.getByRole("button",{name:"Merge selected rooms"}).click();
+  await page.locator("#plan-level").fill("3");
+  await page.getByRole("button",{name:"Set upgrade level"}).click();
   assert.equal(await page.locator("#plan-warning-summary").textContent(),"No layout blockers.");
   await page.getByLabel("Vault number").fill("168");
   await page.getByLabel("Save slot").selectOption("3");
@@ -200,10 +208,11 @@ async function main(){
     rooms:[["Entrance",0,3,1,2,1],["FakeWasteland",0,0,2,1,1],
       ["Elevator",0,9,3,1,1],["Elevator",1,9,4,1,1],["Elevator",2,9,5,1,1],
       ["Geothermal",0,10,6,2,3],["Geothermal",0,16,7,1,2],
-      ["LivingQuarters",1,10,8,3,2],["LivingQuarters",1,19,9,2,2],["WaterPlant",2,10,10,1,2]]});
+      ["LivingQuarters",1,10,8,3,2],["LivingQuarters",1,19,9,2,2],["WaterPlant",2,10,10,1,2],
+      ["Storage",2,13,11,2,3]]});
 
   assert.deepEqual(afterBoot,[]);
-  console.log("390px browser flow passed: terrain, room warnings, unrestricted blueprint round trip, and guarded offline merged and upgraded playable downloads.");
+  console.log("390px browser flow passed: terrain, room warnings, unrestricted blueprint round trip, and offline playable downloads with merged and upgraded Storage.");
  } finally {if(browser)await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

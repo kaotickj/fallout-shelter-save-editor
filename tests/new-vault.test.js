@@ -64,7 +64,6 @@ assert.equal(codec.exactInteger(exact.StatsWindow.vaultData, "measuringSince"), 
 assert.throws(() => normal(planner.newPlan()), /starter elevators/);
 assert.throws(() => normal(add(starterPlan, "power", 24, 0)), /Connect every room/);
 assert.throws(() => normal(add(starterPlan, "living", 0, 0)), /reserved terrain/);
-assert.throws(() => normal(add(starterPlan, "storage", 0, 10)), /blueprints only/);
 assert.throws(() => normal(add(add(starterPlan, "power", 0, 10), "power", 0, 13)), /same type/);
 assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/i);
 assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
@@ -72,7 +71,7 @@ assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
 
 for (const [draftType, nativeType] of Object.entries({
-  power:"Geothermal", living:"LivingQuarters", diner:"Cafeteria", water:"WaterPlant"
+  power:"Geothermal", living:"LivingQuarters", diner:"Cafeteria", water:"WaterPlant", storage:"Storage"
 })) {
   for (const size of [1, 2, 3]) {
     for (const level of [1, 2, 3]) {
@@ -82,6 +81,15 @@ for (const [draftType, nativeType] of Object.entries({
       assert.deepEqual([added.type,added.mergeLevel,added.level,added.deserializeID], [nativeType,size,level,6]);
       assert.equal(compiled.constructMgr.roomDeserializeID, 6);
       assert.deepEqual(compiled.vault.storage, starter.vault.storage);
+      if (draftType === "storage") {
+        const elevator = starter.vault.rooms.find(room => room.type === "Elevator");
+        assert.deepEqual(Object.keys(added).sort(), Object.keys(elevator).filter(key => key !== "withHole").sort());
+        assert.equal(added.class, "Facility");
+        assert.equal(added.currentStateName, "Idle");
+        assert.deepEqual(added.currentState, {});
+        assert.deepEqual(compiled.vault.inventory, starter.vault.inventory);
+        assert.deepEqual(compiled.unlockableMgr, starter.unlockableMgr);
+      }
     }
   }
 }
