@@ -158,6 +158,14 @@ Automated tests cover exact numeric and unknown-field preservation, history boun
 
 History is memory-only, capped at 100 states within a 32 MB serialized-snapshot budget. The retained original is separate; if one snapshot exceeds the budget it is kept and the interface discloses the limit. The browser's actual memory use is larger than the serialized byte count. Original files and complete recovery bundles are limited to 30 MB; bundle encoding and metadata count toward that limit. No cross-game migration, persistent undo storage or automatic game-file replacement is provided. See [editing sessions](docs/editing-session.md).
 
+## Selected Mr. Handy deletion: draft implementation
+
+The draft deletion tool targets one ordinary, alive Mr. Handy in the observed `2.7.0` actor schema, assigned to exactly one room and carrying no equipment or resources. It removes exactly one actor record and its one confirmed room reference. Waiting arrivals, expeditions, transit, dead robots, special variants, unknown actor fields and ambiguous references are blocked. Actor and dweller IDs may overlap; matching resident IDs, task IDs and other numeric values are preserved.
+
+The operation prepares an exact clone, verifies its two permitted removals, and applies only if the selected actor and full vault snapshot still match. The editing session requires space for the complete before/after history pair, so deletion cannot silently discard its undo state. Other actors, assignments, allocation counters, tasks, global robot cycles, unopened boxes, seasonal data and unrelated exact numeric tokens remain unchanged.
+
+Controlled game load, save and fresh-process reload for this deletion have **not** been performed. The feature remains in a draft pull request pending that acceptance gate. Existing emergency, seasonal and supply tests do not qualify robot deletion. See [the deletion guide](docs/mr-handy-tools.md) for test evidence and the required local game checks.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.

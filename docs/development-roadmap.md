@@ -22,7 +22,7 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 | Priority | Workstream | Status | Intended result |
 | --- | --- | --- | --- |
 | 1 | Editing-session foundation | **Implemented** | Precision-preserving vault undo/redo, change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
-| 2 | Selected actors, pets and carried inventory | Planned | Delete selected Mr. Handies with reference cleanup; edit supported pet names and bonus values; inspect and edit a dweller's own carried inventory without confusing it with vault storage. |
+| 2 | Selected actors, pets and carried inventory | **In progress** | A guarded selected Mr. Handy deletion is in draft, pending game acceptance. Pet names, bonus values and dweller-carried inventory remain planned. |
 | 3 | Room planning and assignments | Planned | A visual layout with build, move, merge and removal previews; bounds, overlap, connectivity and capacity checks; staffing and Mr. Handy assignment tools. |
 | 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
 | 5 | Objectives and quest workflows | Planned | Objective replacement and progress controls, prerequisite visualization, and more complete quest workflows. Active quests, loot delivery and event changes require their own qualified operations. |
@@ -40,15 +40,15 @@ Completion requires actual file-input and download coverage, preservation of pre
 
 ### 2. Delete Mr. Handies and complete actor controls
 
-**DELETE MR. HANDIES is planned functionality. It is not implemented by this work.**
+**Selected Mr. Handy deletion is implemented on a draft branch and awaits controlled game acceptance.** The first candidate is an ordinary, alive, room-assigned Mr. Handy with empty equipment in the observed `2.7.0` schema. See [the deletion guide](mr-handy-tools.md) for the exact conditions and verification status. Other actor states and the remaining pet/inventory work are not implemented by this change.
 
 The operation will target selected existing Mr. Handy actors. Unopened Mr. Handy boxes are a separate supply count and must remain separate in the interface and data model.
 
 Before deletion can be offered, the implementation must:
 
-1. Identify the selected actor unambiguously and enumerate its floor, room, expedition, task and other saved references.
+1. Identify the selected actor unambiguously and inspect its room, expedition, waiting-queue and other known actor references. Actor and dweller IDs are separate namespaces.
 2. Build a preview of the actor removal and every required reference change. Preserve unrelated actors, their assignments, unopened boxes and unknown data.
-3. Clean up the supported floor, room, expedition, task and reference records together. Reject ambiguous identities, undocumented relationships or unsupported states instead of guessing.
+3. Remove the supported actor and its one confirmed room membership together. Block expedition, queue and transit states until their lifecycles are established. Preserve task records, allocation counters and global robot-cycle definitions unless a separately qualified operation requires a change. Reject ambiguous identities, undocumented relationships and unsupported states.
 4. Apply the approved change as one undoable vault edit, with an exact review of the resulting save changes.
 5. Cover supported states through operation tests, real web import/export tests and native file-transport tests. Include blocked ambiguous cases and undo/redo restoration.
 6. Obtain controlled game load, save and fresh-process reload evidence for each advertised actor state and game version before describing it as qualified.

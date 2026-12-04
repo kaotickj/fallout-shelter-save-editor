@@ -428,3 +428,13 @@ For future entries, record the date, version when released, material additions/c
 - Session data remains in memory with no save-content autosave or upload. Existing seasonal prepare/discard behavior and operation-specific game qualification remain unchanged.
 
 See [editing sessions](docs/editing-session.md), the [development roadmap](docs/development-roadmap.md) and [compatibility](COMPATIBILITY.md) for workflow and verification limits.
+
+## Unreleased draft | Selected Mr. Handy deletion
+
+- Add an actor inspector and deletion preview for ordinary, alive, room-assigned Mr. Handies with empty equipment in the observed 2.7.0 schema. Apply removes one actor and one confirmed room reference in a single undoable action.
+- Block waiting, expedition, transit, destroyed, special-variant and ambiguous-reference cases. Preserve residents sharing the same numeric ID, other actors, tasks, allocator counters, global robot cycles, unopened boxes and seasonal data.
+- Recheck the exact snapshot at apply time and require enough history capacity to retain the complete before/after pair. Failed preflight or replacement cannot record a partial deletion.
+- Show actor IDs beside names, allow unnamed actors to be inspected, label unopened Mr. Handy boxes explicitly, and remove empty expedition rows caused by projecting resident-only teams into the robot list.
+- Add synthetic operation, controller, transaction and browser coverage. Controlled game load, save and fresh-process restart remain required before this feature leaves draft.
+
+See [selected Mr. Handy deletion](docs/mr-handy-tools.md) for the supported candidate, evidence and remaining acceptance gate.

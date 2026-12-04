@@ -55,7 +55,7 @@ Navigate to the web app hosted on GitHub Pages:
 Once the save file is loaded into the app:
 
 - **Vault Resources**: Adjust the amount of caps, food, water, and power.
-- **Supplies**: Adjust supported lunchbox, pet-carrier, starter-pack and Mr. Handy quantities when the save structure is verified. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
+- **Supplies**: Adjust supported unopened lunchbox, pet-carrier, starter-pack and Mr. Handy box quantities when the save structure is verified. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
 - **Dwellers**: Modify dweller stats such as health, happiness, and strength.
 - **Facilities**: Remove rocks, unlock rooms and themes, or prepare emergency-clearing changes that apply when the exported save is loaded in the game.
 - **Items**: Manage stored weapons, outfits and other supported inventory entries, equip dwellers, and add missing crafting recipe unlocks.
@@ -80,7 +80,7 @@ Seasonal progress: open **Seasonal** and load `spd.dat` separately. Add `nvf.dat
 
 ## Limitations
 
-- Coverage is defined by each tool's supported data and validation evidence. The editor does not yet include every advanced operation; the [development roadmap](docs/development-roadmap.md) tracks the remaining work, including deletion of individual Mr. Handies with reference cleanup.
+- Coverage is defined by each tool's supported data and validation evidence. The [development roadmap](docs/development-roadmap.md) tracks the remaining work. [Selected Mr. Handy deletion](docs/mr-handy-tools.md) is a draft implementation awaiting controlled game acceptance; its guide defines the supported candidate and blocked states.
 - Save extraction and restoration are separate from editing. Support for one save specimen or operation does not establish compatibility with every release, platform or seasonal vault.
 - File imports and complete recovery bundles have a 30 MB limit. Base64 and container overhead count toward the bundle limit, so large originals may need individual downloads.
 - Unlock All Recipes uses a refreshable weapon/outfit catalog (initially 381 IDs from Fallout Shelter 2.5.0), with a Legacy option (301 IDs). Both preserve existing unlocks. The [recipe catalog guide](docs/recipe-catalog.md) explains automatic upstream checks, local game-data extraction, and compatibility limits.

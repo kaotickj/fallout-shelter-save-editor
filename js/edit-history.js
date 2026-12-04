@@ -71,14 +71,18 @@ var editHistory = (function () {
       entries = [first]; index = 0; bytes = first.bytes; trimmed = 0; coalescing = false;
       return current();
     }
-    function record(snapshot, metadata) {
-      if (index < 0) throw Error("Initialize editing history with reset before recording changes.");
+    function recordEntry(snapshot, metadata) {
       metadata = metadata || {};
       var copied = copySnapshot(snapshot), label = labelText(metadata.label, "Edit"), mergeKey = metadata.mergeKey;
       if (mergeKey === undefined || mergeKey === null || mergeKey === "") mergeKey = null;
       else if (typeof mergeKey !== "string") throw Error("History merge keys must be strings.");
+      return entry(copied, label, mergeKey);
+    }
+    function record(snapshot, metadata) {
+      if (index < 0) throw Error("Initialize editing history with reset before recording changes.");
+      var next = recordEntry(snapshot, metadata), copied = next.snapshot, mergeKey = next.mergeKey;
       if (sameSnapshot(copied, entries[index].snapshot)) return false;
-      var next = entry(copied, label, mergeKey), canMerge = coalescing && mergeKey !== null &&
+      var canMerge = coalescing && mergeKey !== null &&
         index > 0 && index === entries.length - 1 && entries[index].mergeKey === mergeKey;
       if (canMerge) {
         bytes -= entries[index].bytes;
@@ -107,6 +111,26 @@ var editHistory = (function () {
       index++; coalescing = false;
       return current();
     }
+    // Destructive commands require their immediate before/after pair to fit.
+    // Include the current entry's real label and merge key; estimating from
+    // snapshot length alone can promise Undo that record() would then prune.
+    function canRetainUndo(snapshot, label, pendingSnapshot, pendingMetadata) {
+      if (index < 0) return false;
+      var copied = copySnapshot(snapshot), next = entry(copied, labelText(label, "Edit"), null), previous = entries[index];
+      // A command can run before Angular records the latest input. Simulate
+      // that pending record, including a coalesced return to an older state,
+      // without changing history merely to discover the command is too large.
+      if (pendingSnapshot !== undefined) {
+        var pendingEntry = recordEntry(pendingSnapshot, pendingMetadata);
+        if (!sameSnapshot(pendingEntry.snapshot, previous.snapshot)) {
+          var collapses = coalescing && pendingEntry.mergeKey !== null && index > 0 &&
+            index === entries.length - 1 && previous.mergeKey === pendingEntry.mergeKey &&
+            sameSnapshot(pendingEntry.snapshot, entries[index - 1].snapshot);
+          previous = collapses ? entries[index - 1] : pendingEntry;
+        }
+      }
+      return !sameSnapshot(copied, previous.snapshot) && maxEntries >= 2 && previous.bytes + next.bytes <= maxBytes;
+    }
     function state() {
       return {canUndo:index > 0, canRedo:index >= 0 && index < entries.length - 1, count:entries.length, index:index,
         labels:entries.map(function (item) { return item.label; }), currentLabel:index < 0 ? null : entries[index].label,
@@ -114,7 +138,7 @@ var editHistory = (function () {
         bytes:bytes, originalBytes:originalBytes, trimmed:trimmed, overBudget:bytes > maxBytes,
         maxEntries:maxEntries, maxBytes:maxBytes};
     }
-    return {reset:reset, record:record, undo:undo, redo:redo, current:current, state:state,
+    return {reset:reset, record:record, undo:undo, redo:redo, current:current, state:state, canRetainUndo:canRetainUndo,
       original:function () { return baseline === null ? null : copySnapshot(baseline); }};
   }
 

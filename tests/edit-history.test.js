@@ -9,6 +9,45 @@ const snapshot = n => ({vault:'{"caps":' + n + '}', filename:"Vault4.sav"});
 const size = (value, label, mergeKey = "") => Buffer.byteLength(JSON.stringify(value), "utf8") + Buffer.byteLength(label, "utf8") + Buffer.byteLength(mergeKey, "utf8");
 
 {
+  const before = snapshot(1), after = snapshot(2), key = "focused-😀", label = "Delete robot";
+  const budget = size(before, "Caps", key) + size(after, label);
+  for (const delta of [-1, 0]) {
+    const h = historyAPI.create({maxBytes:budget + delta});
+    assert.equal(h.canRetainUndo(after, label), false, "an uninitialized history cannot guarantee Undo");
+    h.reset(snapshot(0), "Import"); h.record(before, {label:"Caps", mergeKey:key});
+    const state = h.state();
+    assert.equal(h.canRetainUndo(after, label), delta === 0, "the exact byte boundary includes the existing merge key");
+    assert.deepEqual(h.state(), state, "the budget check cannot prune or otherwise change history");
+    if (delta === 0) {
+      h.record(after, {label});
+      assert.deepEqual(h.undo(), before, "the promised immediate previous state survives pruning");
+      assert.equal(h.canRetainUndo(snapshot(3), label), true, "the current Undo position, not the redo tip, is used");
+      h.record(snapshot(3), {label}); assert.deepEqual(h.undo(), before);
+    }
+  }
+  const single = historyAPI.create({maxEntries:1}); single.reset(before);
+  assert.equal(single.canRetainUndo(after, label), false);
+  const h = historyAPI.create(); h.reset(before);
+  assert.equal(h.canRetainUndo(before, label), false, "a no-op is not an undoable command");
+  assert.throws(() => h.canRetainUndo(after, 123), /labels/);
+  assert.throws(() => h.canRetainUndo({vault:1}, label), /string data properties/);
+
+  const pending = historyAPI.create({maxBytes:budget}); pending.reset(snapshot(0), "Import");
+  assert.equal(pending.canRetainUndo(after, label, before, {label:"Caps", mergeKey:key}), true);
+  const pendingState = pending.state();
+  assert.equal(pending.canRetainUndo(after, label, before, {label:"Caps!", mergeKey:key}), false);
+  assert.deepEqual(pending.state(), pendingState, "a pending edit is simulated without being recorded or pruned");
+  pending.record(before, {label:"Caps", mergeKey:key}); pending.record(after, {label});
+  assert.deepEqual(pending.undo(), before);
+
+  const collapse = historyAPI.create({maxBytes:1000}); collapse.reset(snapshot(0), "Long original label");
+  collapse.record(before, {label:"Typing", mergeKey:key});
+  assert.equal(collapse.canRetainUndo(after, label, snapshot(0), {label:"Typing", mergeKey:key}), true);
+  collapse.record(snapshot(0), {label:"Typing", mergeKey:key}); collapse.record(after, {label});
+  assert.deepEqual(collapse.undo(), snapshot(0), "coalesced pending input can return to the prior snapshot");
+}
+
+{
   const h = historyAPI.create();
   assert.equal(h.current(), null);
   assert.equal(h.original(), null);

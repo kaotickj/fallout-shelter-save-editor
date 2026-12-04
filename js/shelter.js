@@ -522,6 +522,12 @@ app.controller('dwellerController', function ($scope) {
     _otherName = $scope.other.name;
   };
 
+  $scope.inspectActor = function (actor) {
+    if ($scope.save.dwellers.actors.indexOf(actor) === -1) return;
+    $scope.editOthers(actor);
+    $scope.section = "Others";
+  };
+
   $scope.maxhappinessAll = function () {
     var sum2 = Object.keys($scope.save.dwellers.dwellers).length;
     for (i = 0; i < sum2; i++)
@@ -1024,16 +1030,17 @@ app.controller('dwellerController', function ($scope) {
 
   function extractTeams() {
     $scope.save.vault.wasteland.teams.forEach(function (team) {
-      $scope.wastelandTeams.push({
+      var dweller = findDweller(team.dwellers[0]), actor = findActor(team.actors[0]);
+      if (dweller) $scope.wastelandTeams.push({
         teamIndex: team.teamIndex,
-        dweller: findDweller(team.dwellers[0]),
+        dweller: dweller,
         elapsedTimeAliveExploring: team.elapsedTimeAliveExploring,
         returnTripDuration: team.returnTripDuration,
         teamEquipment: team.teamEquipment
       });
-      $scope.wastelandTeams2.push({
+      if (actor) $scope.wastelandTeams2.push({
         teamIndex: team.teamIndex,
-        actor: findActor(team.actors[0]),
+        actor: actor,
         elapsedTimeAliveExploring: team.elapsedTimeAliveExploring,
         returnTripDuration: team.returnTripDuration,
         teamEquipment: team.teamEquipment
