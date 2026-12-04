@@ -68,8 +68,22 @@ assert.throws(() => normal(add(starterPlan, "storage", 0, 10)), /blueprints only
 assert.throws(() => normal(add(starterPlan, "power", 0, 10, 2)), /size 1 and level 1/);
 assert.throws(() => normal(add(starterPlan, "power", 0, 10, 1, 2)), /size 1 and level 1/);
 assert.throws(() => normal(add(add(starterPlan, "power", 0, 10), "power", 0, 13)), /same type/);
-assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/);
+assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/i);
 assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
 assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
+
+const rules = newVault.layoutRules(text);
+assert.equal(rules.terrain.filter(tile => tile.kind === "rock").length, starter.vault.rocks.length);
+assert.deepEqual(rules.terrain.filter(tile => tile.kind === "reserved"), [
+  {row:0,col:0,kind:"reserved"}, {row:0,col:1,kind:"reserved"}, {row:0,col:2,kind:"reserved"}
+]);
+assert.deepEqual(rules.review(plan).issues, []);
+const adjacent = add(add(starterPlan, "power", 0, 10), "power", 0, 13);
+assert.deepEqual(rules.review(adjacent).issues.map(issue => issue.roomId), [5, 6]);
+const moved = planner.edit(starterPlan, {action:"remove", id:3});
+const coversElevator = add(moved, "living", 1, 7);
+const warnings = rules.review(coversElevator).issues;
+assert(warnings.some(issue => issue.roomId === null && /floor 2/.test(issue.message)));
+assert(warnings.some(issue => issue.roomId === 3 && /covers a required starter elevator/i.test(issue.message)));
 console.log("PASS: exact new-vault export, native room shapes and IDs, starter state, layout and slot guards");

@@ -11,3 +11,57 @@
 #vault-planner .plan-room:focus-visible { outline:3px solid currentColor; outline-offset:-4px; }
 #vault-planner .plan-unlinked { border-style:dashed; }
 #vault-planner .plan-status { min-height:1.5em; }
+#vault-planner .plan-legend:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  list-style: none;
+  margin: .5rem 0;
+  padding: 0;
+}
+#vault-planner .plan-legend li { display: flex; align-items: center; gap: .4rem; }
+#vault-planner .plan-key { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; border: 1px solid currentColor; }
+#vault-planner .plan-rock {
+  color: var(--muted);
+  background: repeating-linear-gradient(135deg, transparent 0 4px, currentColor 4px 6px);
+}
+#vault-planner .plan-reserved {
+  color: var(--amber);
+  background:
+    repeating-linear-gradient(45deg, transparent 0 6px, currentColor 6px 7px),
+    repeating-linear-gradient(135deg, transparent 0 6px, currentColor 6px 7px);
+}
+#vault-planner .plan-terrain {
+  z-index: 1;
+  pointer-events: none;
+  opacity: .34;
+  border: 1px solid currentColor;
+}
+#vault-planner .plan-room { position: relative; }
+#vault-planner .plan-room.plan-blocked { border-color: var(--amber); }
+#vault-planner .plan-blocker-mark {
+  color: var(--panel);
+  background: var(--amber);
+  font-weight: bold;
+  line-height: 1;
+}
+#vault-planner .plan-room .plan-blocker-mark {
+  position: absolute;
+  z-index: 2;
+  top: 1px;
+  right: 1px;
+  padding: 1px 4px;
+}
+#vault-planner .plan-warnings { margin: .75rem 0; }
+#vault-planner .plan-warnings h3 { font-size: 1.1rem; }
+#vault-planner .plan-warnings ul { padding-inline-start: 1.25rem; }
+#vault-planner .plan-warnings li { margin: .35rem 0; }
+#vault-planner .plan-warning-room {
+  display: block;
+  padding: 0;
+  color: var(--amber);
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .15em;
+  white-space: normal;
+}

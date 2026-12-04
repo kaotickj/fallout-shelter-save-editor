@@ -54,34 +54,65 @@
     return plan;
   }
 
-  function additionsFor(plan, save) {
-    requireValid(!planner.validate(plan).disconnected.length, "Connect every room to the entrance before exporting.");
-    const native = planFromStarter(save).rooms;
-    const fixed = new Set(native.map(placementKey));
-    const placed = new Set(plan.rooms.map(placementKey));
-    requireValid(native.every(room => placed.has(placementKey(room))),
-      "Keep the three starter elevators at column 10 on floors 1, 2, and 3. Load starter layout to restore them.");
+  function layoutRules(save) {
+    const fixedRooms = planFromStarter(save).rooms;
+    const fixed = new Set(fixedRooms.map(placementKey));
+    const terrain = [
+      ...save.vault.rocks.map(({r, c}) => ({row:r, col:c, kind:"rock"})),
+      ...save.vault.ultracite.map(({r, c}) => ({row:r, col:c, kind:"reserved"}))
+    ];
+    // These cells represent the exterior to the left of the starter entrance.
+    for (let col = 0; col < 3; col++) terrain.push({row:0, col, kind:"reserved"});
+    const blocked = new Map(terrain.map(tile => [tileKey(tile.row, tile.col), tile.kind]));
 
-    const blocked = new Set([...save.vault.rocks, ...save.vault.ultracite].map(tile => tileKey(tile.r, tile.c)));
-    // The three cells to the left of the entrance represent the exterior.
-    for (let col = 0; col < 3; col++) blocked.add(tileKey(0, col));
-    const rooms = plan.rooms.filter(room => !fixed.has(placementKey(room)));
-    const starts = new Set(rooms.map(placementKey));
-    for (const room of rooms) {
-      const label = planner.catalog[room.type].label + " at " + location(room);
-      requireValid(Object.hasOwn(supported, room.type), label + " is available in blueprints only.");
-      requireValid(room.size === 1 && room.level === 1, label + " must be size 1 and level 1 for playable export.");
-      const width = planner.width(room);
-      for (let col = room.col; col < room.col + width; col++) {
-        requireValid(!blocked.has(tileKey(room.row, col)),
-          label + " crosses rock or reserved terrain at " + location({row:room.row, col}) + ".");
+    function review(plan) {
+      const {disconnected} = planner.validate(plan);
+      const issues = [];
+      for (const roomId of disconnected) {
+        issues.push({roomId, message:"Connect every room to the entrance before exporting."});
       }
-      if (room.type !== "elevator") {
-        const right = placementKey({type:room.type, row:room.row, col:room.col + width});
-        requireValid(!starts.has(right), label + " touches a room of the same type. Separate them before exporting.");
+      const placed = new Map(plan.rooms.map(room => [placementKey(room), room]));
+      const missing = fixedRooms.filter(room => !placed.has(placementKey(room)));
+      const missingTiles = new Set(missing.map(room => tileKey(room.row, room.col)));
+      if (missing.length) {
+        const floors = missing.map(room => room.row + 1).join(", ");
+        const label = missing.length === 1 ? "floor " : "floors ";
+        issues.push({roomId:null, message:"Restore the starter elevators at column 10 on " + label + floors + "."});
       }
+
+      const additions = plan.rooms.filter(room => !fixed.has(placementKey(room)));
+      const neighbors = new Set();
+      for (const room of additions) {
+        const warn = message => issues.push({roomId:room.id, message});
+        if (!Object.hasOwn(supported, room.type)) warn("Available in blueprints only.");
+        if (room.size !== 1 || room.level !== 1) warn("Must be size 1 and level 1 for playable export.");
+        const width = planner.width(room);
+        const crossed = new Set();
+        for (let col = room.col; col < room.col + width; col++) {
+          const tile = tileKey(room.row, col);
+          const kind = blocked.get(tile);
+          const cell = location({row:room.row, col});
+          if (kind && !crossed.has(kind)) {
+            warn("Crosses " + (kind === "rock" ? "rock" : "reserved terrain") + " at " + cell + ".");
+            crossed.add(kind);
+          }
+          if (missingTiles.has(tile)) warn("Covers a required starter elevator at " + cell + ".");
+        }
+        if (room.type !== "elevator") {
+          const right = placed.get(placementKey({type:room.type, row:room.row, col:room.col + width}));
+          if (right) {
+            neighbors.add(room.id);
+            neighbors.add(right.id);
+          }
+        }
+      }
+      for (const roomId of neighbors) {
+        issues.push({roomId, message:"Touches a room of the same type. Separate them before exporting."});
+      }
+      additions.sort((a, b) => a.row - b.row || a.col - b.col);
+      return {additions, disconnected, issues};
     }
-    return rooms.sort((a, b) => a.row - b.row || a.col - b.col);
+    return {terrain, review};
   }
 
   function createRoom(room, id, resourceKeys) {
@@ -125,7 +156,13 @@
     requireValid(typeof vaultNumber === "string" && /^[0-9]{3}$/.test(vaultNumber), "Enter a three-digit vault number.");
     requireValid(/^[123]$/.test(String(slot)), "Choose a Normal vault slot from 1 to 3.");
     const save = starter(text);
-    const additions = additionsFor(plan, save);
+    const {additions, issues} = layoutRules(save).review(plan);
+    if (issues.length) {
+      const {roomId, message} = issues[0];
+      const room = plan.rooms.find(room => room.id === roomId);
+      const label = room ? planner.catalog[room.type].label + " at " + location(room) + ". " : "";
+      throw new Error(label + message);
+    }
     const resources = Object.keys(save.vault.storage.resources);
     for (const room of additions) {
       const id = ++save.constructMgr.roomDeserializeID;
@@ -138,6 +175,7 @@
 
   return Object.freeze({
     starterPlan: text => planFromStarter(starter(text)),
+    layoutRules: text => layoutRules(starter(text)),
     compile
   });
 }));
