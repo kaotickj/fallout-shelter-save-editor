@@ -67,5 +67,7 @@ function runPetTests(source, preset) {
 }
 if(typeof require!=="undefined" && require.main===module) {
   const fs=require("node:fs"), path=require("node:path"), root=path.resolve(__dirname,"..");
-  console.log(runPetTests(fs.readFileSync(path.join(root,"js/pet-catalog.js"),"utf8")+"\n"+fs.readFileSync(path.join(root,"js/shelter.js"),"utf8"),JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"))));
+  const read=file=>fs.readFileSync(path.join(root,file),"utf8");
+  console.log(runPetTests(["js/pet-catalog.js","js/save-json.js","js/shelter.js"].map(read).join("\n"),
+    JSON.parse(read("presets/NewSave.json"))));
 }

@@ -258,6 +258,23 @@ async function regression(page) {
   await button(page, "Back to individual editing").click();
   await button(page, "Add dwellers").click();
   await page.getByRole("heading", {name:/Add dwellers at vault entrance/}).waitFor();
+
+  const individualName = "IndividualLevel.sav";
+  await upload(page, individualName, originalBytes);
+  await page.getByRole("button", {name:/^Dwellers(?:\s|$)/}).click();
+  await page.getByRole("button", {name:/Candidate One Example/}).click();
+  const level = page.locator("#field-22");
+  await level.fill("3");
+  assert.equal((await sessionSnapshot(page)).json, original, "The individual level remains a draft while typing");
+  const raised = codec.parse(original);
+  raised.dwellers.dwellers[0].experience.currentLevel = 3;
+  raised.dwellers.dwellers[0].experience.experienceValue = 16200;
+  const expectedLevel = codec.stringify(raised);
+  assert.equal(decrypt(await download(page, individualName)), expectedLevel, "Individual level exports include the matching Steam XP");
+  await level.fill("2");
+  await level.blur();
+  assert.match(await page.locator("#dweller-level-error").innerText(), /at least as high/);
+  assert.equal((await sessionSnapshot(page)).json, expectedLevel, "A rejected downgrade preserves level, XP and other records");
 }
 
 module.exports = {withBrowser, exportSelected};

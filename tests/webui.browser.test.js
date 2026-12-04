@@ -220,6 +220,11 @@ async function main() {
       const preset = JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
       // Simulate admission of the first resident for equipment tests.
       preset.dwellerSpawner.dwellersWaiting = preset.dwellerSpawner.dwellersWaiting.filter(w=>w.dwellerId!==preset.dwellers.dwellers[0].serializeId);
+      delete preset.dwellers.dwellers[0].equipedWeapon;
+      if(width===1440){
+        preset.dwellers.dwellers[0].skinColor=0x12000abc;
+        delete preset.dwellers.dwellers[0].hairColor;
+      }
       const encoded = await page.evaluate(save => {
         const bits = sjcl.codec.utf8String.toBits(JSON.stringify(save));
         return sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(new sjcl.cipher.aes(key),bits,iv));
@@ -288,6 +293,27 @@ async function main() {
         }
         await page.getByRole("button",{name:"Clear emergencies on reload",exact:true}).click();
         assert.equal(await canonical(await saveText()),await canonical(incidentExport),"Repeating emergency clearing must preserve the prepared save");
+        const legacy=JSON.parse(JSON.stringify(preset));
+        delete legacy.vault.LunchBoxesByType;
+        legacy.vault.LunchBoxesCount=4;
+        legacy.vault.ultracite=[{r:4,c:5}];
+        legacy.survivalW.collectedThemes={themeList:[
+          {id:"SyntheticPartial",type:"Theme",extraData:{partsCollectedCount:3,IsCrafted:false,IsNew:false}},
+          {id:"SyntheticFinished",type:"Theme",extraData:{partsCollectedCount:9,IsCrafted:true,IsNew:false}}
+        ]};
+        await page.locator("#sav_file").setInputFiles({name:"Legacy.sav",mimeType:"text/plain",buffer:Buffer.from(await encode(JSON.stringify(legacy)))});
+        await page.waitForFunction(()=>angular.element(document.body).scope().fileName==="Legacy.sav");
+        assert.equal(await page.locator("#field-4").inputValue(),"4");
+        assert.equal(await page.locator("#field-4").isEnabled(),true);
+        for (const id of ["#field-5","#field-6","#field-7"]) assert.equal(await page.locator(id).isDisabled(),true);
+        await page.locator("#field-4").fill("6");
+        await page.getByRole("button",{name:"Complete saved theme recipes",exact:true}).click();
+        await page.getByRole("button",{name:"Remove rocks",exact:true}).click();
+        legacy.vault.LunchBoxesCount=6;
+        legacy.vault.rocks=[];
+        legacy.survivalW.collectedThemes.themeList[0].extraData.partsCollectedCount=9;
+        legacy.survivalW.collectedThemes.themeList[0].extraData.IsNew=true;
+        assert.equal(await canonical(await saveText()),await canonical(JSON.stringify(legacy)),"Legacy vault actions preserve the box shape, completed themes and reserved terrain");
         await page.locator("#sav_file").setInputFiles({name:"Vault1.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
         await page.waitForFunction(()=>angular.element(document.body).scope().fileName==="Vault1.sav");
       }
@@ -301,7 +327,32 @@ async function main() {
       await visible(page.getByRole("heading",{name:"Dweller registry"}));
       await page.locator(".record-list:visible .list-group-item").first().click();
       await visible(page.getByLabel("First Name",{exact:true}));
+      if(width===1440){
+        const skin=page.getByLabel("Skin Color",{exact:true}),hair=page.getByLabel("Hair Color",{exact:true});
+        assert.equal(await skin.inputValue(),"000ABC","Packed RGB values with leading zeroes have six hex digits");
+        assert.equal(await hair.inputValue(),"","An older record with no hair color can still be edited");
+        const colors=()=>page.evaluate(()=>{
+          const {skinColor,hairColor}=angular.element(document.body).scope().dweller;
+          return [skinColor,hairColor];
+        });
+        await skin.fill("12-not-a-color");
+        await skin.blur();
+        assert.equal(await skin.getAttribute("aria-invalid"),"true");
+        assert.deepEqual(await colors(),[0x12000abc,undefined],"Malformed text must preserve the packed colors");
+        await skin.evaluate(input=>{
+          input.jscolor.fromString("112233");
+          input.dispatchEvent(new Event("change",{bubbles:true}));
+        });
+        assert.equal(await skin.getAttribute("aria-invalid"),"false");
+        await hair.fill("#abc");
+        assert.deepEqual(await colors(),[0x12112233,undefined],"A color draft must wait for a change or blur");
+        await hair.blur();
+        assert.deepEqual(await colors(),[0x12112233,0xffaabbcc],"Picker changes preserve alpha, and shorthand expands to six digits");
+      }
       await page.getByLabel("First Name",{exact:true}).fill("Overseer");
+      await page.getByLabel("Equipped Weapon",{exact:true}).selectOption({label:".32 Pistol"});
+      assert.equal(await page.locator("#special-0").count(),0);
+      assert.equal(await page.getByLabel("Level",{exact:true}).getAttribute("max"),"50");
       await page.getByRole("button",{name:"Max Stats"}).click();
       assert.equal(await page.locator("#pet-catalog-select option").count(),131);
       await page.locator("#pet-catalog-select").selectOption({label:await page.locator("#pet-catalog-select option").filter({hasText:"[sphynx_l]"}).textContent()});
@@ -413,6 +464,12 @@ async function main() {
       },output);
       assert.equal(decoded.vault.storage.resources.Nuka,4242);
       assert.equal(decoded.dwellers.dwellers[0].name,"Overseer");
+      assert.deepEqual(decoded.dwellers.dwellers[0].equipedWeapon,{id:"032Pistol",type:"Weapon",
+        hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false});
+      if(width===1440){
+        assert.equal(decoded.dwellers.dwellers[0].skinColor,0x12112233);
+        assert.equal(decoded.dwellers.dwellers[0].hairColor,0xffaabbcc);
+      }
       assert.ok(decoded.survivalW.recipes.includes("Vault33Suit"));
       const expectedPet = {id:"sphynx_l",type:"Pet",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false,extraData:{uniqueName:"Bastet",bonus:"FasterWastelandReturnSpeed",bonusValue:4}};
       assert.deepEqual(decoded.dwellers.dwellers[0].equippedPet,expectedPet);

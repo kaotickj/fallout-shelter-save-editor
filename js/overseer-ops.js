@@ -2,6 +2,16 @@
 var overseerOps = (function(){
   "use strict";
   function check(ok,msg){if(!ok)throw Error(msg);}
+  function record(value) { return value && typeof value === "object" && !Array.isArray(value); }
+  function owns(value, key) { return Object.prototype.hasOwnProperty.call(value, key); }
+  function dwellerId(parent, key) {
+    var id = parent?.[key];
+    return Number.isInteger(id) && id >= 0 && id <= 32767 &&
+      (typeof saveJSON === "undefined" || saveJSON.numberToken(parent, key) === String(id));
+  }
+  function isDwellerArrival(entry) {
+    return record(entry) && (entry.charType === "Dweller" || entry.charType === 1 || entry.charType === "1");
+  }
   function slot(id,type){return {id:id,type:type,hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false};}
   function inventory(s){check(s&&s.vault&&s.vault.inventory&&Array.isArray(s.vault.inventory.items),"Unsupported inventory structure.");return s.vault.inventory.items;}
   function choices(c,type){return type==="Weapon"?c.weapons:type==="Outfit"?c.outfits:type==="Junk"?c.junk:[];}
@@ -17,12 +27,18 @@ var overseerOps = (function(){
   function remove(s,item){var items=inventory(s),i=items.indexOf(item);check(i>=0,"Stored item no longer exists.");items.splice(i,1);}
   function allocate(s){
     var b=s.dwellers,q=s.dwellerSpawner;
-    check(b&&Array.isArray(b.dwellers)&&Array.isArray(b.actors)&&Number.isSafeInteger(b.id)&&b.id>=0&&q&&Array.isArray(q.dwellersWaiting),"Unsupported dweller manager or waiting queue.");
+    check(b&&Array.isArray(b.dwellers)&&Array.isArray(b.actors)&&dwellerId(b,"id")&&q&&Array.isArray(q.dwellersWaiting),"Unsupported dweller manager or waiting queue.");
     check(q.dwellersWaiting.length<10,"Entrance queue is full. Accept waiting dwellers in-game first.");
     check(b.dwellers.length<200,"Vault has reached 200 dwellers.");
-    var ids=b.dwellers.map(d=>d.serializeId);
-    check(ids.every(x=>Number.isSafeInteger(x)&&x>=0)&&new Set(ids).size===ids.length,"Invalid or duplicate dweller IDs.");
-    var id=Math.max.apply(null,[b.id].concat(ids))+1;check(id<2147483647,"Dweller ID overflow.");return id;
+    check(b.dwellers.every(row=>dwellerId(row,"serializeId")),"Invalid dweller IDs.");
+    var ids=b.dwellers.map(d=>d.serializeId), used=new Set(ids);
+    check(used.size===ids.length,"Duplicate dweller IDs.");
+    // The game stores resident IDs as signed shorts. Do not reuse a dangling
+    // entrance reference even when the allocation cursor wraps.
+    for (var entry of q.dwellersWaiting) if (isDwellerArrival(entry) && dwellerId(entry,"dwellerId")) used.add(entry.dwellerId);
+    var id=Math.max(b.id,...ids);
+    do { id=(id+1)%32768; } while (used.has(id));
+    return id;
   }
   function create(s,c,opts){
     var def=opts.uniqueId?c.unique.find(x=>x.id===opts.uniqueId):null;
@@ -55,6 +71,105 @@ var overseerOps = (function(){
     n.stats.stats.slice(1).forEach((x,i)=>{x.value=d.stats.stats[i+1].value;});
     ["skinColor","hairColor","outfitColor","hair","faceMask"].forEach(k=>{if(typeof d[k]==="string"||typeof d[k]==="number")n[k]=d[k];});return n;
   }
+  function residents(s) {
+    var rows = s?.dwellers?.dwellers;
+    check(Array.isArray(rows) && rows.every(record), "Unsupported dweller roster.");
+    return rows;
+  }
+  function equipResident(s, dweller, type, id, choices) {
+    check(residents(s).includes(dweller), "Select a resident from the current vault.");
+    check((type === "Weapon" || type === "Outfit") && typeof id === "string" && id &&
+      record(choices) && owns(choices, id), "Choose a known item for this equipment slot.");
+    var key = type === "Weapon" ? "equipedWeapon" : "equipedOutfit", item = dweller[key];
+    if (item == null) {
+      dweller[key] = slot(id, type);
+      return;
+    }
+    check(record(item) && (!owns(item, "type") || item.type === type) && item.extraData?.isRecipe !== true,
+      "This equipment slot has an unsupported item record.");
+    item.id = id;
+    if (!owns(item, "type")) item.type = type;
+    if (!owns(item, "hasBeenAssigned")) item.hasBeenAssigned = false;
+    if (!owns(item, "hasRandonWeaponBeenAssigned")) item.hasRandonWeaponBeenAssigned = false;
+  }
+  function maxSpecial(rows) {
+    check(Array.isArray(rows), "Unsupported dweller roster.");
+    var stats = rows.map(row => Array.isArray(row?.stats?.stats) ? row.stats.stats.slice(1, 8) : null);
+    check(stats.every(group => Array.isArray(group) && group.length === 7 &&
+      Array.from(group).every(stat => record(stat) && Number.isInteger(stat.value))),
+      "One or more dwellers have unsupported SPECIAL records.");
+    for (var group of stats) for (var stat of group) stat.value = 10;
+  }
+  function maxHappiness(s) {
+    var moods = residents(s).map(row => row.happiness);
+    check(moods.every(mood => record(mood) && Number.isFinite(mood.happinessValue)),
+      "One or more dwellers have unsupported happiness records.");
+    for (var mood of moods) mood.happinessValue = 100;
+  }
+  function healAll(s) {
+    var records = residents(s).map(row => row.health);
+    check(records.every(health => record(health) && Number.isFinite(health.healthValue) &&
+      health.healthValue >= 0 && (!owns(health, "permaDeath") || typeof health.permaDeath === "boolean")),
+      "One or more dwellers have unsupported health records.");
+    var living = records.filter(health => health.healthValue > 0 && health.permaDeath !== true);
+    check(living.every(health => Number.isFinite(health.maxHealth) && health.maxHealth > 0 &&
+      Number.isFinite(health.radiationValue)), "One or more dwellers have unsupported health records.");
+    for (var health of living) {
+      health.radiationValue = 0;
+      health.healthValue = health.maxHealth;
+    }
+    return living.length;
+  }
+  function acceptWaiting(s) {
+    var spawner = s?.dwellerSpawner, queue = spawner?.dwellersWaiting;
+    var teams = s?.vault?.wasteland?.teams;
+    check(Array.isArray(queue) && queue.every(record) && !owns(spawner, "dwellersOrderNodes") &&
+      Array.isArray(teams) && teams.every(team => Array.isArray(team?.dwellers)),
+      "Unsupported entrance queue or expedition list. Admit residents in the game.");
+    var roster = new Map(), waitingCounts = new Map();
+    for (var dweller of residents(s)) {
+      if (dwellerId(dweller, "serializeId"))
+        roster.set(dweller.serializeId, roster.has(dweller.serializeId) ? null : dweller);
+    }
+    for (var entry of queue) {
+      if (isDwellerArrival(entry) && dwellerId(entry, "dwellerId"))
+        waitingCounts.set(entry.dwellerId, (waitingCounts.get(entry.dwellerId) || 0) + 1);
+    }
+    var away = new Set();
+    for (var team of teams) for (var id of team.dwellers)
+      if (typeof id === "number" || typeof id === "string" && id.trim()) away.add(Number(id));
+    var remaining = queue.filter(entry => {
+      if (!isDwellerArrival(entry) || owns(entry, "serializeId") || !dwellerId(entry, "dwellerId") ||
+          waitingCounts.get(entry.dwellerId) !== 1 || away.has(entry.dwellerId)) return true;
+      var dweller = roster.get(entry.dwellerId);
+      return !dweller || !(entry.newDweller === true || !owns(entry, "newDweller")) ||
+        dweller.health?.permaDeath === true || !Number.isFinite(dweller.health?.healthValue) || dweller.health.healthValue <= 0 ||
+        (owns(dweller, "savedRoom") && dweller.savedRoom !== -1) ||
+        dweller.WillGoToWasteland || dweller.WillBeEvicted || dweller.IsEvictedWaitingForFollowers;
+    });
+    var count = queue.length - remaining.length;
+    if (count) spawner.dwellersWaiting = remaining;
+    return count;
+  }
+  var roomUnlockIds = [
+    "StorageUnlock", "MedbayUnlock", "SciencelabUnlock", "OverseerUnlock", "RadioStationUnlock",
+    "WeaponFactoryUnlock", "GymUnlock", "DojoUnlock", "ArmoryUnlock", "ClassUnlock",
+    "OutfitFactoryUnlock", "CardioUnlock", "BarUnlock", "GameRoomUnlock", "BarberShopUnlock",
+    "PowerPlantUnlock", "WaterroomUnlock", "HydroponicUnlock", "NukacolaUnlock", "DesignFactoryUnlock"
+  ];
+  function unlockRooms(s) {
+    var mgr = s?.unlockableMgr;
+    check(mgr && Array.isArray(mgr.objectivesInProgress) &&
+      mgr.objectivesInProgress.every(row => record(row) && typeof row.objectiveID === "string") &&
+      [mgr.completed, mgr.claimed].every(list => Array.isArray(list) && list.every(id => typeof id === "string")),
+      "Unsupported room unlock records.");
+    var known = new Set(roomUnlockIds), claimed = new Set(mgr.claimed);
+    var missing = roomUnlockIds.filter(id => !claimed.has(id));
+    mgr.objectivesInProgress = mgr.objectivesInProgress.filter(row => !known.has(row.objectiveID));
+    mgr.completed = mgr.completed.filter(id => !known.has(id));
+    mgr.claimed = mgr.claimed.concat(missing);
+    return missing.length;
+  }
   function codes(c,key){return key==="dwellers"?c.unique.filter(x=>/^L_/.test(x.id)&&x.rarity==="Legendary").map(x=>x.id):key==="breeds"?c.pets.map(x=>x.breedCode):(c[key]||[]).map(x=>x.code);}
   function collect(s,c,key){
     check(["weapons","outfits","junk","pets","breeds","dwellers"].includes(key)&&s.survivalW&&typeof s.survivalW==="object"&&!Array.isArray(s.survivalW),"Unsupported Survival Guide.");
@@ -75,5 +190,7 @@ var overseerOps = (function(){
     (s.vault.rooms||[]).forEach(r=>["dwellers","deadDwellers"].forEach(k=>{if(Array.isArray(r[k]))r[k].forEach(id=>{if(typeof id==="number"&&!ids.has(id))issues.push("Room "+r.deserializeID+" "+k+": missing "+id);});}));
     return issues;
   }
-  return {choices:choices,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,audit:audit};
+  return {choices:choices,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,audit:audit,
+    equipResident:equipResident,maxSpecial:maxSpecial,maxHappiness:maxHappiness,healAll:healAll,
+    acceptWaiting:acceptWaiting,unlockRooms:unlockRooms};
 })();

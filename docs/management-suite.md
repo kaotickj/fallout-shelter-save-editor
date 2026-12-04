@@ -12,6 +12,8 @@ Independently implemented for the existing AngularJS editor. Functional referenc
 - Append missing Survival Guide entries without altering existing entries or recipe unlocks.
 - CSV statistics export with formula-injection mitigation; read-only room and entrance reference audit.
 
+Individual level increases on Steam 2.7.0 use the same XP and eligibility checks as batch level increases. The level is applied when you leave the input. Older save formats retain their level field workflow.
+
 ## Selected dweller batch editing
 
 Open **Dwellers → Batch edit** and select living adult residents in the vault. **Select visible** adds eligible residents matching the current filters. Fill in the fields to change, review each resident in **Preview batch edit**, and apply the batch. **Undo** restores the entire batch in one step.
