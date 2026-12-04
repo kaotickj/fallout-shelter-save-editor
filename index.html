@@ -126,7 +126,7 @@
         <button type="button" class="btn btn-primary" ng-click="download()" ng-disabled="session.loading"><span class="glyphicon glyphicon-download-alt" aria-hidden="true"></span> Save vault</button>
       </div>
     </div>
-    <div class="session-toolbar" ng-show="fileName" ng-cloak data-history-controls aria-label="Editing history">
+    <div class="session-toolbar" ng-show="fileName" ng-cloak data-history-controls role="group" aria-label="Editing history">
       <button type="button" class="btn btn-default" id="session-undo" ng-click="sessionUndo()" ng-disabled="!session.canUndo || session.loading" ng-attr-title="{{session.undoLabel || 'No earlier edit'}}">Undo</button>
       <button type="button" class="btn btn-default" id="session-redo" ng-click="sessionRedo()" ng-disabled="!session.canRedo || session.loading" ng-attr-title="{{session.redoLabel || 'No later edit'}}">Redo</button>
       <span class="session-edit-state">{{session.error ? 'Edit needs attention' : session.dirty ? 'Vault has changes' : 'Vault matches imported state'}}</span>
@@ -198,7 +198,7 @@
       <div class="session-grid session-recovery">
         <section class="session-card" ng-show="fileName" aria-labelledby="session-restore-heading">
           <h3 id="session-restore-heading">Restore the imported vault</h3>
-          <p>Return this vault to the state it had when imported. This restoration is an edit you can undo. Original seasonal files remain available in their own tab.</p>
+          <p>Return this vault to the state it had when imported. Restoration participates in undo history, within its memory limit. Original seasonal files remain available in their own tab.</p>
           <button type="button" class="btn btn-default" id="session-restore" ng-click="sessionRestore()" ng-disabled="(!session.dirty && !session.error) || session.loading">Restore imported vault</button>
         </section>
         <section class="session-card" aria-labelledby="session-recover-heading">

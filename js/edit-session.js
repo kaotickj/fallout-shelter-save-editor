@@ -109,7 +109,8 @@ var editingSession = (function () {
       var value = {vault: originals.vault.json};
       history.record(value, {label: "Restore imported vault"});
       replace(value);
-      state.status = "[RESTORED] Imported vault state restored. Undo returns to your previous valid edits.";
+      state.status = "[RESTORED] Imported vault state restored. " + (history.state().canUndo ?
+        "Undo returns to your previous valid edits." : "No earlier state remains within the history budget.");
     };
     scope.sessionReview = function () {
       scope.section = "changes";
