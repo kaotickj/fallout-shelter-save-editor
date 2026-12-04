@@ -100,9 +100,10 @@ h1 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
 .command-bar { padding: 15px 0; gap: 12px 20px; }
 .file-command { gap: 9px 14px; flex: 1; }
 .file-trigger { color: var(--green); font-size: 1rem; }
-.new-vault-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; white-space: nowrap; }
 .save-file-control { max-width: 360px; font-size: 1rem; padding: 5px 8px; background: #0003; }
-.save-file-control::file-selector-button { background: var(--green); color: var(--reverse); padding: 6px 10px; }
+.save-file-control::file-selector-button, .new-vault-button.btn { background: var(--green); color: var(--reverse); border: 1px solid var(--green); padding: 6px 10px; }
+.new-vault-button.btn { flex: none; font-size: 1rem; white-space: nowrap; }
+.new-vault-button.btn:hover, .new-vault-button.btn:focus { background: var(--bright); border-color: var(--bright); }
 .file-status { font-size: .875rem; }
 .export-command { gap: 8px; }
 .export-command label { font-size: .875rem; }
