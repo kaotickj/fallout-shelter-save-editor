@@ -1,0 +1,85 @@
+.family-picker { max-width: 430px; margin-bottom: 24px; }
+#family-dweller { width: 100%; min-height: 44px; text-overflow: ellipsis; }
+.family-tree { display: grid; gap: 18px; }
+.family-selected {
+  max-width: 100%;
+  justify-self: center;
+  min-width: min(250px, 100%);
+  border: 1px solid var(--line-strong);
+  border-top: 3px solid var(--green);
+  padding: 12px 18px;
+  background: var(--panel-raised);
+  text-align: center;
+}
+.family-selected h3 { margin: 0; overflow-wrap: anywhere; }
+.family-id { display: block; margin: 4px 0 0; color: var(--muted); font-size: .875rem; }
+.family-ancestry, .family-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.family-branch, .family-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.family-branch { border-top: 2px solid var(--line-strong); }
+.family-branch h4, .family-card h4 { margin: 0 0 10px; }
+.family-branch-label { margin: 16px 0 8px; color: var(--muted); }
+.family-grandparents, .family-children { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.family-grandparents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.family-children { grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); }
+.family-card p:last-child { margin-bottom: 0; }
+.family-children + p { margin-top: 12px; }
+.family-partners { margin: 0; }
+.family-partners dd + dt { margin-top: 12px; }
+.family-partners dd { margin-top: 4px; }
+.family-link { min-width: 0; }
+.family-panel .family-person-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+}
+.family-reference { color: var(--muted); }
+[data-family-status]:not([data-family-status="resolved"]) {
+  padding: 8px 10px;
+  border: 1px dashed var(--line-strong);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 721px) {
+  .family-selected, .family-ancestry, .family-branch { position: relative; }
+  .family-selected::after, .family-branch::before {
+    position: absolute;
+    left: 50%;
+    height: 9px;
+    border-left: 1px solid var(--line-strong);
+    content: "";
+  }
+  .family-selected::after { top: calc(100% + 1px); }
+  .family-branch::before { bottom: calc(100% + 2px); }
+  .family-ancestry::before {
+    position: absolute;
+    top: -9px;
+    left: calc(25% - 4px);
+    right: calc(25% - 4px);
+    border-top: 1px solid var(--line-strong);
+    content: "";
+  }
+}
+@media (max-width: 720px) {
+  .family-ancestry, .family-details { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 420px) {
+  .family-grandparents { grid-template-columns: minmax(0, 1fr); }
+}
+@media (forced-colors: active) {
+  .family-selected, .family-branch, .family-card, .family-selected::after, .family-branch::before,
+  .family-ancestry::before, [data-family-status]:not([data-family-status="resolved"]) {
+    border-color: CanvasText;
+  }
+}

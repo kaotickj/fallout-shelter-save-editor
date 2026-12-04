@@ -66,7 +66,10 @@ function applyVault(scope, fileName, save, resetFilename) {
   scope.closeDweller(); scope.closeOther(); scope.closeTeam(); scope.actor = {};
   if (scope.petDraft) scope.petDraft.stored = null;
   if (scope.management) { scope.management.audit = []; scope.management.auditRan = false; }
-  if (resetFilename) document.getElementById("presetSaveName").value = fileName || "Vault1.sav";
+  if (resetFilename) {
+    document.getElementById("presetSaveName").value = fileName || "Vault1.sav";
+    scope.$broadcast("vault:imported");
+  }
 }
 
 function colorHack() {
