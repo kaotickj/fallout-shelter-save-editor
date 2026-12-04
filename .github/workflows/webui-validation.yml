@@ -31,6 +31,7 @@ jobs:
           node tests/edit-session.test.js
           node tests/handy-ops.test.js
           node tests/vault-plan.test.js
+          node tests/new-vault.test.js
           node tests/handy-controller.test.js
       - name: Install pinned browser test dependency
         run: |

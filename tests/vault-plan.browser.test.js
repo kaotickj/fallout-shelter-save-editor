@@ -26,6 +26,7 @@ async function main(){
   await page.locator("#vault-tab").click();
   await page.evaluate(()=>document.fonts.ready.then(()=>true));
   await page.getByRole("button",{name:"Vault planner",exact:true}).click();
+  await page.waitForFunction(()=>!document.getElementById("plan-load-starter").disabled);
   const afterBoot=[];
   page.on("request",r=>afterBoot.push(r.url()));
   await context.setOffline(true);
@@ -89,8 +90,36 @@ async function main(){
   assert.match(await page.locator("#plan-summary").textContent(),/3 planned.*0 disconnected/);
   assert.equal(await page.locator("#plan-selected").inputValue(),"", "an import clears a selection from the old draft");
   assert.equal(await page.getByRole("button",{name:"Save vault",exact:true}).count(),0);
+
+  await page.getByRole("button",{name:"Download playable vault"}).click();
+  assert.match(await page.locator("#plan-playable-status").textContent(),/starter elevators/);
+  await page.getByRole("button",{name:"Load starter layout"}).click();
+  assert.match(await page.locator("#plan-summary").textContent(),/^3 planned.*0 disconnected/);
+  await page.locator("#plan-type").selectOption("power");
+  await page.locator("#plan-row").fill("1");
+  await page.locator("#plan-col").fill("11");
+  await page.locator("#plan-size").fill("1");
+  await page.locator("#plan-level").fill("1");
+  await page.getByRole("button",{name:"Place room"}).click();
+  await page.getByLabel("Vault number").fill("168");
+  await page.getByLabel("Save slot").selectOption("3");
+  const playable = page.waitForEvent("download");
+  await page.getByRole("button",{name:"Download playable vault"}).click();
+  const vaultFile = await playable;
+  assert.equal(vaultFile.suggestedFilename(),"Vault3.sav");
+  const ciphertext = fs.readFileSync(await vaultFile.path(),"utf8");
+  const view = await page.evaluate(sav => {
+    const save = decodeVault(sav);
+    return {mode:save.vault.VaultMode, number:save.vault.VaultName, device:save.deviceName,
+      queued:save.dwellerSpawner.dwellersWaiting.length, residents:save.dwellers.dwellers.length,
+      rooms:save.vault.rooms.map(room=>[room.type,room.row,room.col,room.deserializeID]),
+      editorOpened:!!angular.element(document.body).scope().fileName};
+  },ciphertext);
+  assert.deepEqual(view,{mode:"Normal",number:"168",device:"",queued:7,residents:7,editorOpened:false,
+    rooms:[["Entrance",0,3,1],["FakeWasteland",0,0,2],["Elevator",0,9,3],["Elevator",1,9,4],["Elevator",2,9,5],["Geothermal",0,10,6]]});
+
   assert.deepEqual(afterBoot,[]);
-  console.log("390px browser flow passed: offline edit, validation, navigation, download, undo and reimport; no network requests.");
+  console.log("390px browser flow passed: offline blueprint and playable New Vault downloads; no network requests after boot.");
  } finally {if(browser)await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

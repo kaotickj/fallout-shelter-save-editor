@@ -185,7 +185,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     <main id="editor-main" tabindex="-1">
     <div ng-cloak data-nosnippet>
     <section class="row box" id="vault-planner" ng-show="section == 'planner'" aria-labelledby="plan-title">
-      <div class="panel-heading"><span class="eyebrow">DESIGN / PREVIEW</span><h2 id="plan-title">Vault planner</h2><p>Design a layout without opening a save. This prototype exports plans only, not playable .sav files.</p></div>
+      <div class="panel-heading"><h2 id="plan-title">Vault planner</h2><p>Design a layout without opening a save.</p></div>
       <p>Coordinates begin at 1. Floors increase downward. Use the controls or select a room on the map; the map scrolls on narrow screens.</p>
       <div class="plan-controls" role="group" aria-label="Placement and upgrades">
         <label>Room type <select class="form-control" id="plan-type"></select></label>
@@ -214,6 +214,21 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <button type="button" id="plan-reset" class="btn btn-default">Start fresh plan</button>
       </div>
       <p class="plan-status" id="plan-status" role="status" aria-live="polite"></p>
+      <form id="plan-new-vault" aria-labelledby="plan-new-vault-heading">
+        <h3 id="plan-new-vault-heading">New Vault</h3>
+        <p>Create a Normal-mode save with seven dwellers waiting outside. Keep the starter elevators and use connected size-one, level-one rooms.</p>
+        <div class="plan-controls">
+          <button type="button" id="plan-load-starter" class="btn btn-default" disabled>Load starter layout</button>
+          <label>Vault number <input class="form-control" id="plan-vault-number" inputmode="numeric" value="001" maxlength="3" required></label>
+          <label>Save slot <select class="form-control" id="plan-vault-slot">
+            <option value="1">Slot 1</option>
+            <option value="2">Slot 2</option>
+            <option value="3">Slot 3</option>
+          </select></label>
+          <button type="submit" id="plan-playable" class="btn btn-primary" disabled>Download playable vault</button>
+        </div>
+        <p class="plan-status" id="plan-playable-status" role="status" aria-live="polite"></p>
+      </form>
     </section>
     <section class="row box session-panel" id="session-panel" ng-show="section == 'changes'" aria-labelledby="session-heading" data-history-controls>
       <div class="panel-heading"><span class="eyebrow">EDIT / REVIEW / RECOVER</span><h2 id="session-heading">Changes &amp; backups</h2><p>Keep your originals. Review your edits. Return to an earlier state.</p></div>
@@ -1230,6 +1245,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/vault-plan.js"></script>
+  <script src="js/new-vault.js"></script>
   <script src="js/vault-plan-ui.js"></script>
   <script src="js/mission-controller.js"></script>
   <script src="js/season-controller.js"></script>

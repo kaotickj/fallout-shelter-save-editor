@@ -1,4 +1,4 @@
-/* Planner state stays separate from the editor and has no game-save writer. */
+/* Planner state and New Vault exports stay separate from the open editor session. */
 (function () {
   "use strict";
   const panel = document.getElementById("vault-planner");
@@ -67,7 +67,7 @@
     }
     if (rooms.some(room => room.id === otherId)) el("other").value = String(otherId);
     el("summary").textContent = (rooms.length - 1) + " planned rooms or elevators; " + disconnected.size + " disconnected." +
-      (disconnected.size ? " Disconnected rooms must be linked to the entrance before a playable export could pass validation." : "");
+      (disconnected.size ? " Disconnected rooms must be linked to the entrance before exporting a playable vault." : "");
     el("undo").disabled = history.length === 0;
 
     const fragment = document.createDocumentFragment();
@@ -137,7 +137,7 @@
   el("download").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(plan, null, 2) + "\n"], {type:"application/json"});
     window.saveAs(blob, "vault-plan.json");
-    el("status").textContent = "Plan export requested. This is not a game save.";
+    el("status").textContent = "Blueprint download requested.";
   });
 
   async function openPlan(file) {
@@ -173,5 +173,42 @@
     if (event.dataTransfer.files.length === 1) openPlan(event.dataTransfer.files[0]);
     else el("status").textContent = "Plan not loaded: Drop one plan file at a time.";
   }, true);
+
+  const newVault = window.newVault;
+  const playableStatus = el("playable-status");
+  let starterText;
+  async function loadBundledStarter() {
+    try {
+      const response = await fetch("presets/PlannerStarter.json");
+      if (!response.ok) throw new Error("The bundled starter could not be loaded.");
+      const text = await response.text();
+      newVault.starterPlan(text);
+      starterText = text;
+      el("load-starter").disabled = false;
+      el("playable").disabled = false;
+    } catch (error) {
+      playableStatus.textContent = "New Vault unavailable: " + error.message;
+    }
+  }
+  el("load-starter").addEventListener("click", () => attempt(() => {
+    go(newVault.starterPlan(starterText), "Starter layout loaded. Undo can recover your previous draft.");
+    playableStatus.textContent = "";
+  }));
+  el("new-vault").addEventListener("submit", event => {
+    event.preventDefault();
+    if (!starterText) return;
+    try {
+      const {filename, save} = newVault.compile(starterText, plan, {
+        vaultNumber:el("vault-number").value,
+        slot:el("vault-slot").value
+      });
+      window.validateVault(save);
+      window.encrypt(filename, save);
+      playableStatus.textContent = filename + " download requested for the selected Normal vault slot.";
+    } catch (error) {
+      playableStatus.textContent = "Vault not exported: " + error.message;
+    }
+  });
   render();
+  loadBundledStarter();
 }());
