@@ -5,11 +5,15 @@
   if (!panel || !window.vaultPlan) return;
 
   const core = window.vaultPlan;
+  const newVault = window.newVault;
   const el = id => document.getElementById("plan-" + id);
+  const playableStatus = el("playable-status");
   const roomActions = {move:"move", remove:"remove", "apply-level":"level", merge:"merge"};
   let plan = core.newPlan();
   let history = [];
   let importGeneration = 0;
+  let starterText;
+  let starterRules;
 
   function option(label, value) {
     const item = document.createElement("option");
@@ -55,22 +59,66 @@
     if (reveal) el("status").textContent = describe(room) + " selected.";
   }
 
-  function render(selectedId, otherId, reveal) {
-    const disconnected = new Set(core.validate(plan).disconnected);
-    const rooms = [...plan.rooms].sort((a, b) => a.row - b.row || a.col - b.col);
-    for (const id of ["selected", "other"]) {
-      const select = el(id);
-      select.replaceChildren(option("Choose a room", ""));
-      for (const room of rooms) {
-        if (room.id !== 1) select.add(option(describe(room), String(room.id)));
+  const roomsInMapOrder = () => [...plan.rooms].sort((a, b) => a.row - b.row || a.col - b.col);
+
+  function showWarnings(rooms, issues) {
+    const byRoom = new Map();
+    const list = document.createDocumentFragment();
+
+    for (const {roomId, message} of issues) {
+      if (roomId === null) {
+        const item = document.createElement("li");
+        item.textContent = message;
+        list.appendChild(item);
+      } else {
+        if (!byRoom.has(roomId)) byRoom.set(roomId, []);
+        byRoom.get(roomId).push(message);
       }
     }
-    if (rooms.some(room => room.id === otherId)) el("other").value = String(otherId);
-    el("summary").textContent = (rooms.length - 1) + " planned rooms or elevators; " + disconnected.size + " disconnected." +
-      (disconnected.size ? " Disconnected rooms must be linked to the entrance before exporting a playable vault." : "");
-    el("undo").disabled = history.length === 0;
+
+    for (const room of rooms) {
+      const messages = byRoom.get(room.id);
+      if (!messages) continue;
+      const item = document.createElement("li");
+      const select = document.createElement("button");
+      const reasons = document.createElement("span");
+      reasons.id = "plan-issue-" + room.id;
+      reasons.textContent = messages.join(" ");
+      select.type = "button";
+      select.className = "btn btn-link plan-warning-room";
+      select.textContent = describe(room);
+      select.setAttribute("aria-describedby", reasons.id);
+      select.addEventListener("click", () => {
+        chooseRoom(room.id, true);
+        el("grid").querySelector('[data-plan-room="' + room.id + '"]').focus();
+      });
+      item.append(select, reasons);
+      list.appendChild(item);
+    }
+
+    const count = byRoom.size;
+    const status = count === 1 ? "1 room blocks playable export." : count + " rooms block playable export.";
+    el("warning-summary").textContent = count ? status :
+      (issues.length ? "The starter layout needs attention." : "No layout blockers.");
+    el("warning-list").replaceChildren(list);
+    return byRoom;
+  }
+
+  function drawMap(rooms, selectedId) {
+    const review = starterRules ? starterRules.review(plan) : core.validate(plan);
+    const disconnected = new Set(review.disconnected);
+    const byRoom = starterRules ? showWarnings(rooms, review.issues) : new Map();
+    el("summary").textContent = (rooms.length - 1) + " planned rooms or elevators; " + disconnected.size + " disconnected.";
 
     const fragment = document.createDocumentFragment();
+    for (const tile of starterRules?.terrain ?? []) {
+      const terrain = document.createElement("span");
+      terrain.className = "plan-terrain plan-" + tile.kind;
+      terrain.style.gridRow = String(tile.row + 1);
+      terrain.style.gridColumn = String(tile.col + 1);
+      terrain.setAttribute("aria-hidden", "true");
+      fragment.appendChild(terrain);
+    }
     for (const room of rooms) {
       const button = document.createElement("button");
       button.type = "button";
@@ -79,18 +127,46 @@
       button.style.gridColumn = (room.col + 1) + " / span " + core.width(room);
       button.style.gridRow = String(room.row + 1);
       button.textContent = room.type === "elevator" ? "E" : core.catalog[room.type].label;
-      button.title = describe(room);
-      button.setAttribute("aria-label", describe(room) + (disconnected.has(room.id) ? ", disconnected" : ""));
+      let label = describe(room);
+      button.title = label;
+      if (disconnected.has(room.id)) label += ", disconnected";
+      if (byRoom.has(room.id)) {
+        button.classList.add("plan-blocked");
+        const mark = document.createElement("span");
+        mark.className = "plan-blocker-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "!";
+        button.appendChild(mark);
+        button.title += " · " + byRoom.get(room.id).join(" ");
+        label += ", blocks playable export";
+        button.setAttribute("aria-describedby", "plan-issue-" + room.id);
+      }
+      button.setAttribute("aria-label", label);
       button.dataset.planRoom = String(room.id);
       if (room.id === 1) {
         button.disabled = true;
       } else {
-        button.setAttribute("aria-pressed", "false");
+        button.setAttribute("aria-pressed", String(room.id === selectedId));
         button.addEventListener("click", () => chooseRoom(room.id, true));
       }
       fragment.appendChild(button);
     }
     el("grid").replaceChildren(fragment);
+  }
+
+  function render(selectedId, otherId, reveal) {
+    const rooms = roomsInMapOrder();
+    for (const id of ["selected", "other"]) {
+      const select = el(id);
+      select.replaceChildren(option("Choose a room", ""));
+      for (const room of rooms) {
+        if (room.id !== 1) select.add(option(describe(room), String(room.id)));
+      }
+    }
+    if (rooms.some(room => room.id === otherId)) el("other").value = String(otherId);
+    el("undo").disabled = history.length === 0;
+    playableStatus.textContent = "";
+    drawMap(rooms, selectedId);
     chooseRoom(selectedId, reveal);
   }
 
@@ -174,16 +250,16 @@
     else el("status").textContent = "Plan not loaded: Drop one plan file at a time.";
   }, true);
 
-  const newVault = window.newVault;
-  const playableStatus = el("playable-status");
-  let starterText;
   async function loadBundledStarter() {
     try {
       const response = await fetch("presets/PlannerStarter.json");
       if (!response.ok) throw new Error("The bundled starter could not be loaded.");
       const text = await response.text();
-      newVault.starterPlan(text);
+      starterRules = newVault.layoutRules(text);
       starterText = text;
+      el("legend").hidden = false;
+      el("warnings").hidden = false;
+      drawMap(roomsInMapOrder(), n("selected"));
       el("load-starter").disabled = false;
       el("playable").disabled = false;
     } catch (error) {
@@ -192,7 +268,6 @@
   }
   el("load-starter").addEventListener("click", () => attempt(() => {
     go(newVault.starterPlan(starterText), "Starter layout loaded. Undo can recover your previous draft.");
-    playableStatus.textContent = "";
   }));
   el("new-vault").addEventListener("submit", event => {
     event.preventDefault();

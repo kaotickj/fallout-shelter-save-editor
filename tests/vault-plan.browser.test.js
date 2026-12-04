@@ -93,8 +93,82 @@ async function main(){
 
   await page.getByRole("button",{name:"Download playable vault"}).click();
   assert.match(await page.locator("#plan-playable-status").textContent(),/starter elevators/);
-  await page.getByRole("button",{name:"Load starter layout"}).click();
+  const loadStarter = () => page.getByRole("button",{name:"Load starter layout"}).click();
+  const place = async (type, row, col, level = 1) => {
+    await page.locator("#plan-type").selectOption(type);
+    for (const [field,value] of Object.entries({row,col,level,size:1})) {
+      await page.locator("#plan-" + field).fill(String(value));
+    }
+    await page.getByRole("button",{name:"Place room"}).click();
+    assert.match(await page.locator("#plan-status").textContent(),/added/);
+  };
+  const issues = id => page.locator("#plan-issue-" + id);
+  const room = id => page.locator('[data-plan-room="' + id + '"]');
+
+  assert.equal(await page.getByRole("list",{name:"Plan map legend"}).isVisible(),true);
+  assert.equal(await page.locator("#plan-grid .plan-reserved").count(),3);
+  const starter = JSON.parse(fs.readFileSync(path.join(root,"presets/PlannerStarter.json"),"utf8"));
+  assert.equal(await page.locator("#plan-grid .plan-rock").count(),starter.vault.rocks.length);
+  assert.equal(await page.locator("#plan-grid .plan-rock").evaluateAll(tiles => tiles.some(tile =>
+    tile.style.gridRowStart === "4" && tile.style.gridColumnStart === "4" &&
+    getComputedStyle(tile).backgroundImage.includes("repeating-linear-gradient"))),true);
+  await loadStarter();
   assert.match(await page.locator("#plan-summary").textContent(),/^3 planned.*0 disconnected/);
+  assert.equal(await page.locator("#plan-warning-summary").textContent(),"No layout blockers.");
+
+  await place("living",1,1);
+  assert.match(await issues(5).textContent(),/reserved terrain at floor 1, column 1/i);
+  assert.match(await room(5).getAttribute("aria-label"),/blocks playable export/);
+  await room(5).click();
+  assert.equal(await page.locator("#plan-selected").inputValue(),"5","terrain does not intercept room selection");
+  await place("elevator",4,10);
+  await place("power",4,7);
+  await place("living",4,4);
+  assert.match(await issues(8).textContent(),/rock at floor 4, column 4/i);
+  assert.equal(await room(8).getAttribute("aria-describedby"),"plan-issue-8");
+  await place("storage",5,24,2);
+  assert.match(await issues(9).textContent(),/Connect every room.*blueprints only.*level 1/i);
+  await place("power",1,11);
+  await place("power",1,14);
+  assert.match(await issues(10).textContent(),/same type/);
+  assert.match(await issues(11).textContent(),/same type/);
+  await page.locator("#plan-warning-list").getByRole("button",{name:/Power generator · floor 1, col 14/}).click();
+  assert.equal(await page.locator("#plan-selected").inputValue(),"11");
+  assert.equal(await room(11).evaluate(button => document.activeElement === button),true);
+  await page.locator("#plan-row").fill("2");
+  await page.locator("#plan-col").fill("11");
+  await page.locator("#plan-move").click();
+  assert.equal(await issues(10).count(),0);
+  assert.equal(await issues(11).count(),0);
+  await page.getByRole("button",{name:"Undo plan edit"}).click();
+  assert.match(await issues(10).textContent(),/same type/);
+  assert.match(await issues(11).textContent(),/same type/);
+
+  await page.locator("#plan-selected").selectOption("3");
+  await page.locator("#plan-remove").click();
+  await place("diner",2,8);
+  assert.match(await page.locator("#plan-warning-list").textContent(),/starter elevators at column 10 on floor 2/);
+  assert.match(await issues(3).textContent(),/Covers a required starter elevator at floor 2, column 10/);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth+1),true);
+
+  const blockedDownloads = [];
+  page.on("download", download => blockedDownloads.push(download.suggestedFilename()));
+  await page.getByRole("button",{name:"Download playable vault"}).click();
+  assert.match(await page.locator("#plan-playable-status").textContent(),/^Vault not exported/);
+  const blueprint = page.waitForEvent("download");
+  await page.getByRole("button",{name:"Download plan"}).click();
+  const blockedBlueprint = await blueprint;
+  assert.deepEqual(blockedDownloads,["vault-plan.json"]);
+  const blockedText = fs.readFileSync(await blockedBlueprint.path(),"utf8");
+  assert.equal(core.decode(blockedText).rooms.find(r => r.id === 5).col,0);
+  await loadStarter();
+  assert.equal(await page.locator("#plan-warning-summary").textContent(),"No layout blockers.");
+  await page.locator("#plan-import").setInputFiles({name:"blocked-plan.json",mimeType:"application/json",buffer:Buffer.from(blockedText)});
+  await page.waitForFunction(()=>document.getElementById("plan-status").textContent.includes("Plan loaded"));
+  assert.match(await issues(8).textContent(),/rock at floor 4, column 4/i);
+  await loadStarter();
+  assert.equal(await page.locator("#plan-warning-list li").count(),0);
+  assert.equal(await page.locator(".plan-room.plan-blocked").count(),0);
   await page.locator("#plan-type").selectOption("power");
   await page.locator("#plan-row").fill("1");
   await page.locator("#plan-col").fill("11");
@@ -119,7 +193,7 @@ async function main(){
     rooms:[["Entrance",0,3,1],["FakeWasteland",0,0,2],["Elevator",0,9,3],["Elevator",1,9,4],["Elevator",2,9,5],["Geothermal",0,10,6]]});
 
   assert.deepEqual(afterBoot,[]);
-  console.log("390px browser flow passed: offline blueprint and playable New Vault downloads; no network requests after boot.");
+  console.log("390px browser flow passed: terrain, room warnings, unrestricted blueprint round trip, and guarded offline playable downloads.");
  } finally {if(browser)await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

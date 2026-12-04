@@ -204,9 +204,19 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <button type="button" id="plan-remove" class="btn btn-default">Remove selected room</button>
       </div>
       <p id="plan-summary"></p>
-      <div class="plan-scroll" tabindex="0" role="region" aria-label="Scrollable plan map">
+      <ul id="plan-legend" class="plan-legend" aria-label="Plan map legend" hidden>
+        <li><span class="plan-key plan-rock" aria-hidden="true"></span> Rock</li>
+        <li><span class="plan-key plan-reserved" aria-hidden="true"></span> Reserved terrain</li>
+        <li><span class="plan-key plan-blocker-mark" aria-hidden="true">!</span> Blocks playable export</li>
+      </ul>
+      <div class="plan-scroll" tabindex="0" role="region" aria-label="Scrollable plan map" aria-describedby="plan-legend">
         <div class="plan-grid" id="plan-grid"></div>
       </div>
+      <section class="plan-warnings" id="plan-warnings" aria-labelledby="plan-warning-title" hidden>
+        <h3 id="plan-warning-title">Playable export warnings</h3>
+        <p id="plan-warning-summary" role="status" aria-atomic="true"></p>
+        <ul id="plan-warning-list"></ul>
+      </section>
       <div class="plan-controls" role="group" aria-label="Plan files">
         <button type="button" id="plan-download" class="btn btn-primary">Download plan</button>
         <label>Open plan JSON <input type="file" id="plan-import" accept=".json,application/json"></label>

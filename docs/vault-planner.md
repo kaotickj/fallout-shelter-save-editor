@@ -12,6 +12,11 @@ disconnected rooms, merged rooms, upgrades and Storage rooms. They are
 independent of the playable export rules and are incompatible with the original
 FSSE .plan format.
 
+The map shows rocks and reserved terrain from the Normal starter. Rooms marked
+with an exclamation point block playable export. Select a room in the warning
+list to locate it on the map. You can still edit, import, and download a
+blueprint with warnings.
+
 ## Download a playable Normal vault
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at
