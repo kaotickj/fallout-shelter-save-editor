@@ -8,6 +8,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 
 ## Features
 
+- Undo and redo vault edits, review exact saved changes before export, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
@@ -46,7 +47,8 @@ Navigate to the web app hosted on GitHub Pages:
 
 1. Close the game and make a separate backup of the save you intend to edit.
 2. Copy that save to a location your browser or native file picker can read.
-3. Click **Open save** or **Choose save file** and select the local `.sav` copy. This imports the file into the editor without uploading it.
+3. Click **Open save** or **Choose save file** and select the local `.sav` copy. Compatible vault JSON and `.bkp` copies also work. This imports the file into the editor without uploading it.
+4. Open **Changes & backups** to download the retained original or a recovery bundle. The bundle contains original inputs, not your edited working save or undo history.
 
 ### Step 3: Edit Your Save File
 
@@ -62,8 +64,11 @@ Once the save file is loaded into the app:
 
 After making changes:
 
-- Click **Save vault** to download the modified save file.
+- Click **Save vault** to review the changed fields, then **Download reviewed vault** to export the reviewed state. If you edit the vault again, refresh the review before exporting.
+- Use **Undo** and **Redo** to revisit vault edits. **Restore imported vault** returns to the original imported state as an undoable change.
 - Keep a separate backup of the original before replacing any game files.
+
+Session history stays in memory and is bounded to 100 states and a 32 MB snapshot budget. Closing or reloading the editor clears it. Importing a replacement source or recovery bundle starts a new history context; the recovery bundle preserves the original bytes of the included vault and seasonal files.
 
 ### Step 5: Load the Edited Save File in Your Game
 
@@ -75,9 +80,9 @@ Seasonal progress: open **Seasonal** and load `spd.dat` separately. Add `nvf.dat
 
 ## Limitations
 
-- The web app currently supports basic save file modifications and may not cover every advanced feature of *Fallout Shelter*.
+- Coverage is defined by each tool's supported data and validation evidence. The editor does not yet include every advanced operation; the [development roadmap](docs/development-roadmap.md) tracks the remaining work, including deletion of individual Mr. Handies with reference cleanup.
 - Save extraction and restoration are separate from editing. Support for one save specimen or operation does not establish compatibility with every release, platform or seasonal vault.
-- The terminal converter rejects files larger than 30 MB; other file access limits depend on the browser or native wrapper.
+- File imports and complete recovery bundles have a 30 MB limit. Base64 and container overhead count toward the bundle limit, so large originals may need individual downloads.
 - Unlock All Recipes uses a refreshable weapon/outfit catalog (initially 381 IDs from Fallout Shelter 2.5.0), with a Legacy option (301 IDs). Both preserve existing unlocks. The [recipe catalog guide](docs/recipe-catalog.md) explains automatic upstream checks, local game-data extraction, and compatibility limits.
 
 To run the recipe regression tests locally, use `node tests/unlock-recipes.test.js` and `node tests/refresh-recipe-catalog.test.js` (no dependencies required).

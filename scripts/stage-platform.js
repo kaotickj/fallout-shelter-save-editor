@@ -14,6 +14,7 @@ for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ic
 const terminalAssets=["css/pipboy.css","js/pipboy-interface.js","js/pipboy-audio.js",
  "css/terminal-radio.css","js/terminal-radio.js",
  "css/seasonal.css","js/season-catalog.js","js/season-ops.js","js/season-controller.js",
+ "css/edit-session.css","js/backup-files.js","js/edit-history.js","js/edit-session.js",
  "assets/images/wasteland-vault.webp","assets/images/vault-technician.webp",
  ...["power","select","error","save","rotary","tab"].map(name=>"assets/audio/"+name+".wav")];
 for(const name of terminalAssets){

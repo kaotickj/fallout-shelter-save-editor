@@ -2,6 +2,72 @@ var key = [2815074099, 1725469378, 4039046167, 874293617, 3063605751, 3133984764
 var iv = sjcl.codec.hex.toBits("7475383967656A693334307438397532");
 sjcl.beware["CBC mode is dangerous because it doesn't protect message integrity."]();
 var isLoaded = false;
+var vaultReadSequence = 0;
+
+function validateVault(save) {
+  function reference(value) { return value == null || ["string", "number", "boolean"].indexOf(typeof value) !== -1; }
+  if (!save || typeof save !== "object" || Array.isArray(save) || !save.vault || !save.dwellers) {
+    throw new Error("This is not a vault save. Open seasonal companion files in the Seasonal tab.");
+  }
+  if (!Array.isArray(save.dwellers.dwellers) || !Array.isArray(save.dwellers.actors) ||
+      !save.vault.wasteland || !Array.isArray(save.vault.wasteland.teams) ||
+      save.dwellers.dwellers.concat(save.dwellers.actors).some(function (row) {
+        return !row || typeof row !== "object" || Array.isArray(row) || !reference(row.serializeId);
+      }) ||
+      save.vault.wasteland.teams.some(function (team) {
+        return !team || !Array.isArray(team.dwellers) || !Array.isArray(team.actors) ||
+          !team.dwellers.every(reference) || !team.actors.every(reference);
+      })) {
+    throw new Error("This vault has an unsupported resident or expedition structure. The current session was not replaced.");
+  }
+  return save;
+}
+
+function decodeVault(text) {
+  var raw = text.replace(/^\uFEFF/, "").trim();
+  if (raw.charAt(0) !== "{") {
+    raw = sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(
+      new sjcl.cipher.aes(key), sjcl.codec.base64.toBits(raw), iv));
+  }
+  return validateVault(saveJSON.parse(raw));
+}
+
+function editorScope() { return angular.element($('body').get(0)).scope(); }
+
+function readVaultFile(file) {
+  var scope = editorScope();
+  if (scope.session && scope.session.bundleLoading) return;
+  var ticket = ++vaultReadSequence;
+  if (scope.sessionSourceStarted) scope.sessionSourceStarted("vault");
+  scope.$applyAsync();
+  backupFiles.read(file, function (error, record) {
+    scope.$applyAsync(function () {
+      if (ticket !== vaultReadSequence) return;
+      try {
+        if (error) throw error;
+        var data = decodeVault(record.text);
+        applyVault(scope, file.name, data, true);
+        scope.registerOriginalFile("vault", record, data);
+        scope.section = "vault";
+      } catch (problem) {
+        if (scope.session) scope.session.status = "[BLOCKED] " + problem.message;
+        alert("Could not open save: " + problem.message);
+      }
+      if (scope.sessionSourceFinished) scope.sessionSourceFinished("vault");
+    });
+  });
+}
+
+function applyVault(scope, fileName, save, resetFilename) {
+  if (save) validateVault(save);
+  scope.save = save;
+  scope.fileName = fileName;
+  isLoaded = !!save;
+  scope.closeDweller(); scope.closeOther(); scope.closeTeam(); scope.actor = {};
+  if (scope.petDraft) scope.petDraft.stored = null;
+  if (scope.management) { scope.management.audit = []; scope.management.auditRan = false; }
+  if (resetFilename) document.getElementById("presetSaveName").value = fileName || "Vault1.sav";
+}
 
 function colorHack() {
   // Refresh the color preview without stealing keyboard focus.
@@ -55,66 +121,32 @@ $(document).ready(function () {
 
 function handleFileSelect(evt) {
   try {
-    evt.stopPropagation();
-    evt.preventDefault();
-    var f = evt.target.files[0];
-    if (!f) return;
-    var fileName = f.name;
-    if (f.size > 3e7) {
-      throw "File exceeds maximum size of 30MB"
-    }
-    if (f) {
-      var reader = new FileReader;
-      if (evt.target.id == "sav_file") {
-        reader.onload = function (evt2) {
-          try {
-            decrypt(evt2, fileName, reader.result)
-          } catch (e) {
-            alert("Error: " + e)
-          }
-        };
-        reader.readAsText(f)
-      } else if (evt.target.id == "json_file") {
-        reader.onload = function (evt2) {
-          try {
-            encrypt(evt2, fileName, reader.result)
-          } catch (e) {
-            alert("Error: " + e)
-          }
-        };
-        reader.readAsText(f)
-      }
-    }
-  } catch (e) {
-    alert("Error: " + e)
-  } finally {
-    evt.target.value = null
-  }
+    evt.stopPropagation(); evt.preventDefault();
+    var file = evt.target.files[0];
+    if (file) readVaultFile(file);
+  } catch (error) { alert("Error: " + (error.message || error)); }
+  finally { evt.target.value = null; }
 }
 
-function decrypt(evt, fileName, base64Str) {
-  var cipherBits = sjcl.codec.base64.toBits(base64Str);
-  var prp = new sjcl.cipher.aes(key);
-  var plainBits = sjcl.mode.cbc.decrypt(prp, cipherBits, iv);
-  var jsonStr = sjcl.codec.utf8String.fromBits(plainBits);
-  try {
-    edit(fileName, saveJSON.parse(jsonStr));
-    document.getElementById("presetSaveName").value = fileName;
-  } catch (e) {
-    throw "Decrypted file does not contain valid JSON: " + e
-  }
+function decrypt(evt, fileName, text) {
+  edit(fileName, decodeVault(text), typeof backupFiles === "undefined" ? null : backupFiles.source(fileName, text));
 }
 
 function encrypt(fileName, save) {
+  fileName = fileName.trim().replace(/\.(txt|json|bkp)$/i, "");
+  if (!/\.sav$/i.test(fileName)) fileName += ".sav";
+  if (typeof backupFiles !== "undefined") backupFiles.source(fileName, "");
   var compactJsonStr = saveJSON.stringify(save);
   var plainBits = sjcl.codec.utf8String.toBits(compactJsonStr);
   var prp = new sjcl.cipher.aes(key);
   var cipherBits = sjcl.mode.cbc.encrypt(prp, plainBits, iv);
   var base64Str = sjcl.codec.base64.fromBits(cipherBits);
+  var verified = sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(prp, sjcl.codec.base64.toBits(base64Str), iv));
+  if (verified !== compactJsonStr) throw Error("The encrypted vault did not match the reviewed save.");
   var blob = new Blob([base64Str], {
     type: "text/plain"
   });
-  saveAs(blob, fileName.replace(".txt", ".sav").replace(".json", ".sav"))
+  saveAs(blob, fileName);
   // Presentation notification after serialization succeeds and export is handed
   // to the platform. It carries no save data and does not alter the export.
   if (typeof window !== "undefined" && typeof window.CustomEvent === "function" && typeof window.dispatchEvent === "function") {
@@ -145,42 +177,28 @@ $('body .container .box')
   .on('drop', function (e) {
     $('.box').removeClass('hover').addClass('ready');
 
-    if ($(e.target).closest('[data-seasonal-panel]').length) {
+    if ($(e.target).closest('[data-seasonal-panel], [data-history-controls]').length) {
       e.preventDefault();
       return false;
     }
 
-    var file = e.originalEvent.dataTransfer.files[0],
-      fileName = file.name,
-      reader = new FileReader();
-    reader.onload = function (ev) {
-      try {
-        decrypt(ev, fileName, reader.result);
-      } catch (err) {
-        alert("Error: " + err);
-      }
-    };
-    reader.readAsText(file);
+    var file = e.originalEvent.dataTransfer.files[0];
+    if (file) readVaultFile(file);
     e.preventDefault();
     return false;
   });
 
 
 // Modifications
-function edit(fileName, save) {
-  if (!save || typeof save !== "object" || !save.vault || !save.dwellers) {
-    throw new Error("This is not a vault save. Open seasonal companion files in the Seasonal tab.");
-  }
-  isLoaded = true;
-  var scope = angular.element($('body').get(0)).scope();
-  scope.$apply(function () {
-    scope.save = save;
-    scope.fileName = fileName;
+function edit(fileName, save, sourceRecord) {
+  validateVault(save);
+  var scope = editorScope();
+  function accept() {
+    applyVault(scope, fileName, save, true);
+    if (scope.registerOriginalFile && sourceRecord) scope.registerOriginalFile("vault", sourceRecord, save);
     scope.section = "vault";
-    scope.closeDweller();
-    scope.closeOther();
-    scope.closeTeam();
-  });
+  }
+  if (scope.$root && scope.$root.$$phase) accept(); else scope.$apply(accept);
 }
 
 var app = angular.module('shelter', []);
@@ -189,7 +207,7 @@ app.controller('dwellerController', function ($scope) {
   $scope.section = 'vault';
   if (typeof window !== "undefined" && window.location && typeof URLSearchParams !== "undefined") {
     var initialView = new URLSearchParams(window.location.search).get("view");
-    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio" || initialView === "seasonal") $scope.section = initialView;
+    if (initialView === "decryptor" || initialView === "disclaimer" || initialView === "about" || initialView === "radio" || initialView === "seasonal" || initialView === "changes") $scope.section = initialView;
   }
 
   $scope.fileName = '';
@@ -281,10 +299,11 @@ app.controller('dwellerController', function ($scope) {
       return _save
     },
     set: function (val) {
-      _save = val;
+      _save = val || {};
       $scope.wastelandTeams = [];
       $scope.wastelandTeams2 = [];
       _vaultName = -1;
+      if (!val) { _lunchboxCount = _handyCount = _petCarrierCount = _starterPackCount = 0; return; }
       extractCount();
       extractTeams();
     }
@@ -559,6 +578,7 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.download = function () {
+    if ($scope.sessionReview) { $scope.sessionReview(); return; }
     try { encrypt(document.getElementById("presetSaveName").value, $scope.save); } catch(e) { alert("Export blocked: " + (e.message || e)); }
   };
 
@@ -1411,34 +1431,35 @@ app.controller('dwellerController', function ($scope) {
     $scope.overseerCatalog.weapons.forEach(p=>{$scope.dwellerweaponlist[p.id]=p.name;});
     $scope.overseerCatalog.outfits.forEach(p=>{$scope.dwelleroutfitslist[p.id]=p.name;});
   }
+  if (typeof editingSession !== "undefined") editingSession.attach($scope, {
+    replaceVault: function (data, name, resetFilename) { applyVault($scope, name, data, resetFilename); },
+    cancelReads: function () { ++vaultReadSequence; },
+    exportVault: function (data) { encrypt(document.getElementById("presetSaveName").value, data); },
+    decode: function (text, role) {
+      if (role === "vault") return decodeVault(text);
+      return seasonFiles.validate(seasonFiles.decode(text), role);
+    }
+  });
 });
 
 function preset(preset, saveFileName) {
-
-  /*
-  if(isLoaded){
-    if(window.location.href.indexOf("?") > -1){
-      window.location.href = window.location.href.substring(0,window.location.href.indexOf("?")) +  "?preset=" + preset + "?savename=" + saveFileName;
-    }else{
-      window.location.href = window.location.href +  "?preset=" + preset + "?savename=" + saveFileName;
-
-    }
-    throw new Error("There already is a savefile loaded.")
-
-  }  */ // Why does this matter?
-
-  file = "presets/" + preset + ".json";
-
+  var scope = editorScope();
+  if (scope.session && scope.session.bundleLoading) return;
+  var ticket = ++vaultReadSequence;
+  if (scope.sessionSourceStarted) scope.sessionSourceStarted("vault");
+  scope.$applyAsync();
   var xhr = new XMLHttpRequest();
-  xhr.onreadystatechange = readPreset;
-  xhr.open("GET", file, true);
-  xhr.send();
-
-  function readPreset() {
-    if (xhr.readyState == 4) {
-      var resp = saveJSON.parse(xhr.responseText);
-
-      edit(saveFileName, resp);
-    }
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4 || ticket !== vaultReadSequence) return;
+    try {
+      if (xhr.status !== 200) throw Error("The preset could not be loaded.");
+      var resp = validateVault(saveJSON.parse(xhr.responseText));
+      var record = typeof backupFiles === "undefined" ? null : backupFiles.source(preset + ".json", xhr.responseText);
+      edit(saveFileName, resp, record);
+    } catch (error) { alert("Could not open preset: " + error.message); }
+    if (scope.sessionSourceFinished) scope.sessionSourceFinished("vault");
+    scope.$applyAsync();
   };
+  xhr.open("GET", "presets/" + preset + ".json", true);
+  xhr.send();
 }

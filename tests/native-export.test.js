@@ -1,5 +1,5 @@
 "use strict";
-// Exercise the production download handler and Android text adapter with
+// Exercise the production download handler and Android byte adapter with
 // synthetic content. Native dialog rendering is covered by device testing.
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
@@ -41,12 +41,12 @@ async function testDesktopDownloads(){
     });
     return result;
   }
-  for(const name of ["spd.dat","spd-edited.dat","SPD.DAT","Vault1.sav","vault.json","vault-dwellers.csv"]){
+  for(const name of ["spd.dat","spd-edited.dat","SPD.DAT","Vault1.sav","Vault1.sav.bkp","spd.dat.bkp","vault.json","vault-dwellers.csv"]){
     const result=inspect(name);
     assert.equal(result.cancelled,false,"Supported export cancelled: "+name);
     assert.equal(result.options.defaultPath,path.join(root,"synthetic-documents",name));
   }
-  for(const name of ["spd.dat.exe","spd.dat.bkp","page.html","code.js","notes.txt","no-extension"]){
+  for(const name of ["spd.dat.exe","Vault1.bkp.exe","page.html","code.js","notes.txt","no-extension"]){
     const result=inspect(name);
     assert.equal(result.cancelled,true,"Unsupported export accepted: "+name);
     assert.equal(result.options,null);
@@ -58,18 +58,32 @@ async function testDesktopDownloads(){
 }
 
 async function runAndroidAdapter(blob,name,failure){
-  const result={begins:[],chunks:[],finished:0,aborted:0,alerts:[]};
+  const result={begins:[],chunks:[],bytes:[],finished:0,aborted:0,alerts:[]};
   let reading;
   const window={AndroidVaultExport:{
-    begin(filename,type){result.begins.push({filename,type});return failure!=="begin";},
-    append(chunk){result.chunks.push(chunk);return failure!=="append";},
+    begin(){assert.fail("Original downloads must never use the lossy text bridge");},
+    beginBinary(filename,type){result.begins.push({filename,type});return failure!=="begin";},
+    append(chunk){
+      result.chunks.push(chunk);
+      if(failure==="append")return false;
+      // Decode independently, as the Java bridge does for each complete group.
+      const bytes=Buffer.from(chunk,"base64");
+      assert.equal(bytes.toString("base64"),chunk,"Bridge chunks must be canonical independent base64");
+      result.bytes.push(bytes);
+      return true;
+    },
     finish(){result.finished++;return failure!=="finish";},
     abort(){result.aborted++;}
   }};
+  if(failure==="legacy")delete window.AndroidVaultExport.beginBinary;
   class FileReader{
-    readAsText(file,encoding){
-      assert.equal(encoding,"UTF-8");
-      reading=file.text().then(text=>{this.result=text;this.onload();});
+    readAsText(){assert.fail("Reading as text would strip a BOM and replace invalid UTF-8");}
+    readAsDataURL(file){
+      reading=file.arrayBuffer().then(bytes=>{
+        if(failure==="read"){this.onerror();return;}
+        this.result=failure==="url"?"invalid URL":"data:"+(file.type||"application/octet-stream")+";base64,"+Buffer.from(bytes).toString("base64");
+        this.onload();
+      });
     }
   }
   vm.runInNewContext(fs.readFileSync(path.join(root,"platforms/android/native-save.js"),"utf8"),{
@@ -88,18 +102,29 @@ async function testAndroidTransport(){
   assert.deepEqual(exported.begins,[{filename:"spd-edited.dat",type:"application/octet-stream"}]);
   assert.ok(exported.chunks.length>2);
   assert.ok(exported.chunks.every(chunk=>chunk.length<=32768));
-  assert.equal(exported.chunks.join(""),payload,"Chunking must preserve the encrypted text exactly");
+  assert.ok(exported.chunks.every(chunk=>chunk.length%4===0));
+  assert.deepEqual(Buffer.concat(exported.bytes),Buffer.from(payload),"Chunking must preserve the encrypted text exactly");
   assert.equal(exported.finished,1);
   assert.equal(exported.aborted,0);
   assert.deepEqual(exported.alerts,[]);
   for(const [name,type,content] of [
     ["Vault1.sav","text/plain",payload],
     ["vault.json","application/json",'{"name":"Café 测试 😀"}'],
-    ["vault-dwellers.csv","text/csv","name,level\nCafé,50\n"]
+    ["vault-dwellers.csv","text/csv","\ufeffname,level\r\nCafé,50\r\n"],
+    ["Vault1.sav.bkp","application/octet-stream",Buffer.concat([Buffer.from([0xef,0xbb,0xbf]),Buffer.from('{"name":"测试"}\r\n')])],
+    ["original.bkp","application/octet-stream",Buffer.from(Array.from({length:100003},(_,i)=>i%256))],
+    ["empty.json","application/json",Buffer.alloc(0)]
   ]){
     const result=await runAndroidAdapter(new Blob([content],{type}),name);
     assert.deepEqual(result.begins,[{filename:name,type}]);
-    assert.equal(result.chunks.join(""),content);
+    assert.deepEqual(Buffer.concat(result.bytes),Buffer.from(content),"Native bytes differ for "+name);
+    assert.equal(result.finished,1);
+    assert.deepEqual(result.alerts,[]);
+  }
+  for(const length of [1,2,3,24575,24576,24577,49152,49153]){
+    const bytes=Buffer.alloc(length,0xff);
+    const result=await runAndroidAdapter(new Blob([bytes]),"boundary.bkp");
+    assert.deepEqual(Buffer.concat(result.bytes),bytes,"Chunk boundary changed original bytes at "+length);
     assert.equal(result.finished,1);
     assert.deepEqual(result.alerts,[]);
   }
@@ -110,10 +135,18 @@ async function testAndroidTransport(){
     if(failure==="begin")assert.equal(result.chunks.length,0);
     if(failure!=="finish")assert.equal(result.finished,0);
   }
+  for(const failure of ["legacy","read","url"]){
+    const result=await runAndroidAdapter(blob,"Vault1.sav.bkp",failure);
+    assert.equal(result.alerts.length,1);
+    assert.equal(result.begins.length,0);
+    assert.equal(result.chunks.length,0);
+    assert.equal(result.finished,0);
+    assert.equal(result.aborted,0,"A failed preflight must not abort another active export");
+  }
 }
 
 (async()=>{
   await testDesktopDownloads();
   await testAndroidTransport();
-  console.log("PASS: native .dat export handling, existing formats, rejected extensions, and exact Android chunk transport");
+  console.log("PASS: native backup and existing export formats, rejected extensions, exact Android binary chunks and failed-transfer handling");
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -26,6 +26,9 @@ jobs:
           node tests/season-ops.test.js
           node tests/season-controller.test.js
           node tests/native-export.test.js
+          node tests/edit-history.test.js
+          node tests/backup-files.test.js
+          node tests/edit-session.test.js
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3
@@ -37,6 +40,7 @@ jobs:
           node tests/pipboy.browser.test.js
           node tests/radio.browser.test.js
           node tests/season.browser.test.js
+          node tests/editing-session.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4

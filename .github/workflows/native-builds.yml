@@ -65,6 +65,10 @@ jobs:
           node tests/unlock-recipes.test.js
           node tests/pet-instances.test.js
           node tests/management-suite.test.js
+          node tests/edit-history.test.js
+          node tests/backup-files.test.js
+          node tests/edit-session.test.js
+          node tests/native-export.test.js
       - name: Stage offline web assets
         run: node scripts/stage-platform.js desktop
       - name: Install pinned desktop dependencies
@@ -92,7 +96,8 @@ jobs:
             }
           }
           checkDirectory('web/assets');
-          for(const file of ['web/css/pipboy.css','web/js/pipboy-interface.js','web/js/pipboy-audio.js']){
+          for(const file of ['web/css/pipboy.css','web/js/pipboy-interface.js','web/js/pipboy-audio.js',
+            'web/css/edit-session.css','web/js/edit-session.js','web/js/edit-history.js','web/js/backup-files.js']){
             assert.deepEqual(extractFile(archive,path.normalize(file)),fs.readFileSync(file),'Packaged terminal runtime differs: '+file);
           }
           console.log('Verified packaged terminal artwork, sounds and interface runtime.');
@@ -152,6 +157,10 @@ jobs:
           gradle-version: '8.9'
       - name: Stage offline web assets
         run: node scripts/stage-platform.js android
+      - name: Validate original-file transport
+        run: |
+          node tests/backup-files.test.js
+          node tests/native-export.test.js
       - name: Provision Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
@@ -180,6 +189,10 @@ jobs:
           grep -Fx 'assets/css/pipboy.css' apk-entries.txt
           grep -Fx 'assets/js/pipboy-interface.js' apk-entries.txt
           grep -Fx 'assets/js/pipboy-audio.js' apk-entries.txt
+          for asset in css/edit-session.css js/edit-session.js js/edit-history.js js/backup-files.js js/native-save.js; do
+            grep -Fx "assets/$asset" apk-entries.txt
+            unzip -p "$apk" "assets/$asset" | cmp - "platforms/android/app/src/main/assets/$asset"
+          done
           while IFS= read -r -d '' asset; do
             grep -Fx "assets/$asset" apk-entries.txt
             unzip -p "$apk" "assets/$asset" | cmp - "$asset"
