@@ -101,6 +101,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <link rel="stylesheet" href="css/seasonal.css?v=1">
   <link rel="stylesheet" href="css/edit-session.css?v=1">
   <link rel="stylesheet" href="css/handy.css?v=1">
+  <link rel="stylesheet" href="css/family.css">
   <link rel="stylesheet" href="css/vault-plan.css">
 </head>
 
@@ -162,6 +163,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     <nav class="row tabs" aria-label="Editor sections" ng-cloak>
       <button type="button" class="tab" id="vault-tab" ng-click="section = 'vault'" ng-class="{ 'active': section == 'vault' }" ng-attr-aria-current="{{section == 'vault' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-home" aria-hidden="true"></span> Vault <small>{{ save.vault.VaultName }}</small></button>
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'dwellers'" ng-class="{ 'active': section == 'dwellers' }" ng-attr-aria-current="{{section == 'dwellers' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-user" aria-hidden="true"></span> Dwellers <small>{{ save.dwellers.dwellers.length }}</small></button>
+      <button type="button" class="tab" ng-show="fileName" ng-click="section = 'family'" ng-class="{active: section == 'family'}" ng-attr-aria-current="{{section == 'family' ? 'page' : 'false'}}" aria-controls="family">Family tree</button>
       <button type="button" class="tab" ng-hide="!save.dwellers" ng-click="section = 'Others'" ng-class="{ 'active': section == 'Others' }" ng-attr-aria-current="{{section == 'Others' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-th-large" aria-hidden="true"></span> Others <small>{{ save.dwellers.actors.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams.length" ng-click="section = 'wastelandD'" ng-class="{ 'active': section == 'wastelandD' }" ng-attr-aria-current="{{section == 'wastelandD' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-globe" aria-hidden="true"></span> Explorers <small>{{ wastelandTeams.length }}</small></button>
       <button type="button" class="tab" ng-hide="!wastelandTeams2.length" ng-click="section = 'wastelandH'" ng-class="{ 'active': section == 'wastelandH' }" ng-attr-aria-current="{{section == 'wastelandH' ? 'page' : 'false'}}"><span class="glyphicon glyphicon-cog" aria-hidden="true"></span> Mr. Handies <small>{{ wastelandTeams2.length }}</small></button>
@@ -647,6 +649,70 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
       </div>
     </div>
+
+    <script type="text/ng-template" id="family-link.html">
+      <button type="button" class="btn btn-default family-person-link" ng-if="link.status === 'resolved'" ng-click="showFamilyDweller(link.person.index, true)" ng-attr-aria-label="View {{link.person.label}}">
+        <span ng-bind="link.person.name"></span>
+        <span class="family-id" ng-if="link.person.id !== null">Dweller #{{link.person.id}}</span>
+      </button>
+      <span class="family-reference" ng-switch="link.status">
+        <span ng-switch-when="unrecorded">Not recorded</span>
+        <span ng-switch-when="unresolved">Unresolved ID #{{link.id}}</span>
+        <span ng-switch-when="ambiguous">Ambiguous ID #{{link.id}}</span>
+        <span ng-switch-when="invalid">Invalid reference</span>
+        <span ng-switch-when="self">Self-reference #{{link.id}}</span>
+      </span>
+    </script>
+
+    <section class="row box family-panel" id="family" ng-show="section == 'family'" ng-controller="familyController" aria-labelledby="family-title">
+      <div class="panel-heading">
+        <h2 id="family-title">Family tree</h2>
+        <p>Browse parents, grandparents, children and partners recorded in this save.</p>
+      </div>
+      <p ng-if="!family.people.length">There are no dwellers in this vault.</p>
+      <div ng-if="family.people.length">
+        <div class="family-picker">
+          <label for="family-dweller">Select a dweller</label>
+          <select id="family-dweller" class="form-control" ng-model="family.selected"
+            ng-options="person.index as person.label for person in family.people" ng-change="showFamilyDweller(family.selected)"></select>
+        </div>
+        <div ng-if="family.view" class="family-tree">
+          <header class="family-selected">
+            <h3 id="family-person" tabindex="-1" ng-bind="family.view.person.name"></h3>
+            <p class="family-id" ng-if="family.view.person.id !== null">Dweller #{{family.view.person.id}}</p>
+          </header>
+          <div class="family-ancestry">
+            <div class="family-branch" ng-repeat="branch in family.view.branches track by $index" data-family-branch>
+              <h4>Parent {{$index + 1}}</h4>
+              <div class="family-link" ng-repeat="link in [branch.parent] track by $index" data-family-link data-family-role="parent" ng-attr-data-family-status="{{link.status}}" ng-include="'family-link.html'"></div>
+              <p class="family-branch-label">Grandparents through this parent</p>
+              <ul class="family-grandparents">
+                <li class="family-link" ng-repeat="link in branch.grandparents track by $index" data-family-link data-family-role="grandparent" ng-attr-data-family-status="{{link.status}}" ng-include="'family-link.html'"></li>
+              </ul>
+            </div>
+          </div>
+          <div class="family-details">
+            <section class="family-card" aria-labelledby="family-children">
+              <h4 id="family-children">Children <span ng-if="family.view.children.length">({{family.view.children.length}})</span></h4>
+              <ul class="family-children" ng-if="family.view.children.length">
+                <li class="family-link" ng-repeat="link in family.view.children track by $index" data-family-link data-family-role="child" ng-attr-data-family-status="{{link.status}}" ng-include="'family-link.html'"></li>
+              </ul>
+              <p class="family-reference" ng-if="!family.view.childLookupAvailable">The ancestry ID is unavailable or ambiguous. Some child links could be missing.</p>
+              <p class="family-reference" ng-if="family.view.childLookupAvailable && !family.view.children.length">No child links found in the current roster.</p>
+            </section>
+            <section class="family-card" aria-labelledby="family-partners">
+              <h4 id="family-partners">Partners</h4>
+              <dl class="family-partners">
+                <dt>Current partner</dt>
+                <dd class="family-link" ng-repeat="link in [family.view.currentPartner] track by $index" data-family-link data-family-role="current-partner" ng-attr-data-family-status="{{link.status}}" ng-include="'family-link.html'"></dd>
+                <dt>Last recorded partner</dt>
+                <dd class="family-link" ng-repeat="link in [family.view.lastPartner] track by $index" data-family-link data-family-role="last-partner" ng-attr-data-family-status="{{link.status}}" ng-include="'family-link.html'"></dd>
+              </dl>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <div class="row box detail-panel" ng-show="section == 'Others'" ng-controller="handyController">
       <div class="panel-heading"><span class="eyebrow">03 / ACTORS</span><h2>Robots and other actors</h2><p>Select an actor to inspect its record and available actions.</p></div>
@@ -1247,6 +1313,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/mission-catalog.js"></script>
   <script src="js/mission-ops.js"></script>
   <script src="js/save-json.js"></script>
+  <script src="js/family-ops.js"></script>
   <script src="js/backup-files.js"></script>
   <script src="js/edit-history.js"></script>
   <script src="js/edit-session.js"></script>
@@ -1260,6 +1327,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/mission-controller.js"></script>
   <script src="js/season-controller.js"></script>
   <script src="js/handy-controller.js"></script>
+  <script src="js/family-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>
