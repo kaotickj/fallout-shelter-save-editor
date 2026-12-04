@@ -544,6 +544,47 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
               <select id="batch-weapon" class="form-control" ng-model="batch.fields.weapon" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.name for item in batch.weapons | orderBy:'name'"><option value="">Keep current weapon</option></select>
             </div>
           </div>
+          <fieldset class="batch-loadouts" ng-controller="dwellerLoadoutsController">
+            <legend>Gear loadouts</legend>
+            <p class="batch-reason">Saved in this browser. Use a loadout to fill the gear fields for your next preview.</p>
+            <p class="batch-error" role="alert" ng-if="loadouts.storageError">{{loadouts.storageError}}</p>
+            <div class="batch-fields">
+              <div>
+                <label for="batch-loadout-select">Saved loadout</label>
+                <select id="batch-loadout-select" class="form-control" ng-model="loadouts.selected" ng-change="loadouts.choose()"
+                  ng-options="entry.name as entry.name for entry in loadouts.entries" ng-disabled="!loadouts.entries.length">
+                  <option value="">Choose a loadout</option>
+                </select>
+                <p class="batch-reason" ng-if="loadouts.entry && loadouts.entry.available" ng-bind="loadouts.summary"></p>
+                <p class="batch-reason" ng-if="loadouts.entry && !loadouts.entry.available">Some gear in this loadout is unavailable in the current catalog.</p>
+                <div class="batch-actions">
+                  <button type="button" class="btn btn-default" ng-click="loadouts.use()"
+                    ng-disabled="!batch.supportedVersion || session.loading || !loadouts.entry.available">Use loadout</button>
+                  <button type="button" class="btn btn-default" id="batch-loadout-delete" ng-click="loadouts.requestDelete()"
+                    ng-attr-aria-expanded="{{!!loadouts.pendingDelete}}"
+                    ng-disabled="!loadouts.entry || loadouts.pendingDelete">Delete loadout</button>
+                </div>
+              </div>
+              <div>
+                <label for="batch-loadout-name">New loadout name</label>
+                <input id="batch-loadout-name" class="form-control" type="text" maxlength="60" ng-model="loadouts.name"
+                  ng-keydown="loadouts.nameKey($event)" ng-disabled="!!loadouts.storageError">
+                <div class="batch-actions">
+                  <button type="button" class="btn btn-default" ng-click="loadouts.save()"
+                    ng-disabled="!batch.supportedVersion || session.loading || !!loadouts.storageError || !loadouts.name || (!batch.fields.outfit && !batch.fields.weapon)">Save loadout</button>
+                </div>
+              </div>
+            </div>
+            <div ng-if="loadouts.pendingDelete" class="batch-loadout-confirm">
+              <p>Delete “{{loadouts.pendingDelete.name}}” from this browser?</p>
+              <div class="batch-actions">
+                <button type="button" class="btn btn-default" id="batch-loadout-confirm" ng-click="loadouts.delete()">Confirm delete</button>
+                <button type="button" class="btn btn-default" ng-click="loadouts.cancelDelete()">Cancel</button>
+              </div>
+            </div>
+            <p class="batch-error" role="alert" ng-if="loadouts.error">{{loadouts.error}}</p>
+            <p class="batch-loadout-status" role="status" ng-if="loadouts.status">{{loadouts.status}}</p>
+          </fieldset>
           <p class="batch-reason" ng-if="batch.fields.outfit || batch.fields.weapon">Replacing equipped items discards the previous gear in those slots.</p>
           <p class="batch-reason" ng-if="!batch.supportedVersion">Level and equipment changes are available for Fallout Shelter 2.7.0 saves.</p>
           <button type="submit" class="btn btn-default" ng-disabled="!batch.count || batchForm.$invalid || session.loading">Preview batch edit</button>
@@ -1394,6 +1435,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/family-ops.js"></script>
   <script src="js/dweller-batch.js"></script>
   <script src="js/dweller-batch-catalog.js"></script>
+  <script src="js/dweller-loadouts.js"></script>
   <script src="js/backup-files.js"></script>
   <script src="js/edit-history.js"></script>
   <script src="js/edit-session.js"></script>
@@ -1410,6 +1452,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/handy-controller.js"></script>
   <script src="js/family-controller.js"></script>
   <script src="js/dweller-batch-controller.js"></script>
+  <script src="js/dweller-loadouts-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js?v=2"></script>

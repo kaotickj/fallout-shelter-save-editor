@@ -13,6 +13,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Preview and apply one undoable batch of surname, level, outfit and weapon changes to selected dwellers. See [batch editing and supported saves](docs/management-suite.md#selected-dweller-batch-editing).
+- Save and reuse named outfit and weapon combinations in the batch editor. [Gear loadouts](docs/management-suite.md#gear-loadouts)
 - Open the read-only **Family tree** to follow recorded parents, grandparents, children and partners, with missing or ambiguous links marked in place.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
