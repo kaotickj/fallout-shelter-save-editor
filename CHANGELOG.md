@@ -438,3 +438,11 @@ See [editing sessions](docs/editing-session.md), the [development roadmap](docs/
 - **Undo**, **Redo** and **Changes & backups** remain optional. Export keeps exact-number serialization, encrypted-output verification, local original-file recovery and the existing native file flow. Seasonal companion preparation and downloads remain separate.
 
 See [editing sessions](docs/editing-session.md) for the corrected workflow. This save-flow fix does not expand any operation's game-acceptance scope.
+
+## 2026-12-04 | Our modding and radio resources
+
+### Added
+
+- Featured links to Plague's Voice Studio, Plagued Mods, Goodneighbor Blues and Plague Radio in Tools, with a short introduction on the welcome page.
+- An **Our resources** footer link and a shareable `?view=tools` address. Project and station links open separately so the current editor session stays open.
+- Native external-browser handling for the three exact project and station homepages. Voice Studio uses the existing GitHub destination rule; remote page loading inside the editor remains restricted.

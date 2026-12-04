@@ -779,6 +779,18 @@
           <a class="tool-card" href="https://github.com/kaotickj/fallout-shelter-save-editor"><span class="glyphicon glyphicon-console" aria-hidden="true"></span><strong>Source code</strong><span>Inspect the project, report bugs and view updates.</span></a>
           <a class="tool-card" href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span><strong>Disclaimer</strong><span>Read the project's purpose and responsible-use notes.</span></a>
         </div>
+        <section id="our-resources" aria-labelledby="our-resources-heading">
+          <h3 id="our-resources-heading" class="section-heading">Our resources</h3>
+          <p>From our workshop to your wasteland: voices, Fallout mods and independent radio.</p>
+          <p class="help-block">These project and station links open separately, keeping your editor session open.</p>
+          <div class="tools-grid">
+            <a class="tool-card" href="https://github.com/kaotickj/plagues-voice-studio" target="_blank" rel="noopener noreferrer"><strong>Plague's Voice Studio<span class="sr-only"> (opens in a new tab)</span></strong><span>Local AI voice production for mod dialogue, quest narration and radio voiceovers. Explore the source, setup guides and releases.</span></a>
+            <a class="tool-card" href="https://plagued-mods.com/" target="_blank" rel="noopener noreferrer"><strong>Plagued Mods<span class="sr-only"> (opens in a new tab)</span></strong><span>Our Fallout 4 workshop: original mods, building plans, tutorials and resources for fellow modders.</span></a>
+            <a class="tool-card" href="https://goodneighborblues.com/" target="_blank" rel="noopener noreferrer"><strong>Goodneighbor Blues<span class="sr-only"> (opens in a new tab)</span></strong><span>Original blues, smoky Chicago shuffles and late-night listening. Visit the music catalog and free live radio.</span></a>
+            <a class="tool-card" href="https://metalfixradio.com/" target="_blank" rel="noopener noreferrer"><strong>Plague Radio<span class="sr-only"> (opens in a new tab)</span></strong><span>Heavy metal for a dead world. Original music and Commonwealth broadcasts with Mister The Plague at MetalFixRadio.com.</span></a>
+          </div>
+          <p class="help-block">Both stations also play in the editor's <a href="?view=radio" ng-click="section = 'radio'; $event.preventDefault()">Radio tab</a>.</p>
+        </section>
       </div>
     </div>
 
@@ -1006,6 +1018,11 @@
       <h3>Compatibility and save conversion</h3>
       <p>Save locations and access depend on the game edition and device. Not all versions, platforms or catalog entries have been verified. The <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Fallout Shelter save decryptor and encryptor</a> converts compatible SAV and JSON files locally without changing the loaded vault. Check the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/COMPATIBILITY.md">save compatibility report</a> for tested operations and remaining limits.</p>
 
+      <section id="project-intro" aria-labelledby="project-intro-heading">
+        <h3 id="project-intro-heading">Our projects, beyond the vault</h3>
+        <p>Create mod dialogue and narration with <a href="https://github.com/kaotickj/plagues-voice-studio" target="_blank" rel="noopener noreferrer">Plague's Voice Studio<span class="sr-only"> (opens in a new tab)</span></a>, explore our Fallout 4 workshop at <a href="https://plagued-mods.com/" target="_blank" rel="noopener noreferrer">Plagued Mods<span class="sr-only"> (opens in a new tab)</span></a>, or find your next soundtrack at <a href="https://goodneighborblues.com/" target="_blank" rel="noopener noreferrer">Goodneighbor Blues<span class="sr-only"> (opens in a new tab)</span></a> and <a href="https://metalfixradio.com/" target="_blank" rel="noopener noreferrer">Plague Radio<span class="sr-only"> (opens in a new tab)</span></a>.</p>
+      </section>
+
       <section class="editor-faq" aria-labelledby="faq-heading">
         <p class="eyebrow">FIELD NOTES / BEFORE YOU EDIT</p>
         <h2 id="faq-heading">Fallout Shelter save editor FAQ</h2>
@@ -1054,6 +1071,7 @@
         <a href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()">Disclaimer</a>
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source code</a>
         <a href="?view=about" ng-click="section = 'about'; $event.preventDefault()">About</a>
+        <a href="?view=tools" ng-click="section = 'extras'; $event.preventDefault()">Our resources</a>
         <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/ACCESSIBILITY.md">Accessibility</a>
       </div>
     </footer>
