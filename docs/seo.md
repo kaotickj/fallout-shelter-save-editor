@@ -12,7 +12,7 @@ The legacy `SaveDecrypt.html` and `disclaimer.html` files declare the same canon
 
 ## Sitemap, robots and verification
 
-Keep `sitemap.xml` limited to canonical, publicly accessible pages. Its current `lastmod` is `2026-12-03`, reflecting this content update; update it only for meaningful content changes. Do not list duplicate `index.html`/query aliases, redirect stubs or private/generated save files.
+Keep `sitemap.xml` limited to canonical, publicly accessible pages. Its current `lastmod` is `2026-12-04`, reflecting the updated capability guide; update it only for meaningful content changes. Do not list duplicate `index.html`/query aliases, redirect stubs or private/generated save files.
 
 The applicable robots URL is `https://kaotickj.github.io/robots.txt`, at the hostname root. A `robots.txt` inside this project would be served at `/fallout-shelter-save-editor/robots.txt` and would not control crawling. At the December 3, 2026 audit, both URLs returned 404; Google's documented treatment of a robots 404 is no crawl restrictions. An origin-root change would affect other projects on the hostname and needs its own scope. See [Google's robots location and status-code rules](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec).
 
@@ -22,7 +22,9 @@ Retain the existing `googleec278e4685e67118.html` verification file. Its presenc
 
 Use a clear page title and description that match the visible editor and its compatibility limits. Save processing is local; optional radio makes a connection to the selected station. Do not describe the entire experience as network-free or imply that every mobile save can be extracted and restored.
 
-The title is `Fallout Shelter Save Editor | Free Online Editor`. Keep the description consistent across HTML, Open Graph, Twitter and JSON-LD. The `WebApplication` record uses the stable `#app` identifier and describes the image, supported features, help, license and release notes. Preserve the free price and unofficial status. Do not use the Fallout Shelter game version as the editor version or present an old native release as the current web build.
+The title is `Fallout Shelter Save Editor | Advanced Vault Tools`. Keep the description consistent across HTML, Open Graph, Twitter and JSON-LD. The `WebApplication` record uses the stable `#app` identifier and describes the image, supported features, help, license and release notes. Preserve the free price and unofficial status. Do not use the Fallout Shelter game version as the editor version or present an old native release as the current web build.
+
+Position the editor through implemented depth: vault and resident management, pets and recipes, guarded mission operations, seasonal companion tools, exact save handling, optional history and original-file recovery. Keep those capabilities visible in the guide as well as metadata. Avoid unsupported market rankings or implying room planning is the only remaining gap. Seasonal inspection is broader than the supported edits; vault history is session-only, and recovery bundles contain original inputs rather than current edits or saved history.
 
 The page permits large previews with `max-image-preview:large`. Dynamic editor and status containers use `data-nosnippet` so transient form labels and unloaded-vault placeholders are not the intended snippet source. Keep the static guide outside those containers. These presentation controls do not guarantee a particular search appearance; see [Google's robots metadata and snippet rules](https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag).
 
@@ -44,7 +46,7 @@ The current favicon is already 256 × 256. Google Search's favicon identity appl
 
 ## Static guide and maintenance checks
 
-Keep the getting-started and compatibility guide in the HTML source, readable without JavaScript and outside Angular's `ng-cloak` and `data-nosnippet` containers. It currently includes eight visible questions and answers as ordinary HTML, without `FAQPage` markup. The editor itself still requires JavaScript. Preserve one descriptive main heading, useful subheadings, accessible controls and ordinary links. Describe implemented operations, not planned room-layout tools or unqualified platform support.
+Keep the getting-started and compatibility guide in the HTML source, readable without JavaScript and outside Angular's `ng-cloak` and `data-nosnippet` containers. It currently includes ten visible questions and answers as ordinary HTML, without `FAQPage` markup. The editor itself still requires JavaScript. Preserve one descriptive main heading, useful subheadings, accessible controls and ordinary links. Describe implemented operations, not planned room-layout tools or unqualified platform support.
 
 For metadata/content updates:
 

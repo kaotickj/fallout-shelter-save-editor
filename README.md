@@ -2,13 +2,14 @@
 
 **[Open the free Fallout Shelter Save Editor online](https://kaotickj.github.io/fallout-shelter-save-editor/)**
 
-An unofficial, open-source Fallout Shelter save editor for compatible PC and mobile .sav files. Edit vault resources, dweller SPECIAL stats, equipment, pets, inventory and crafting recipes in your browser. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
+Advanced Fallout Shelter save editing, with detailed vault management, dedicated mission and seasonal tools, and original-file recovery. This unofficial, open-source editor works with compatible PC and mobile saves in your browser. Manage resources, dwellers, equipment, pets and crafting recipes; revisit vault edits with undo/redo and exact change reports; then save the current vault in one click. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
 
 For save conversion, use the [Fallout Shelter save decryptor and encryptor](https://kaotickj.github.io/fallout-shelter-save-editor/?view=decryptor).
 
 ## Features
 
 - Save the current vault in one click, optionally undo/redo edits or inspect exact changes, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
+- Preserve supported original numeric values and unknown fields through editing, history and export. Encrypted-output verification checks the serialized current vault; see the [save serialization limits](COMPATIBILITY.md#serialization).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.

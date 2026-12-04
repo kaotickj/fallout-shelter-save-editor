@@ -5,16 +5,16 @@
   <meta charset="utf-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fallout Shelter Save Editor | Free Online Editor</title>
-  <meta name="description" content="Free Fallout Shelter save editor for compatible .sav files. Edit caps, dwellers, pets and recipes, or convert SAV and JSON. Saves stay on your device.">
+  <title>Fallout Shelter Save Editor | Advanced Vault Tools</title>
+  <meta name="description" content="Advanced Fallout Shelter save editor for compatible saves, with vault, dweller, quest and seasonal tools, undo history and recovery. Free and local.">
   <meta name="robots" content="max-image-preview:large">
   <link rel="canonical" href="https://kaotickj.github.io/fallout-shelter-save-editor/">
   <link rel="icon" href="favicon.ico" type="image/x-icon">
   <link rel="shortcut icon" href="favicon.ico" type="image/x-icon">
 
   <!-- Open Graph Meta Tags -->
-  <meta property="og:title" content="Fallout Shelter Save Editor | Free Online Editor">
-  <meta property="og:description" content="Free Fallout Shelter save editor for compatible .sav files. Edit caps, dwellers, pets and recipes, or convert SAV and JSON. Saves stay on your device.">
+  <meta property="og:title" content="Fallout Shelter Save Editor | Advanced Vault Tools">
+  <meta property="og:description" content="Advanced Fallout Shelter save editor for compatible saves, with vault, dweller, quest and seasonal tools, undo history and recovery. Free and local.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://kaotickj.github.io/fallout-shelter-save-editor/">
   <meta property="og:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/assets/images/social-share.jpg">
@@ -27,8 +27,8 @@
 
   <!-- Twitter Meta Tags -->
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Fallout Shelter Save Editor | Free Online Editor">
-  <meta name="twitter:description" content="Free Fallout Shelter save editor for compatible .sav files. Edit caps, dwellers, pets and recipes, or convert SAV and JSON. Saves stay on your device.">
+  <meta name="twitter:title" content="Fallout Shelter Save Editor | Advanced Vault Tools">
+  <meta name="twitter:description" content="Advanced Fallout Shelter save editor for compatible saves, with vault, dweller, quest and seasonal tools, undo history and recovery. Free and local.">
   <meta name="twitter:image" content="https://kaotickj.github.io/fallout-shelter-save-editor/assets/images/social-share.jpg">
   <meta name="twitter:image:alt" content="Fallout Shelter Save Editor in a green Pip-Boy inspired terminal: free, local and open source.">
   <script type="application/ld+json">
@@ -39,7 +39,7 @@
     "name": "Fallout Shelter Save Editor",
     "url": "https://kaotickj.github.io/fallout-shelter-save-editor/",
     "mainEntityOfPage": "https://kaotickj.github.io/fallout-shelter-save-editor/",
-    "description": "Free Fallout Shelter save editor for compatible .sav files. Edit caps, dwellers, pets and recipes, or convert SAV and JSON. Saves stay on your device.",
+    "description": "Advanced Fallout Shelter save editor for compatible saves, with vault, dweller, quest and seasonal tools, undo history and recovery. Free and local.",
     "image": "https://kaotickj.github.io/fallout-shelter-save-editor/assets/images/social-share.jpg",
     "inLanguage": "en",
     "applicationCategory": "GameApplication",
@@ -48,9 +48,13 @@
     "browserRequirements": "JavaScript and access to a compatible save file. Internet is required for optional live radio.",
     "featureList": [
       "Local editing of compatible encrypted Fallout Shelter saves",
-      "Vault resources and dweller S.P.E.C.I.A.L. stats",
-      "Weapons, outfits, cataloged pets and crafting recipe unlocks",
+      "Vault resources, dweller S.P.E.C.I.A.L. stats and resident management",
+      "Weapons, outfits, cataloged pet creation and repair, and crafting recipe unlocks",
       "Guarded objective completion and quest-history replay",
+      "Seasonal companion-file inspection and guarded Sell Junk progress adjustments for the qualified Steam season",
+      "Vault undo and redo, exact change reports and one-click saving",
+      "Supported original numeric values and unknown fields preserved during save handling",
+      "Untouched original-file downloads and originals recovery bundles",
       "Local SAV to JSON and JSON to SAV conversion",
       "Optional live radio with Goodneighbor Blues and Plague Radio"
     ],
@@ -107,7 +111,7 @@
     <header class="terminal-header">
       <div class="brand">
         <div class="vault-emblem" aria-hidden="true"><svg viewBox="0 0 80 80" width="62" height="62" fill="none"><circle cx="40" cy="40" r="34" stroke="currentColor" stroke-width="4" stroke-dasharray="8 5"/><circle cx="40" cy="40" r="25" stroke="currentColor" stroke-width="2"/><path d="M40 15v12M40 53v12M15 40h12M53 40h12M31 31h18v18H31z" stroke="currentColor" stroke-width="3"/><circle cx="40" cy="40" r="4" fill="currentColor"/></svg></div>
-        <div><p class="eyebrow">VAULT-TEC INDUSTRIES / OVERSEER OS</p><h1>Fallout Shelter <span>Save Editor</span></h1><p class="brand-subtitle">A better vault starts with you.</p></div>
+        <div><p class="eyebrow">VAULT-TEC INDUSTRIES / OVERSEER OS</p><h1>Fallout Shelter <span>Save Editor</span></h1><p class="brand-subtitle">Vault management, down to the details.</p></div>
       </div>
       <div class="terminal-status" ng-cloak data-nosnippet>
         <span class="status-light" ng-class="{ 'online': fileName }"></span>
@@ -217,11 +221,11 @@
         <div class="welcome-copy">
           <p class="eyebrow welcome-kicker"><span class="ready-square" aria-hidden="true"></span>PERSONAL VAULT ASSISTANT / ONLINE</p>
           <h2>Welcome, Overseer.</h2>
-          <p class="welcome-intro">The future is in your hands.</p>
-          <p>Import your vault save to manage resources, residents and wasteland expeditions.</p>
+          <p class="welcome-intro">Fine-tune your vault. Keep a way back.</p>
+          <p>Manage residents, resources, equipment and missions. Explore seasonal tools, review vault changes and recover your originals.</p>
           <div class="drop-target">
             <svg class="save-cartridge" viewBox="0 0 64 64" fill="none" aria-hidden="true"><path d="M12 6h33l8 8v44H12zM21 6v18h23V6M21 58V37h24v21M30 10v9" stroke="currentColor" stroke-width="2.5"/><path d="M27 44h12M27 50h12" stroke="currentColor" stroke-width="2"/></svg>
-            <div class="drop-copy"><strong>Drop a .sav file here</strong><span>or select a file from your device</span><button type="button" data-open-save class="btn btn-primary">Choose save file</button></div>
+            <div class="drop-copy"><strong>Drop a save file here</strong><span>.sav, vault JSON or .bkp copies</span><button type="button" data-open-save class="btn btn-primary">Choose save file</button></div>
           </div>
           <p class="privacy-note">Your save is processed in this browser. Keep a backup of the original file.</p>
           <a class="converter-shortcut" href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Need to decrypt or encrypt a save?</a>
@@ -1010,11 +1014,15 @@
       <figure class="vault-landscape" aria-hidden="true"><img class="phosphor-art" src="assets/images/wasteland-vault.webp" alt="" width="1774" height="887" loading="lazy" decoding="async"><figcaption>SECURE YOUR FUTURE. BUILD A BETTER VAULT.</figcaption></figure>
       <p class="eyebrow">OVERSEER FIELD MANUAL</p>
       <h2 id="guide-heading" tabindex="-1">How to edit a Fallout Shelter save file</h2>
-      <p>Edit a compatible Fallout Shelter save directly in your browser. This free, unofficial, open-source editor lets you adjust vault resources, dweller S.P.E.C.I.A.L. stats, equipment, pets and cataloged crafting recipes. No account or installation is required. Your save contents stay on your device.</p>
-      <h3>Vault, dweller and inventory editing</h3>
-      <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and attributes; manage weapons, outfits and compatible pets. Management tools can add residents, unlock supported rooms and export dweller statistics. Box edits and other operations are guarded when a save structure is unsupported.</p>
+      <p>Advanced Fallout Shelter save editing, from day-to-day vault management to specialized mission and seasonal tools. This free, unofficial, open-source editor works with compatible saves directly in your browser. Save processing stays on your device, with no account or installation required.</p>
+      <h3>Vault, dweller and inventory tools</h3>
+      <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and S.P.E.C.I.A.L. attributes; manage weapons, outfits and crafting recipes. Create and equip catalog pets, use supported pet repairs, add residents, unlock supported rooms and export dweller statistics. Box edits and other operations are guarded when a save structure is unsupported.</p>
+      <h3>Missions and seasonal progress</h3>
+      <p>Complete or reset supported objectives, replay eligible quest-history entries, and inspect seasonal challenges, reward claims and quest prerequisites. Seasonal companion tools also prepare two guarded Sell Junk progress adjustments for the qualified Steam season. Rewards are claimed in game; seasonal exports are separate from your vault save.</p>
+      <h3>History, precision and recovery</h3>
+      <p>Undo or redo vault edits, inspect exact change reports, and save your current vault in one click. Save handling preserves supported original numeric values and unknown fields. Download untouched original files or a recovery bundle containing those originals. History is kept only for the current session; the bundle does not include edited saves or undo history. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/editing-session.md">editing session and recovery guide</a>.</p>
       <h3>Getting started</h3>
-      <ol><li>Close Fallout Shelter and make a separate backup of your original vault save.</li><li>Copy a compatible .sav file to a location your browser can access, then choose <strong>Open save</strong>.</li><li>Edit your vault, dwellers or inventory, then choose <strong>Save vault</strong> to download the modified file immediately. Undo, Redo and change review are optional.</li><li>Restore the edited file to the game's save location and load that vault in Fallout Shelter. Keep the original backup until you have verified the result.</li></ol>
+      <ol><li>Close Fallout Shelter and make a separate backup of your original vault save.</li><li>Copy a compatible .sav file, vault JSON or .bkp copy to a location your browser can access, then choose <strong>Open save</strong>.</li><li>Edit your vault, dwellers or inventory, then choose <strong>Save vault</strong> to download the modified file immediately. Undo, Redo and change review are optional.</li><li>Restore the edited file to the game's save location and load that vault in Fallout Shelter. Keep the original backup until you have verified the result.</li></ol>
       <h3>Compatibility and save conversion</h3>
       <p>Save locations and access depend on the game edition and device. Not all versions, platforms or catalog entries have been verified. The <a href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()">Fallout Shelter save decryptor and encryptor</a> converts compatible SAV and JSON files locally without changing the loaded vault. Check the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/COMPATIBILITY.md">save compatibility report</a> for tested operations and remaining limits.</p>
 
@@ -1033,7 +1041,7 @@
           </div>
           <div class="faq-answer">
             <h3>Where do I find a compatible save file?</h3>
-            <p>Use a .sav file from your installed game edition. Windows save locations vary by edition; Linux installations using Proton keep Windows game data inside a compatibility prefix. Android and iOS file access depends on the OS and installation. Being able to open this website does not grant access to protected game folders or guarantee save compatibility.</p>
+            <p>Use a .sav file from your installed game edition; compatible vault JSON and .bkp copies can also be opened. Windows save locations vary by edition; Linux installations using Proton keep Windows game data inside a compatibility prefix. Android and iOS file access depends on the OS and installation. Being able to open this website does not grant access to protected game folders or guarantee save compatibility.</p>
           </div>
           <div class="faq-answer">
             <h3>How do I convert SAV to JSON, or JSON to SAV?</h3>
@@ -1041,7 +1049,7 @@
           </div>
           <div class="faq-answer">
             <h3>Can I edit pets and unlock crafting recipes?</h3>
-            <p>You can manage compatible catalog pets in storage and equip eligible dwellers. Recipe tools add supported unlocks while preserving existing entries. Catalog coverage varies, and an unlocked recipe does not guarantee that every vault can craft it. Seasonal recipes may require particular workshops or vault types.</p>
+            <p>You can create compatible catalog pets, manage them in storage, equip eligible dwellers and apply supported catalog-based repairs. Recipe tools add supported unlocks while preserving existing entries. Catalog coverage varies, and an unlocked recipe does not guarantee that every vault can craft it. Seasonal recipes may require particular workshops or vault types.</p>
           </div>
           <div class="faq-answer">
             <h3>Can I complete objectives or replay quests?</h3>
@@ -1050,6 +1058,14 @@
           <div class="faq-answer">
             <h3>Does it support version 2.7.0 and Experimental vaults?</h3>
             <p>The <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/COMPATIBILITY.md">compatibility report</a> covers observed 1.13.13 and 2.7.0 saves, including Experimental vaults. Support is qualified by operation, rather than guaranteed for every save or catalog item. Unsupported structures are preserved or editing is blocked where guards exist. Review the report for in-game evidence and unverified cases.</p>
+          </div>
+          <div class="faq-answer">
+            <h3>Can I undo changes or restore my original save?</h3>
+            <p>Yes. <strong>Undo</strong> and <strong>Redo</strong> revisit edits to the loaded vault, and <strong>Restore imported vault</strong> returns it to its initial state. <strong>Changes &amp; backups</strong> offers exact change reports, untouched originals and recovery bundles. History clears when you close or reload the editor. Recovery bundles contain original input files, not your edited save or undo history.</p>
+          </div>
+          <div class="faq-answer">
+            <h3>Can I build rooms or plan a vault layout?</h3>
+            <p>You can unlock supported room types, remove rocks and prepare emergency clearing. Building, moving or resizing rooms and designing vault layouts are not currently included. The <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/development-roadmap.md">development roadmap</a> tracks the remaining room, resident and quest tools.</p>
           </div>
           <div class="faq-answer">
             <h3>Can I use the editor offline?</h3>
