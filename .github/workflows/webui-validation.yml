@@ -36,12 +36,13 @@ jobs:
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3
-          npx playwright install --with-deps chromium
-      - name: Test responsive editor in Chromium
+          npx playwright install --with-deps chromium webkit
+      - name: Test responsive editor and viewport scrolling
         run: |
           node tests/webui.browser.test.js
           node tests/mission.browser.test.js
           node tests/pipboy.browser.test.js
+          node tests/viewport.browser.test.js
           node tests/radio.browser.test.js
           node tests/season.browser.test.js
           node tests/editing-session.browser.test.js
