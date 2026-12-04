@@ -578,7 +578,7 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.download = function () {
-    if ($scope.sessionReview) { $scope.sessionReview(); return; }
+    if ($scope.sessionExport) { $scope.sessionExport(); return; }
     try { encrypt(document.getElementById("presetSaveName").value, $scope.save); } catch(e) { alert("Export blocked: " + (e.message || e)); }
   };
 

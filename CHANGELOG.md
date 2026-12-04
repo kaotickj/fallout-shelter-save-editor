@@ -428,3 +428,13 @@ For future entries, record the date, version when released, material additions/c
 - Session data remains in memory with no save-content autosave or upload. Existing seasonal prepare/discard behavior and operation-specific game qualification remain unchanged.
 
 See [editing sessions](docs/editing-session.md), the [development roadmap](docs/development-roadmap.md) and [compatibility](COMPATIBILITY.md) for workflow and verification limits.
+
+## 2026-12-04 | Restore one-click Save vault
+
+### Fixed
+
+- Restored **Save vault** to a one-click download of the latest current vault, without an in-editor confirmation or required change review. This corrects the two-step save behavior introduced by the December 3 editing-session change.
+- Saving includes the latest edits and the current undo/redo state, even when an optional change report has not been refreshed.
+- **Undo**, **Redo** and **Changes & backups** remain optional. Export keeps exact-number serialization, encrypted-output verification, local original-file recovery and the existing native file flow. Seasonal companion preparation and downloads remain separate.
+
+See [editing sessions](docs/editing-session.md) for the corrected workflow. This save-flow fix does not expand any operation's game-acceptance scope.

@@ -210,13 +210,10 @@ async function main() {
         assert.ok(await page.locator("#field-5").isDisabled());
         assert.equal(await page.locator("#field-4").inputValue(),"1");
         const saveText=async()=>{
-          await page.getByRole("button",{name:"Save vault",exact:true}).click();
           const pending=page.waitForEvent("download");
-          await page.locator("#session-export").click();
+          await page.getByRole("button",{name:"Save vault",exact:true}).click();
           const d=await pending;
-          const result=await decode(fs.readFileSync(await d.path(),"utf8"));
-          await page.getByRole("button",{name:/^Vault/}).click();
-          return result;
+          return decode(fs.readFileSync(await d.path(),"utf8"));
         };
         const canonical=async text=>page.evaluate(t=>saveJSON.stringify(saveJSON.parse(t)),text);
         assert.equal(await canonical(await saveText()),await canonical(modernText),"No-op export must preserve all fields and exact numeric tokens");
@@ -342,9 +339,8 @@ async function main() {
       await page.getByRole("button",{name:"Return to vault"}).click();
       assert.equal(await page.getByLabel("Caps",{exact:true}).first().inputValue(),"4242");
       // Check the download uses the actual editor and round-trips the modified save.
-      await page.getByRole("button",{name:"Save vault"}).click();
       const downloadPromise = page.waitForEvent("download");
-      await page.locator("#session-export").click();
+      await page.getByRole("button",{name:"Save vault",exact:true}).click();
       const download = await downloadPromise;
       assert.equal(download.suggestedFilename(),"Vault1.sav");
       const output = fs.readFileSync(await download.path(),"utf8");

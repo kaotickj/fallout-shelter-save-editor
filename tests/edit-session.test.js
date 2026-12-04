@@ -10,7 +10,7 @@ const tokens = ["638987654321012345", "9007199254740993", "0.1234567890123456789
 
 function harness() {
   const queue = [], readers = [], downloads = [], scopes = [], controllers = {}, domEvents = {}, elements = {};
-  const alerts = [], unset = Symbol("unwatched");
+  const alerts = [], confirmations = [], unset = Symbol("unwatched");
   function makeScope(parent) {
     const scope = Object.create(parent || null), watches = [], events = {};
     scope.$root = parent ? parent.$root : scope;
@@ -57,7 +57,8 @@ function harness() {
     addClass() { return chain; }, removeClass() { return chain; }, each() {}, closest() { return {length:0}; }};
   const context = vm.createContext({
     TextEncoder, TextDecoder, Uint8Array, ArrayBuffer, Blob, atob, btoa, URLSearchParams,
-    document, $() { return chain; }, setTimeout() {}, alert(value) { alerts.push(value); }, confirm() { return true; },
+    document, $() { return chain; }, setTimeout() {}, alert(value) { alerts.push(value); },
+    confirm(value) { confirmations.push(value); return true; },
     angular:{module() { return {controller(name, callback) { controllers[name] = callback; }, directive() {}}; },
       element() { return {scope() { return scope; }}; }},
     missionCatalog:[],
@@ -135,7 +136,7 @@ function harness() {
     assert.equal(downloads.length, before + 1, scope.session.status);
     return Buffer.from(await downloads.at(-1).blob.arrayBuffer());
   }
-  return {context, codec, scope, child, downloads, readers, alerts, source, start, finish, load, flush, digest,
+  return {context, codec, scope, child, downloads, readers, alerts, confirmations, source, start, finish, load, flush, digest,
     bundle, current, editCaps, prepare, dispatch, original};
 }
 
@@ -172,28 +173,57 @@ async function main() {
 
   {
     const h = harness(), original = h.source("vault", "initial", {name:"Vault4.sav.bkp"}); h.load("vault", original);
-    h.codec.setInteger(h.scope.save.syntheticSessionOnly, "large", 9007199254740995n); h.digest();
-    h.scope.download(); // The existing toolbar action now enters review, not direct export.
-    assert.equal(h.downloads.length, 0);
-    assert.equal(h.scope.section, "changes");
+    const section = h.scope.section;
+    async function saveCurrent(expected) {
+      const before = h.downloads.length, selectedSection = h.scope.section;
+      h.scope.download();
+      assert.equal(h.downloads.length, before + 1, h.scope.session.status);
+      assert.equal(h.scope.section, selectedSection, "Save stays on the current editor tab");
+      assert.equal(h.downloads.at(-1).name, "Vault4.sav");
+      const exported = h.codec.stringify(h.context.decodeVault(await h.downloads.at(-1).blob.text()));
+      assert.equal(exported, expected, "one click exports the exact current state through the real encryption path");
+      assert.deepEqual(h.alerts, [], "Save opens no alert");
+      assert.deepEqual(h.confirmations, [], "Save asks for no confirmation");
+      h.digest();
+    }
+    await saveCurrent(original.json);
+    assert.equal(h.scope.session.review, null, "a fresh import saves without creating a review");
+    assert.equal(h.scope.section, section);
+    h.codec.setInteger(h.scope.save.syntheticSessionOnly, "large", 9007199254740995n);
+    const firstEdit = h.current();
+    await saveCurrent(firstEdit); // Includes an edit before Angular's next digest.
+    assert.equal(h.scope.session.review, null);
+    assert.ok(firstEdit.includes(tokens[2]));
+
+    h.scope.sessionReview(); // Reviewing changes remains an optional action.
     const row = h.scope.session.review.rows.find(value => value.path === "/syntheticSessionOnly/large");
     assert.equal(row.before.text, "9007199254740993"); assert.equal(row.after.text, "9007199254740995");
-    assert.equal(h.scope.session.exportReady, true);
-    // A mutation before Angular's next digest must still invalidate export.
+    assert.equal(h.scope.session.reviewCurrent, true);
     h.scope.save.vault.storage.resources.Nuka = 222;
-    h.scope.sessionExport();
-    assert.equal(h.downloads.length, 0); assert.equal(h.scope.session.exportReady, false);
-    assert.match(h.scope.session.status, /changed since this review/);
-    h.scope.sessionReview(); h.scope.sessionExport();
-    assert.equal(h.downloads.length, 1, h.scope.session.status);
-    assert.equal(h.downloads[0].name, "Vault4.sav");
-    const exported = h.codec.stringify(h.context.decodeVault(await h.downloads[0].blob.text()));
-    assert.equal(exported, h.current(), "the real encryption path exports exactly the reviewed state");
-    assert.ok(exported.includes(tokens[2]));
-    const valid = h.current(); h.scope.save.vault.storage.resources.Nuka = NaN; h.digest();
-    assert.ok(h.scope.session.error); h.scope.sessionExport(); assert.equal(h.downloads.length, 1);
-    h.scope.sessionUndo(); h.digest(); assert.equal(h.current(), valid, "invalid input recovers the latest valid snapshot");
+    const latest = h.current();
+    await saveCurrent(latest);
+    assert.equal(h.scope.session.reviewCurrent, false, "a stale optional review never blocks saving newer edits");
+
+    h.scope.sessionUndo(); h.digest();
+    assert.equal(h.current(), firstEdit);
+    const historyCount = h.scope.session.count;
+    await saveCurrent(firstEdit);
+    await saveCurrent(firstEdit);
+    assert.equal(h.scope.session.count, historyCount, "repeated saving adds no history entries");
+    assert.equal(h.scope.session.canRedo, true, "saving after Undo preserves the redo branch");
+    h.scope.sessionRedo(); h.digest();
+    assert.equal(h.current(), latest);
+    await saveCurrent(latest);
+
+    const downloads = h.downloads.length;
+    h.scope.save.vault.storage.resources.Nuka = NaN; h.digest();
+    assert.ok(h.scope.session.error); h.scope.download();
+    assert.equal(h.downloads.length, downloads, "invalid numeric input cannot produce a corrupt download");
+    assert.ok(h.scope.session.saveError, "a genuine save error can be shown inline on the current tab");
+    h.scope.sessionUndo(); h.digest(); assert.equal(h.current(), latest, "invalid input recovers the latest valid snapshot");
     assert.equal(h.scope.session.error, "");
+    assert.equal(h.scope.session.saveError, "");
+    await saveCurrent(latest);
   }
 
   {
@@ -203,7 +233,7 @@ async function main() {
     h.editCaps(222); const edited = h.current(); h.prepare(); h.scope.sessionReview();
     const replacement = h.source("profile", "replacement"), reader = h.start("profile", replacement);
     assert.equal(h.scope.session.loading, true, "file start blocks session actions synchronously");
-    assert.equal(h.scope.session.exportReady, false); assert.equal(h.child.season.preview, null);
+    assert.equal(h.scope.session.reviewCurrent, false); assert.equal(h.child.season.preview, null);
     h.scope.sessionExport(); h.child.downloadSeason(); assert.equal(h.downloads.length, 0);
     h.finish(reader); h.flush();
     assert.equal(h.current(), edited); assert.equal(h.scope.session.count, 1);
@@ -268,7 +298,7 @@ async function main() {
     h.load("bundle", h.bundle(replacements));
     assert.equal(h.current(), replacements.vault.json); assert.equal(h.scope.fileName, "Recovered.sav");
     assert.equal(h.scope.session.count, 1); assert.equal(h.scope.session.canUndo, false);
-    assert.equal(h.scope.session.dirty, false); assert.equal(h.scope.session.exportReady, false);
+    assert.equal(h.scope.session.dirty, false); assert.equal(h.scope.session.reviewCurrent, false);
     assert.equal(h.child.season.files.profile, replacements.profile.name);
     assert.equal(h.child.season.files.flags, replacements.flags.name);
     assert.equal(h.child.seasonReport.edit.ok, true);
@@ -326,7 +356,7 @@ async function main() {
     assert.equal(h.child.season.files.profile, "");
   }
 
-  console.log("PASS: integrated exact-number history, stale-review blocking, undoable original restore, companion context replacement, atomic recovery and stale read exclusion");
+  console.log("PASS: direct current-state saves, optional review, exact-number history, undoable original restore, companion context replacement, atomic recovery and stale read exclusion");
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; });
