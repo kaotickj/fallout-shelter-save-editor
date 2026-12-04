@@ -69,8 +69,10 @@ async function geometry(page) {
 async function assertLayout(page, constrained, label) {
   const size = await geometry(page);
   assert.ok(size.pageWidth <= size.width + 1, label + ": horizontal page overflow " + JSON.stringify(size));
-  assert.ok(size.scrollWidth <= size.clientWidth + 1, label + ": horizontal screen overflow " + JSON.stringify(size));
   if (constrained) {
+    // Only the constrained region is a clipping viewport. In normal flow,
+    // Bootstrap's row gutters extend into the outer screen's existing padding.
+    assert.ok(size.scrollWidth <= size.clientWidth + 1, label + ": horizontal screen overflow " + JSON.stringify(size));
     assert.ok(size.shell.top >= -1 && size.shell.bottom <= size.height + 1, label + ": frame must fit the viewport " + JSON.stringify(size));
     assert.ok(size.pageHeight <= size.height + 1, label + ": document must not add a second vertical scrollbar " + JSON.stringify(size));
     assert.ok(size.clientHeight >= 160, label + ": screen must retain usable editing space " + JSON.stringify(size));
@@ -274,11 +276,18 @@ async function main() {
   fs.mkdirSync(artifacts, {recursive:true});
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   const url = "http://127.0.0.1:" + server.address().port;
+  const failures = [];
   try {
     for (const [engine, type] of [["chromium", chromium], ["webkit", webkit]]) {
       const browser = await type.launch({headless:true});
       try {
-        for (const spec of matrix) await runViewport(browser, engine, spec, url);
+        for (const spec of matrix) {
+          try { await runViewport(browser, engine, spec, url); }
+          catch (error) {
+            failures.push(engine + " " + spec.width + "x" + spec.height + ": " + error.message);
+            console.error(error);
+          }
+        }
       } finally {
         await browser.close();
       }
@@ -286,5 +295,6 @@ async function main() {
   } finally {
     server.close();
   }
+  assert.deepEqual(failures, [], "Viewport acceptance failures");
 }
 main().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
