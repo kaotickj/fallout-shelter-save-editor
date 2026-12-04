@@ -1,13 +1,13 @@
 "use strict";
-// Exercise the production download handler and Android byte adapter with
+// Exercise the production desktop navigation/download handlers and Android byte adapter with
 // synthetic content. Native dialog rendering is covered by device testing.
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm");
 const root=path.resolve(__dirname,"..");
 
 async function testDesktopDownloads(){
-  const events=new Map();
-  let boot;
+  const events=new Map(),navigation=new Map(),opened=[];
+  let boot,openWindow,request;
   const electron={
     app:{
       whenReady(){return {then(callback){boot=Promise.resolve().then(callback);return boot;}};},
@@ -17,11 +17,11 @@ async function testDesktopDownloads(){
     protocol:{registerSchemesAsPrivileged(){},handle(){}},
     session:{defaultSession:{
       setPermissionRequestHandler(){},setPermissionCheckHandler(){},
-      webRequest:{onBeforeRequest(){}},on(name,callback){events.set(name,callback);}
+      webRequest:{onBeforeRequest(callback){request=callback;}},on(name,callback){events.set(name,callback);}
     }},
-    shell:{openExternal(){throw Error("Unexpected external navigation");}},
+    shell:{openExternal(url){opened.push(url);}},
     BrowserWindow:class{
-      constructor(){this.webContents={setWindowOpenHandler(){},on(){}};}
+      constructor(){this.webContents={setWindowOpenHandler(callback){openWindow=callback;},on(name,callback){navigation.set(name,callback);}};}
       removeMenu(){}
       async loadURL(url){assert.equal(url,"vault://editor/index.html");}
     }
@@ -31,6 +31,58 @@ async function testDesktopDownloads(){
     __dirname:path.join(root,"platforms/desktop"),process:{argv:[]},URL,Response,console
   });
   await boot;
+  assert.deepEqual(opened,[],"Starting the editor must not open a website");
+  const allowed=[
+    "https://github.com/kaotickj/plagues-voice-studio",
+    "https://plagued-mods.com/","https://goodneighborblues.com/","https://metalfixradio.com/",
+    "https://github.com/kaotickj/fallout-shelter-save-editor",
+    "https://robot9706.github.io/FSSE/"
+  ];
+  const blocked=[
+    "http://plagued-mods.com/","https://plagued-mods.com/mods",
+    "https://plagued-mods.com/?redirect=https://example.com/",
+    "https://plagued-mods.com/#other","https://www.plagued-mods.com/",
+    "https://plagued-mods.com.example.com/","https://plagued-mods.com:8443/",
+    "https://user@plagued-mods.com/","https://user:password@goodneighborblues.com/",
+    "https://goodneighborblues.com/radio-stream","https://metalfixradio.com/radio-stream",
+    "https://metalfixradio.com/scripts/app.js","https://example.com/",
+    "https://user@github.com/kaotickj/plagues-voice-studio",
+    "https://robot9706.github.io/other/","file:///tmp/resource.html","javascript:alert(1)","invalid URL"
+  ];
+  for(const url of allowed.concat(blocked)){
+    const expected=allowed.includes(url)?[url]:[];
+    let prior=opened.length;
+    assert.equal(openWindow({url}).action,"deny","External links must not create an editor window");
+    assert.deepEqual(opened.slice(prior),expected,"New-window link handoff: "+url);
+    prior=opened.length;
+    let prevented=false;
+    navigation.get("will-navigate")({preventDefault(){prevented=true;}},url);
+    assert.equal(prevented,true,"External navigation must not replace the editor: "+url);
+    assert.deepEqual(opened.slice(prior),expected,"Top-level link handoff: "+url);
+  }
+  let prevented=false,prior=opened.length;
+  navigation.get("will-navigate")({preventDefault(){prevented=true;}},"vault://editor/index.html?view=decryptor");
+  assert.equal(prevented,false,"Local utility navigation remains available");
+  assert.equal(opened.length,prior);
+  navigation.get("will-redirect")({preventDefault(){prevented=true;}},allowed[1]);
+  assert.equal(prevented,true,"A redirect must not become an external-browser handoff");
+  assert.equal(opened.length,prior);
+  function cancelled(url,resourceType="mainFrame",method="GET"){
+    let result;
+    request({url,resourceType,method},value=>{result=value.cancel;});
+    return result;
+  }
+  for(const url of allowed){
+    assert.equal(cancelled(url),true,"Website HTML must remain blocked inside the editor");
+    assert.equal(cancelled(url,"script"),true,"Website exception must not permit remote code");
+    assert.equal(cancelled(url,"xhr","POST"),true,"Website exception must not permit uploads");
+  }
+  for(const url of ["https://goodneighborblues.com/radio-stream","https://metalfixradio.com/radio-stream"]){
+    assert.equal(cancelled(url,"media"),false,"Existing radio media request remains available");
+    assert.equal(cancelled(url),true,"Radio stream cannot become an editor page");
+    assert.equal(cancelled(url,"script"),true);
+    assert.equal(cancelled(url,"media","POST"),true);
+  }
   const download=events.get("will-download");
   assert.equal(typeof download,"function");
   function inspect(filename){
@@ -148,5 +200,5 @@ async function testAndroidTransport(){
 (async()=>{
   await testDesktopDownloads();
   await testAndroidTransport();
-  console.log("PASS: native backup and existing export formats, rejected extensions, exact Android binary chunks and failed-transfer handling");
+  console.log("PASS: exact website handoffs, unchanged remote-resource restrictions, native export formats, exact Android binary chunks and failed-transfer handling");
 })().catch(error=>{console.error(error);process.exitCode=1;});

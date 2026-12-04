@@ -30,6 +30,8 @@ In **Challenges**, choose the challenge to adjust and confirm the tested context
 
 Each operation requires the listed exact starting value, matching season identifiers in all three inputs, schema 2, game version 2.7.0, the recognized challenge and requirement shape, increment zero, false satisfaction and completion flags, and absence from both status lists. The other profile values, including timestamps and reward bookkeeping, go through the exact-number serializer. Export encrypts a separate copy, decrypts it, and verifies the expected single change.
 
+The profile must contain all 32 unique known challenge records. Unknown or inconsistent identities block editing. Exports do not alter completion flags, pending or claimed lists, rank, tokens, purchases, quest records or timestamps. The game evaluates the prepared counter and handles reward claims.
+
 The tested context is Steam build **25639016**, **Experimental Vault4**, and **Enclave_26_10**, with the game closed at export and an isolated offline profile for acceptance. Confirm the installed build, challenge availability, and file-copy context in the editor. Changing the selected challenge or one of the imported files clears the preview and confirmation.
 
 ### Install and verify

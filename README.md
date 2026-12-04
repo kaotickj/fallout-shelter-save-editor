@@ -2,13 +2,14 @@
 
 **[Open the free Fallout Shelter Save Editor online](https://kaotickj.github.io/fallout-shelter-save-editor/)**
 
-An unofficial, open-source Fallout Shelter save editor for compatible PC and mobile .sav files. Edit vault resources, dweller SPECIAL stats, equipment, pets, inventory and crafting recipes in your browser. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
+Advanced Fallout Shelter save editing, with detailed vault management, dedicated mission and seasonal tools, and original-file recovery. This unofficial, open-source editor works with compatible PC and mobile saves in your browser. Manage resources, dwellers, equipment, pets and crafting recipes; revisit vault edits with undo/redo and exact change reports; then save the current vault in one click. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
 
 For save conversion, use the [Fallout Shelter save decryptor and encryptor](https://kaotickj.github.io/fallout-shelter-save-editor/?view=decryptor).
 
 ## Features
 
 - Save the current vault in one click, optionally undo/redo edits or inspect exact changes, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
+- Preserve supported original numeric values and unknown fields through editing, history and export. Encrypted-output verification checks the serialized current vault; see the [save serialization limits](COMPATIBILITY.md#serialization).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
@@ -94,6 +95,17 @@ The terminal interface is being improved toward WCAG 2.2 AA. See the [accessibil
 ## Project history
 
 Read the complete [changelog and contributor attribution](CHANGELOG.md), starting with the original editor in August 2015. The [About tab](https://kaotickj.github.io/fallout-shelter-save-editor/?view=about) displays this same document inside the terminal.
+
+## Our resources
+
+Our projects bring together modding, voice production and music for the wasteland. Find them in the editor's [Tools section](https://kaotickj.github.io/fallout-shelter-save-editor/?view=tools):
+
+- [Plague's Voice Studio](https://github.com/kaotickj/plagues-voice-studio): local AI voice production for mod dialogue, narration and radio voiceovers, with source, setup guides and releases.
+- [Plagued Mods](https://plagued-mods.com/): our Fallout 4 workshop, original mods, building plans, tutorials and modder resources.
+- [Goodneighbor Blues](https://goodneighborblues.com/): original blues, a music catalog and free live radio.
+- [Plague Radio](https://metalfixradio.com/): original heavy metal and Commonwealth broadcasts with Mister The Plague.
+
+Website links open separately from the editor. Both radio stations are also available through the optional Radio tab.
 
 ## Contributing
 
