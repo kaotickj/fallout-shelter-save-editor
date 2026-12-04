@@ -683,28 +683,32 @@
         <h3 class="section-heading">Challenges</h3>
         <p>Claimed and ready-to-claim records take priority over saved counters. Collect pending rewards in game.</p>
         <div class="season-edit" ng-if="seasonReport.summary.profileLoaded">
-          <h3>Prepare Sell Junk progress</h3>
-          <p>Two supported adjustments start from zero: leave one sale remaining, or reach the target of 50. The game evaluates completion on a fresh load.</p>
+          <h3>Prepare challenge progress</h3>
+          <label for="season-operation">Challenge to adjust</label>
+          <select id="season-operation" class="form-control" ng-model="season.operationId"
+                  ng-options="option.id as option.title for option in seasonReport.edit.options"
+                  ng-change="changeSeasonOperation()" ng-disabled="session.loading || season.loading.profile || season.loading.flags"></select>
+          <p class="season-meta">Tested starting progress: {{seasonReport.edit.start}} of {{seasonReport.edit.targets[1]}}. The game evaluates completion on a fresh load.</p>
           <p class="season-meta">Experimental export. Game behavior was tested on Steam build {{seasonCatalog.support.steamBuild}}, version {{seasonCatalog.support.appVersion}}, Experimental Vault4. Save files cannot verify your installed build or whether the game is running.</p>
           <div ng-if="!seasonReport.edit.ok"><p><strong>Adjustment unavailable:</strong> {{seasonReport.edit.reasons[0]}}</p><details ng-if="seasonReport.edit.reasons.length > 1"><summary>More compatibility details</summary><ul><li ng-repeat="reason in seasonReport.edit.reasons track by $index">{{reason}}</li></ul></details></div>
           <label class="season-confirm" for="season-context-confirm">
             <input id="season-context-confirm" type="checkbox" ng-model="season.acknowledged" ng-disabled="!seasonReport.edit.ok || season.loading.profile || season.loading.flags">
-            <span>I use the tested Steam build and Experimental Vault4. These files were copied together after Save &amp; Exit, the game is closed, Steam Cloud is paused, I kept the originals, and Sell Junk is available in game.</span>
+            <span>I use the tested Steam build and Experimental Vault4. These files were copied together after Save &amp; Exit, the game is closed, Steam Cloud is paused, I kept the originals, and {{seasonReport.edit.title}} is available in game.</span>
           </label>
           <div class="season-actions">
-            <button type="button" class="btn btn-default" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(49)">Leave one junk sale remaining</button>
-            <button type="button" class="btn btn-primary" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(50)">Set progress to the completion target</button>
+            <button type="button" class="btn btn-default" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(seasonReport.edit.targets[0])">{{seasonReport.edit.oneAway}}</button>
+            <button type="button" class="btn btn-primary" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(seasonReport.edit.targets[1])">Set progress to the completion target</button>
           </div>
           <div class="season-preview" ng-if="season.preview">
-            <h4>Prepared companion file</h4><p><strong>Sell Junk: {{season.preview.before}} to {{season.preview.target}} of 50.</strong> The downloaded file contains this one counter change. Your imported files are unchanged.</p>
+            <h4>Prepared companion file</h4><p><strong>{{season.preview.title}}: {{season.preview.before}} to {{season.preview.target}} of {{season.preview.goal}}.</strong> The downloaded file contains this one counter change. Your imported files are unchanged.</p>
             <div class="season-actions"><button type="button" class="btn btn-primary" ng-click="downloadSeason()">Download spd-edited.dat</button><button type="button" class="btn btn-default" ng-click="discardSeasonChange()">Discard change</button></div>
           </div>
           <details class="season-install"><summary>Install and check the edited companion file</summary><ol>
             <li>Keep the game closed and Steam Cloud paused. Preserve the complete original vault, spd.dat, nvf.dat and their existing backups together.</li>
             <li>Download spd-edited.dat. Rename the downloaded copy to spd.dat and place it in the same profile folder as the matching vault.</li>
-            <li>Start a fresh game process and enter Experimental Vault4. At 49, sell one junk item. At 50, check for the pending challenge reward.</li>
+            <li>Start a fresh game process and enter Experimental Vault4. If you left one action remaining, follow the challenge action below. At the completion target, check for the pending reward.</li>
             <li>Use the game's Save, then claim the challenge in game when ready. Save &amp; Exit and reopen to check that the claim persists.</li>
-          </ol><p>The toolbar's Save vault button exports the .sav only. This seasonal action exports spd.dat separately. Do not use these files to resolve a live or cloud save conflict.</p></details>
+          </ol><p>{{seasonReport.edit.action}}</p><p>The toolbar's Save vault button exports the .sav only. This seasonal action exports spd.dat separately. Do not use these files to resolve a live or cloud save conflict.</p></details>
         </div>
         <div class="season-filters">
           <div><label for="season-search">Search challenges</label><input id="season-search" type="search" class="form-control" ng-model="season.search" placeholder="Challenge name or requirement"></div>
@@ -1028,7 +1032,7 @@
           </div>
           <div class="faq-answer">
             <h3>Can I complete objectives or replay quests?</h3>
-            <p>Missions can complete or reset supported existing objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares two limited Sell Junk progress adjustments for the supported Steam season. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
+            <p>Missions can complete or reset supported existing objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded progress adjustments for five challenges for the supported Steam season. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
           </div>
           <div class="faq-answer">
             <h3>Does it support version 2.7.0 and Experimental vaults?</h3>

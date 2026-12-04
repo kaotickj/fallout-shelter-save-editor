@@ -158,6 +158,12 @@ Automated tests cover exact numeric and unknown-field preservation, history boun
 
 History is memory-only, capped at 100 states within a 32 MB serialized-snapshot budget. The retained original is separate; if one snapshot exceeds the budget it is kept and the interface discloses the limit. The browser's actual memory use is larger than the serialized byte count. Original files and complete recovery bundles are limited to 30 MB; bundle encoding and metadata count toward that limit. No cross-game migration, persistent undo storage or automatic game-file replacement is provided. See [editing sessions](docs/editing-session.md).
 
+## Additional seasonal companion exports (2026-12-04)
+
+The web interface adds Build Rooms (9 → 29 or 30), Upgrade Rooms (2 → 4 or 5), Level Up Dwellers (3 → 99 or 100), and Scrap Weapons or Outfits (0 → 49 or 50). These operations share the Sell Junk context checks, exact starting-state validation, and single-counter verification. Switching cards invalidates the prior preview and confirmation.
+
+Each of the eight downloaded files passed an independent exact one-counter comparison, then loaded in the isolated Steam build 25639016 on game 2.7.0, Experimental Vault4, and Enclave_26_10. The completion-target downloads made their cards pending before a qualifying action. In the four one-action trials, one room build, one room upgrade, one dweller level-up, or one weapon scrap completed the selected objective. Pending status persisted for all eight after explicit save, clean exit, and fresh-process reload. The reopened component counters reset to their defaults. The earlier Sell Junk downloads were reproduced byte for byte.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.

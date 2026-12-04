@@ -14,7 +14,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
 - Remove rocks, unlock rooms and themes, and prepare room-emergency clearing for the next game load. A room-layout or capacity editor is not implemented.
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
-- Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare two limited Sell Junk progress adjustments for the supported Steam season. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
+- Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 
