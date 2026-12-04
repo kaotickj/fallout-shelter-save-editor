@@ -63,6 +63,12 @@
       setTimeout(function () {
         focus(lastRecord && lastRecord.getClientRects().length ? lastRecord : visible(".record-list .list-group-item"));
       }, 0);
+    } else if (target.matches("[data-new-vault-link]")) {
+      setTimeout(function () {
+        var heading = document.getElementById("plan-new-vault-heading");
+        focus(heading);
+        heading.scrollIntoView({block: "start", inline: "nearest"});
+      }, 0);
     } else if (target.matches(".tabs button, a[ng-click*='section ='], button[ng-click*='section =']")) {
       setTimeout(function () { focus(visible(".box .panel-heading h2, .box .instructions h2")); }, 0);
     }
