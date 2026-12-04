@@ -30,6 +30,7 @@ jobs:
           node tests/backup-files.test.js
           node tests/edit-session.test.js
           node tests/handy-ops.test.js
+          node tests/vault-plan.test.js
           node tests/handy-controller.test.js
       - name: Install pinned browser test dependency
         run: |
@@ -44,6 +45,7 @@ jobs:
           node tests/season.browser.test.js
           node tests/editing-session.browser.test.js
           node tests/handy.browser.test.js
+          node tests/vault-plan.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4

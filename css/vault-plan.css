@@ -1,0 +1,12 @@
+#vault-planner .plan-controls { display:flex; flex-wrap:wrap; gap:.75rem; align-items:end; margin:.75rem 0; }
+#vault-planner .plan-controls label { display:block; margin:0; }
+#vault-planner .plan-controls input[type=number] { max-width:8rem; }
+#vault-planner .plan-controls select { width:auto; max-width:100%; }
+#vault-planner .plan-controls button { min-height:44px; white-space:normal; }
+#vault-planner .plan-scroll { overflow:auto; max-width:100%; border:1px solid var(--line); max-height:34rem; margin:1rem 0; }
+#vault-planner .plan-scroll:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+#vault-planner .plan-grid { display:grid; --tile:44px; width:calc(26 * var(--tile)); grid-template-columns:repeat(26,var(--tile)); grid-auto-rows:var(--tile); min-height:calc(25 * var(--tile)); background-image:linear-gradient(to right,var(--line) 1px,transparent 1px),linear-gradient(to bottom,var(--line) 1px,transparent 1px); background-size:var(--tile) var(--tile); }
+#vault-planner .plan-room { overflow:hidden; padding:.2rem; color:inherit; border:1px solid currentColor; background:var(--panel,#09120b); font:inherit; line-height:1.1; font-size:.9rem; }
+#vault-planner .plan-room:focus-visible { outline:3px solid currentColor; outline-offset:-4px; }
+#vault-planner .plan-unlinked { border-style:dashed; }
+#vault-planner .plan-status { min-height:1.5em; }
