@@ -1,3 +1,22 @@
+<!--
+Copyright (C) 2017
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as published
+by the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
+-->
 <!DOCTYPE html>
 <html lang="en" data-pipboy-palette="green" data-pipboy-effects="on">
 
@@ -1003,13 +1022,39 @@
       <div class="panel-heading"><span class="eyebrow">11 / SYSTEM ARCHIVE</span><h2>About</h2><p>VAULT ADMINISTRATION SYSTEM / PROJECT HISTORY</p></div>
       <article aria-labelledby="about-document-title">
         <h3 id="about-document-title" class="section-heading">Project information</h3>
-        <p>Fallout Shelter Save Editor is an unofficial, open-source editor. Save editing works offline; optional live radio requires an internet connection. Released under the GNU General Public License v3. Not affiliated with or endorsed by Bethesda.</p>
+        <p>Fallout Shelter Save Editor is an unofficial, open-source editor. Save editing works offline; optional live radio requires an internet connection. This modified edition is released under the GNU Affero General Public License v3 or later. You may redistribute and modify it under those terms. It comes without warranty. Not affiliated with or endorsed by Bethesda.</p>
         <div class="about-links">
           <a href="https://github.com/kaotickj/fallout-shelter-save-editor">Source repository</a>
           <a href="https://github.com/kaotickj/fallout-shelter-save-editor/releases">Releases</a>
           <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/LICENSE">License</a>
+          <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/NOTICE.md">Attribution and source notices</a>
           <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/CHANGELOG.md">Changelog on GitHub</a>
         </div>
+        <details id="about-licenses" class="license-documents">
+          <summary>Licenses and attribution</summary>
+          <p>Based on rakion99's editor and the original MobileSam editor. Original editor copyright © 2015 Samuel Dionne; inherited rakion99 program notice: Copyright (C) 2017. The complete notices below are included with this copy.</p>
+          <label for="license-document">License or notice</label>
+          <select id="license-document" class="form-control">
+            <option value="LICENSE">Editor: GNU AGPL v3 or later</option>
+            <option value="NOTICE.md">Editor attribution and corresponding source</option>
+            <option value="THIRD_PARTY_NOTICES.md">Third-party component notices</option>
+            <option value="LICENSES/MobileSam-MIT.txt">MobileSam: original MIT notice</option>
+            <option value="LICENSES/GPL-3.0.txt">GNU GPL v3: jscolor and terminal audio</option>
+            <option value="LICENSES/Bootstrap-3.3.5-MIT.txt">Bootstrap and bundled Glyphicons</option>
+            <option value="LICENSES/normalize.css-3.0.3-MIT.txt">normalize.css</option>
+            <option value="LICENSES/AngularJS-1.4.4-MIT.txt">AngularJS</option>
+            <option value="LICENSES/jQuery-2.1.4-MIT.txt">jQuery</option>
+            <option value="LICENSES/FileSaver-MIT.txt">FileSaver.js</option>
+            <option value="LICENSES/SJCL.txt">Stanford JavaScript Crypto Library</option>
+            <option value="LICENSES/JSON2-Public-Domain.txt">JSON2 public-domain notice</option>
+            <option value="LICENSES/font8x8-Public-Domain.txt">Terminal font public-domain notice</option>
+            <option value="LICENSES/Electron-MIT.txt">Electron native desktop runtime</option>
+            <option value="LICENSES/Apache-2.0.txt">AndroidX WebKit: Apache License 2.0</option>
+          </select>
+          <p id="license-status" role="status" aria-live="polite">Open this section to read the included documents.</p>
+          <pre id="license-text" class="license-text" tabindex="0" role="region" aria-label="Selected license or notice"></pre>
+          <noscript><p>Read the license and attribution through the repository links above.</p></noscript>
+        </details>
         <p id="about-archive-status" class="terminal-log" role="status" aria-live="polite">[READING] Loading local project archive.</p>
         <div id="about-archive" class="archive-document"></div>
       </article>
@@ -1158,6 +1203,7 @@
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>
   <script src="js/terminal-about.js"></script>
+  <script src="js/terminal-licenses.js"></script>
   <script src="js/terminal-radio.js?v=1"></script>
   <script src="js/pipboy-audio.js?v=1"></script>
   <script src="js/pipboy-interface.js?v=1"></script>

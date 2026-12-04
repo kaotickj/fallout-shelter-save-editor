@@ -180,6 +180,26 @@ async function main() {
       assert.ok(await page.locator("#about-archive").getByText(/TheCreatorJames \/ TotalTechGeek/).count());
       assert.ok(await page.locator("#about-archive").getByRole("link",{name:"original shelter-editor repository"}).count());
       assert.equal(await page.locator(".credit-line").count(),0);
+      // Every shipped notice must be readable locally, including in native
+      // bundles. Compare full text so a credit alone cannot replace the license.
+      await page.locator("#about-licenses > summary").click();
+      await visible(page.getByText("Included document: Editor: GNU AGPL v3 or later.",{exact:true}));
+      assert.equal(await page.locator("#license-text").textContent(),fs.readFileSync(path.join(root,"LICENSE"),"utf8"));
+      assert.match(await page.locator("#license-text").textContent(),/Remote Network Interaction/);
+      const noticeFiles=await page.locator("#license-document option").evaluateAll(options=>options.map(option=>option.value));
+      if(width===1440){
+        const bundledNotices=fs.readdirSync(path.join(root,"LICENSES")).filter(name=>name.endsWith(".txt")).map(name=>"LICENSES/"+name).sort();
+        assert.deepEqual(noticeFiles.filter(name=>name.startsWith("LICENSES/")).sort(),bundledNotices,"Every bundled license must be available in About");
+        for(const file of noticeFiles){
+          await page.locator("#license-document").selectOption(file);
+          await page.waitForFunction(expected=>document.getElementById("license-text").textContent===expected,fs.readFileSync(path.join(root,file),"utf8"));
+        }
+      }
+      await page.locator("#license-document").selectOption("LICENSES/MobileSam-MIT.txt");
+      await page.waitForFunction(()=>document.getElementById("license-text").textContent.includes("Samuel Dionne"));
+      assert.match(await page.locator("#license-text").textContent(),/Permission is hereby granted/);
+      await noOverflow(page,width+" license documents");
+      await page.locator("#about-licenses > summary").click();
       await noOverflow(page,width+" about");
       if(width===1440) await audit(page,"about");
       if(width!==320)await page.screenshot({path:path.join(screenshots,width+"-about.png")});

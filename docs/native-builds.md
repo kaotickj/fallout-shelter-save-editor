@@ -12,6 +12,14 @@ The [Build native applications workflow](../.github/workflows/native-builds.yml)
 
 The initial native package version is 0.1.0. Artifacts are available through the workflow run for 30 days and include SHA-256 checksums. Windows unsigned installers may trigger SmartScreen. Android debug signing is suitable for testing/sideloading; a persistent release signing key is required for public distribution and future in-place upgrades. Do not publish the debug APK as a production release.
 
+## Licenses and corresponding source
+
+Each native bundle contains the editor's AGPL license, provenance notice, third-party notices and the complete LICENSES directory. These documents can be read locally from **About → Licenses and attribution**.
+
+Actions download artifacts also include those notices, a source archive from the exact checked-out revision, and SOURCE.txt with the revision and source/build-guide links. Keep these files with the application when redistributing it. The source includes the editor, platform wrappers and build scripts; follow the commands below to build the matching version. Separately licensed dependencies retain their own terms.
+
+The older v0.1.0 published preview predates this correction. Its original installer files are historical artifacts; obtain corrected builds from the workflow runs containing this change. See [NOTICE.md](../NOTICE.md) and [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for the restored declarations and notices.
+
 ## Local builds
 
 Desktop: Node 24 and npm. From repository root:

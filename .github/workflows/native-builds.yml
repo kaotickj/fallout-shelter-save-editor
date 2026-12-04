@@ -4,6 +4,10 @@ on:
     paths:
       - 'index.html'
       - 'CHANGELOG.md'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'NOTICE.md'
+      - 'THIRD_PARTY_NOTICES.md'
       - 'SaveDecrypt.html'
       - 'disclaimer.html'
       - 'js/**'
@@ -13,12 +17,17 @@ on:
       - 'presets/**'
       - 'platforms/**'
       - 'scripts/stage-platform.js'
+      - 'scripts/prepare-distribution.js'
       - '.github/workflows/native-builds.yml'
   push:
     branches: [main]
     paths:
       - 'index.html'
       - 'CHANGELOG.md'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'NOTICE.md'
+      - 'THIRD_PARTY_NOTICES.md'
       - 'SaveDecrypt.html'
       - 'disclaimer.html'
       - 'js/**'
@@ -28,6 +37,7 @@ on:
       - 'presets/**'
       - 'platforms/**'
       - 'scripts/stage-platform.js'
+      - 'scripts/prepare-distribution.js'
       - '.github/workflows/native-builds.yml'
   workflow_dispatch:
 permissions:
@@ -96,11 +106,20 @@ jobs:
             }
           }
           checkDirectory('web/assets');
-          for(const file of ['web/css/pipboy.css','web/js/pipboy-interface.js','web/js/pipboy-audio.js',
+          function checkNotice(relative){
+            const original=path.join('../..',relative);
+            if(fs.statSync(original).isDirectory()){
+              for(const name of fs.readdirSync(original))checkNotice(path.join(relative,name));
+              return;
+            }
+            assert.deepEqual(extractFile(archive,path.join('web',relative)),fs.readFileSync(original),'Packaged notice differs: '+relative);
+          }
+          for(const notice of ['LICENSE','NOTICE.md','THIRD_PARTY_NOTICES.md','LICENSES'])checkNotice(notice);
+          for(const file of ['web/css/pipboy.css','web/js/pipboy-interface.js','web/js/pipboy-audio.js','web/js/terminal-licenses.js',
             'web/css/edit-session.css','web/js/edit-session.js','web/js/edit-history.js','web/js/backup-files.js']){
             assert.deepEqual(extractFile(archive,path.normalize(file)),fs.readFileSync(file),'Packaged terminal runtime differs: '+file);
           }
-          console.log('Verified packaged terminal artwork, sounds and interface runtime.');
+          console.log('Verified packaged terminal artwork, sounds, interface runtime and license notices.');
           NODE
       - name: Smoke test packaged Windows editor
         if: matrix.platform == 'windows'
@@ -114,7 +133,7 @@ jobs:
         run: |
           # CI-only flag for the restricted hosted runner; never included in shipped launch configuration.
           xvfb-run -a platforms/desktop/dist/linux-unpacked/fallout-shelter-save-editor --smoke-test --no-sandbox
-      - name: Collect Windows installer and checksums
+      - name: Collect Windows installer
         if: matrix.platform == 'windows'
         shell: pwsh
         run: |
@@ -122,15 +141,15 @@ jobs:
           $files = @(Get-ChildItem 'platforms/desktop/dist/*.exe')
           if ($files.Count -ne 1) { throw 'Expected one NSIS installer' }
           $files | Copy-Item -Destination out
-          Get-ChildItem out -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content out/SHA256SUMS.txt -Encoding utf8
           Copy-Item platforms/desktop/package-lock.json out/npm-lock.json
-      - name: Collect Linux packages and checksums
+      - name: Collect Linux packages
         if: matrix.platform == 'linux'
         run: |
           mkdir -p out
           cp platforms/desktop/dist/*.deb platforms/desktop/dist/*.tar.gz out/
-          (cd out && sha256sum *.deb *.tar.gz > SHA256SUMS.txt)
           cp platforms/desktop/package-lock.json out/npm-lock.json
+      - name: Include license notices and corresponding source
+        run: node scripts/prepare-distribution.js out
       - uses: actions/upload-artifact@v4
         with:
           name: fallout-editor-${{ matrix.platform }}-x64
@@ -176,6 +195,7 @@ jobs:
       - name: Build installable debug APK
         run: gradle --no-daemon -p platforms/android :app:assembleDebug
       - name: Verify APK signature and embedded runtime
+        shell: bash
         run: |
           apk=platforms/android/app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$apk"
@@ -189,7 +209,7 @@ jobs:
           grep -Fx 'assets/css/pipboy.css' apk-entries.txt
           grep -Fx 'assets/js/pipboy-interface.js' apk-entries.txt
           grep -Fx 'assets/js/pipboy-audio.js' apk-entries.txt
-          for asset in css/edit-session.css js/edit-session.js js/edit-history.js js/backup-files.js js/native-save.js; do
+          for asset in css/edit-session.css js/edit-session.js js/edit-history.js js/backup-files.js js/native-save.js js/terminal-licenses.js; do
             grep -Fx "assets/$asset" apk-entries.txt
             unzip -p "$apk" "assets/$asset" | cmp - "platforms/android/app/src/main/assets/$asset"
           done
@@ -198,9 +218,18 @@ jobs:
             unzip -p "$apk" "assets/$asset" | cmp - "$asset"
           done < <(find assets -type f -print0)
           unzip -p "$apk" assets/CHANGELOG.md | cmp - CHANGELOG.md
+          for notice in LICENSE NOTICE.md THIRD_PARTY_NOTICES.md; do
+            grep -Fx "assets/$notice" apk-entries.txt
+            unzip -p "$apk" "assets/$notice" | cmp - "$notice"
+          done
+          while IFS= read -r -d '' notice; do
+            grep -Fx "assets/$notice" apk-entries.txt
+            unzip -p "$apk" "assets/$notice" | cmp - "$notice"
+          done < <(find LICENSES -type f -print0)
           mkdir -p out
           cp "$apk" out/Fallout-Shelter-Save-Editor-0.1.0-android-debug.apk
-          (cd out && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Include license notices and corresponding source
+        run: node scripts/prepare-distribution.js out
       - uses: actions/upload-artifact@v4
         with:
           name: fallout-editor-android

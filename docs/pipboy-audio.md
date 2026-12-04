@@ -1,6 +1,6 @@
 # Terminal sound resources
 
-The Pip-Boy-inspired terminal uses six short, original synthesized effects. These are mathematical waveforms authored for this project, with no game recordings, licensed music, or external audio service. The generator and resulting assets are distributed under this repository's GPL-3.0 license.
+The Pip-Boy-inspired terminal uses six short, original synthesized effects. These are mathematical waveforms authored for this project, with no game recordings, licensed music, or external audio service. The generator and resulting assets retain their GNU GPL v3 grant; the complete terms are preserved in [LICENSES/GPL-3.0.txt](../LICENSES/GPL-3.0.txt). The combined editor is distributed under the AGPL terms described in [NOTICE.md](../NOTICE.md).
 
 ## Resources
 
