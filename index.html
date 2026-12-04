@@ -328,49 +328,52 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <h3 class="section-heading">Vault resources &amp; supplies</h3>
           <div class="form-group row" ng-class="{ 'has-error': vaultForm.vaultName.$invalid }">
             <div class="col-sm-4">
-              <label for="field-1">Name</label>
-              <input id="field-1" type="number" class="form-control" name="vaultName" placeholder="Vault Name" ng-model="vaultName"
-                min="0" max="999">
+              <label for="field-1">Vault ID</label>
+              <input id="field-1" type="number" class="form-control" name="vaultName" placeholder="Vault Name" ng-model="numberDraft" legacy-number="$parent" legacy-key="vaultName"
+                min="0" max="999" step="1">
             </div>
 
             <div class="col-sm-4">
               <label for="field-2">Caps</label>
               <input id="field-2" type="number" class="form-control" min="0" name="caps"
-                ng-model="save.vault.storage.resources.Nuka">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="Nuka">
             </div>
 
             <div class="col-sm-4">
               <label for="field-3">Nuka Cola Quantums</label>
               <input id="field-3" type="number" class="form-control" min="0" name="nuka"
-                ng-model="save.vault.storage.resources.NukaColaQuantum">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="NukaColaQuantum">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-4">Lunch Boxes</label>
-              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="lunchboxCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
+              <input id="field-4" type="number" class="form-control" min="0" name="lunchbox" ng-model="numberDraft" legacy-number="$parent" legacy-key="lunchboxCount" ng-disabled="boxEditBlocked(0)" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
             <div class="col-sm-4">
               <label for="field-5">Unopened Mr. Handy boxes</label>
-              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
+              <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="numberDraft" legacy-number="$parent" legacy-key="handyCount" ng-disabled="boxEditBlocked(1)" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
             <div class="col-sm-4">
               <label for="field-6">Pet Carrier</label>
-              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="petCarrierCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
+              <input id="field-6" type="number" class="form-control" min="0" name="petCarrier" ng-model="numberDraft" legacy-number="$parent" legacy-key="petCarrierCount" ng-disabled="boxEditBlocked(2)" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-7">Starter Pack</label>
-              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="starterPackCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
+              <input id="field-7" type="number" class="form-control" min="0" name="starterPack" ng-model="numberDraft" legacy-number="$parent" legacy-key="starterPackCount" ng-disabled="boxEditBlocked(3)" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
           </div>
 
-          <p id="box-compatibility" ng-show="boxEditBlocked()" role="status">Box editing is locked for this save: special deck associations, unknown box types, or an unverified structure must remain unchanged.</p>
+          <p id="box-compatibility" ng-show="boxEditBlocked() || boxCountOnly()" role="status">
+            <span ng-if="boxEditBlocked()">Box editing is locked for this save because it has special deck associations, unknown box types, or an unverified structure.</span>
+            <span ng-if="boxCountOnly()">This legacy save records a count of ordinary lunch boxes. Other box types need an itemized box list.</span>
+          </p>
           <h3 class="section-heading">Vault configuration &amp; reserves</h3>
 
           <div class="form-group row">
@@ -391,19 +394,19 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-4">
               <label for="field-10">Food</label>
               <input id="field-10" type="number" class="form-control" min="0" name="caps"
-                ng-model="save.vault.storage.resources.Food">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="Food">
             </div>
 
             <div class="col-sm-4">
               <label for="field-11">Energy</label>
               <input id="field-11" type="number" class="form-control" min="0" name="energy"
-                ng-model="save.vault.storage.resources.Energy">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="Energy">
             </div>
 
             <div class="col-sm-4">
               <label for="field-12">Water</label>
               <input id="field-12" type="number" class="form-control" min="0" name="water"
-                ng-model="save.vault.storage.resources.Water">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="Water">
             </div>
           </div>
 
@@ -411,13 +414,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-6">
               <label for="field-13">Stimpak</label>
               <input id="field-13" type="number" class="form-control" min="0" name="stimpack"
-                ng-model="save.vault.storage.resources.StimPack">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="StimPack">
             </div>
 
             <div class="col-sm-6">
               <label for="field-14">RadAway</label>
               <input id="field-14" type="number" class="form-control" min="0" name="radaway"
-                ng-model="save.vault.storage.resources.RadAway">
+                ng-model="numberDraft" legacy-number="save.vault.storage.resources" legacy-key="RadAway">
             </div>
           </div>
 
@@ -469,13 +472,14 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             </div>
 
             <div class="col-sm-4">
-              <strong class="action-label">Accept all Dwellers Waiting</strong><br>
-              <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Accept all waiting dwellers</button>
+              <strong class="action-label">Waiting dwellers</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Accept eligible dwellers on reload</button>
             </div>
 
             <div class="col-sm-4">
-              <strong class="action-label">Unlock Themes</strong><br>
-              <button type="button" class="btn btn-primary" ng-click="unlockthemes()">Unlock themes</button>
+              <strong class="action-label">Theme recipes</strong><br>
+              <button type="button" class="btn btn-primary" ng-click="unlockthemes()">Complete saved theme recipes</button>
+              <p class="help-block">Completes the parts for recipes already saved. Craft the themes in Fallout Shelter.</p>
             </div>
           </div>
 
@@ -587,18 +591,18 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-4">
               <label for="field-18">Happiness</label>
               <input id="field-18" type="number" min="0" max="100" class="form-control" name="happiness"
-                ng-model="dweller.happiness.happinessValue">
+                ng-model="numberDraft" legacy-number="dweller.happiness" legacy-key="happinessValue">
             </div>
 
             <div class="col-sm-4">
               <label for="field-19">Health</label>
               <input id="field-19" type="number" class="form-control" name="health" min="0" max="{{dweller.health.maxHealth}}"
-                ng-model="dweller.health.healthValue">
+                ng-model="numberDraft" legacy-number="dweller.health" legacy-key="healthValue">
             </div>
 
             <div class="col-sm-4">
               <label for="field-20">Max Health</label>
-              <input id="field-20" type="number" class="form-control" name="maxhealth" ng-model="dweller.health.maxHealth">
+              <input id="field-20" type="number" class="form-control" name="maxhealth" ng-model="numberDraft" legacy-number="dweller.health" legacy-key="maxHealth">
             </div>
           </div>
 
@@ -606,25 +610,32 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-4">
               <label for="field-21">Radiation</label>
               <input id="field-21" type="number" class="form-control" min="0" max="{{dweller.health.maxHealth}}" name="radiation"
-                ng-model="dweller.health.radiationValue">
+                ng-model="numberDraft" legacy-number="dweller.health" legacy-key="radiationValue">
             </div>
 
             <div class="col-sm-4">
               <label for="field-22">Level</label>
-              <input id="field-22" type="number" class="form-control" name="level" min="1" ng-model="dweller.experience.currentLevel">
+              <input id="field-22" type="number" class="form-control" name="level" min="1" max="50" step="1" ng-model="numberDraft" legacy-number="dweller.experience" legacy-key="currentLevel"
+                legacy-commit="setIndividualLevel(value)" ng-attr-aria-describedby="{{dwellerLevelError ? 'dweller-level-error' : undefined}}">
+              <p id="dweller-level-error" class="help-block" role="alert" ng-if="dwellerLevelError">{{dwellerLevelError}}</p>
             </div>
           </div>
 
           <div class="form-group row">
-            <div class="col-sm-4">
+            <div class="col-sm-4" ng-class="{'has-error': dwellerForm.skincolor.$invalid}">
               <label for="skinColor">Skin Color</label>
-              <input class="form-control jscolor" id="skinColor" name="skincolor" ng-model="skinColor">
+              <input class="form-control jscolor" id="skinColor" name="skincolor" ng-model="skinColor"
+                ng-model-options="{updateOn: 'change blur'}" ng-pattern="dwellerColorPattern" data-jscolor="{refine: false, required: false}"
+                ng-attr-aria-invalid="{{dwellerForm.skincolor.$invalid ? 'true' : 'false'}}" aria-describedby="dweller-color-format">
             </div>
 
-            <div class="col-sm-4">
+            <div class="col-sm-4" ng-class="{'has-error': dwellerForm.hairColor.$invalid}">
               <label for="field-23">Hair Color</label>
-              <input id="field-23" class="form-control jscolor" name="hairColor" ng-model="hairColor">
+              <input id="field-23" class="form-control jscolor" name="hairColor" ng-model="hairColor"
+                ng-model-options="{updateOn: 'change blur'}" ng-pattern="dwellerColorPattern" data-jscolor="{refine: false, required: false}"
+                ng-attr-aria-invalid="{{dwellerForm.hairColor.$invalid ? 'true' : 'false'}}" aria-describedby="dweller-color-format">
             </div>
+            <p class="col-sm-12 help-block" id="dweller-color-format">Choose a color or enter a three- or six-digit hex color.</p>
           </div>
 
           <div class="form-group row">
@@ -644,14 +655,14 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <div class="form-group row">
             <div class="col-sm-4">
               <label for="field-26">Equipped Outfit</label>
-              <select id="field-26" class="form-control" name="equipedOutfit" ng-model="dweller.equipedOutfit.id"
-                ng-options="label as value for (label,value) in dwelleroutfitslist"></select>
+              <select id="field-26" class="form-control" name="equipedOutfit" ng-model="management.outfitId"
+                ng-options="label as value for (label,value) in dwelleroutfitslist" ng-change="setDwellerEquipment('Outfit')"></select>
             </div>
           
             <div class="col-sm-4">
               <label for="field-27">Equipped Weapon</label>
-              <select id="field-27" class="form-control" name="equipedWeaponid" ng-model="dweller.equipedWeapon.id"
-                ng-options="label as value for (label,value) in dwellerweaponlist"></select>
+              <select id="field-27" class="form-control" name="equipedWeaponid" ng-model="management.weaponId"
+                ng-options="label as value for (label,value) in dwellerweaponlist" ng-change="setDwellerEquipment('Weapon')"></select>
             </div>
 
           </div>
@@ -697,10 +708,10 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <h3 class="section-heading">S.P.E.C.I.A.L. attributes</h3>
 
           <div class="form-group row special-grid">
-            <div class="col-sm-1 stat" ng-repeat="stat in dweller.stats.stats">
+            <div class="col-sm-1 stat" ng-repeat="stat in dweller.stats.stats" ng-if="$index > 0 && $index < 8">
               <label for="special-{{$index}}" ng-bind="statsName[$index]" class="center"></label>
               <div class="bar" aria-hidden="true" ng-class="'value' + stat.value"></div>
-              <input type="number" class="form-control" id="special-{{$index}}" ng-attr-aria-label="{{['Unknown','Strength','Perception','Endurance','Charisma','Intelligence','Agility','Luck'][$index]}} ({{statsName[$index]}})" ng-model="stat.value" min="0" max="10">
+              <input type="number" class="form-control" id="special-{{$index}}" ng-attr-aria-label="{{['Unknown','Strength','Perception','Endurance','Charisma','Intelligence','Agility','Luck'][$index]}} ({{statsName[$index]}})" ng-model="numberDraft" legacy-number="stat" legacy-key="value" min="1" max="10" step="1">
             </div>
           </div>
 
@@ -802,7 +813,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     
             <div class="col-sm-4">
               <label for="field-30">Health</label>
-              <input id="field-30" type="number" class="form-control" name="healthother" min="0" ng-model="other.health">
+              <input id="field-30" type="number" class="form-control" name="healthother" min="0" ng-model="numberDraft" legacy-number="other" legacy-key="health">
             </div>
     
             <div class="col-sm-4">
@@ -1060,24 +1071,24 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <div class="form-group row">
             <div class="col-sm-6">
               <label for="explorer-elapsed">Time Spent <small>(seconds)</small></label>
-              <input id="explorer-elapsed" type="number" class="form-control" name="spent" ng-model="elapsedTimeAliveExploring">
+              <input id="explorer-elapsed" type="number" class="form-control" name="spent" ng-model="numberDraft" legacy-number="team.record" legacy-key="elapsedTimeAliveExploring">
             </div>
 
             <div class="col-sm-6">
               <label for="explorer-return">Return Duration <small>(seconds)</small></label>
-              <input id="explorer-return" type="number" class="form-control" name="return" ng-model="returnTripDuration">
+              <input id="explorer-return" type="number" class="form-control" name="return" ng-model="numberDraft" legacy-number="team.record" legacy-key="returnTripDuration">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
               <label for="field-32">Health</label>
-              <input id="field-32" type="number" class="form-control" name="health" ng-model="team.dweller.health.healthValue">
+              <input id="field-32" type="number" class="form-control" name="health" ng-model="numberDraft" legacy-number="team.dweller.health" legacy-key="healthValue">
             </div>
 
             <div class="col-sm-6">
               <label for="field-33">Radiation</label>
-              <input id="field-33" type="number" class="form-control" name="radiation" ng-model="team.dweller.health.radiationValue">
+              <input id="field-33" type="number" class="form-control" name="radiation" ng-model="numberDraft" legacy-number="team.dweller.health" legacy-key="radiationValue">
             </div>
           </div>
 
@@ -1085,26 +1096,26 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-6">
               <label for="field-34">Stimpack</label>
               <input id="field-34" type="number" class="form-control" name="stimpack"
-                ng-model="teamEquipment.storage.resources.StimPack">
+                ng-model="numberDraft" legacy-number="team.record.teamEquipment.storage.resources" legacy-key="StimPack">
             </div>
 
             <div class="col-sm-6">
               <label for="field-35">RadAway</label>
               <input id="field-35" type="number" class="form-control" name="radaway"
-                ng-model="teamEquipment.storage.resources.RadAway">
+                ng-model="numberDraft" legacy-number="team.record.teamEquipment.storage.resources" legacy-key="RadAway">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
               <label for="field-36">Caps</label>
-              <input id="field-36" type="number" class="form-control" name="wcaps" ng-model="teamEquipment.storage.resources.Nuka">
+              <input id="field-36" type="number" class="form-control" name="wcaps" ng-model="numberDraft" legacy-number="team.record.teamEquipment.storage.resources" legacy-key="Nuka">
             </div>
 
             <div class="col-sm-6">
               <label for="field-37">Nuka Cola Quantum</label>
               <input id="field-37" type="number" class="form-control" name="wquantum"
-                ng-model="teamEquipment.storage.resources.NukaColaQuantum">
+                ng-model="numberDraft" legacy-number="team.record.teamEquipment.storage.resources" legacy-key="NukaColaQuantum">
             </div>
           </div>
 
@@ -1131,19 +1142,19 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <div class="form-group row">
             <div class="col-sm-6">
               <label for="handy-elapsed">Time Spent <small>(seconds)</small></label>
-              <input id="handy-elapsed" type="number" class="form-control" name="spent" ng-model="elapsedTimeAliveExploring">
+              <input id="handy-elapsed" type="number" class="form-control" name="spent" ng-model="numberDraft" legacy-number="team.record" legacy-key="elapsedTimeAliveExploring">
             </div>
 
             <div class="col-sm-6">
               <label for="handy-return">Return Duration <small>(seconds)</small></label>
-              <input id="handy-return" type="number" class="form-control" name="return" ng-model="returnTripDuration">
+              <input id="handy-return" type="number" class="form-control" name="return" ng-model="numberDraft" legacy-number="team.record" legacy-key="returnTripDuration">
             </div>
           </div>
 
           <div class="form-group row">
             <div class="col-sm-6">
               <label for="field-38">Health</label>
-              <input id="field-38" type="number" class="form-control" name="health" ng-model="team.actor.health">
+              <input id="field-38" type="number" class="form-control" name="health" ng-model="numberDraft" legacy-number="team.actor" legacy-key="health">
             </div>
 
           </div>
@@ -1152,13 +1163,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-6">
               <label for="field-39">Stimpack</label>
               <input id="field-39" type="number" class="form-control" name="stimpack"
-                ng-model="team.actor.equipment.storage.resources.StimPack">
+                ng-model="numberDraft" legacy-number="team.actor.equipment.storage.resources" legacy-key="StimPack">
             </div>
 
             <div class="col-sm-6">
               <label for="field-40">RadAway</label>
               <input id="field-40" type="number" class="form-control" name="radaway"
-                ng-model="team.actor.equipment.storage.resources.RadAway">
+                ng-model="numberDraft" legacy-number="team.actor.equipment.storage.resources" legacy-key="RadAway">
             </div>
           </div>
 
@@ -1166,13 +1177,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <div class="col-sm-6">
               <label for="field-41">Caps</label>
               <input id="field-41" type="number" class="form-control" name="wcaps"
-                ng-model="team.actor.equipment.storage.resources.Nuka">
+                ng-model="numberDraft" legacy-number="team.actor.equipment.storage.resources" legacy-key="Nuka">
             </div>
 
             <div class="col-sm-6">
               <label for="field-42">Nuka Cola Quantum</label>
               <input id="field-42" type="number" class="form-control" name="wquantum"
-                ng-model="team.actor.equipment.storage.resources.NukaColaQuantum">
+                ng-model="numberDraft" legacy-number="team.actor.equipment.storage.resources" legacy-key="NukaColaQuantum">
             </div>
           </div>
 
@@ -1390,6 +1401,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/season-catalog.js"></script>
   <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
+  <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>
   <script src="js/new-vault.js"></script>
   <script src="js/vault-plan-ui.js"></script>

@@ -72,54 +72,38 @@ function applyVault(scope, fileName, save, resetFilename) {
   }
 }
 
-function colorHack() {
-  // Refresh the color preview without stealing keyboard focus.
-  $('.jscolor').each(function () {
-    if (this.jscolor && typeof this.jscolor.fromString === "function") {
-      this.jscolor.fromString(this.value);
-    }
+var dwellerColorPattern = /^#?(?:[0-9a-f]{3}|[0-9a-f]{6})$/i;
+
+function isDwellerColor(value) {
+  return Number.isInteger(value) && value >= 0 && value <= 0xffffffff;
+}
+
+function formatDwellerColor(value) {
+  return isDwellerColor(value) ? (value & 0xffffff).toString(16).padStart(6, "0").toUpperCase() : "";
+}
+
+function parseDwellerColor(text, current) {
+  if (typeof text !== "string" || !dwellerColorPattern.test(text)) return null;
+  var hex = text.replace(/^#/, "");
+  if (hex.length === 3) hex = hex.replace(/./g, digit => digit + digit);
+  // Fallout Shelter stores the opacity in the high byte of the packed color.
+  var alpha = isDwellerColor(current) ? current >>> 24 : 0xff;
+  return alpha * 0x1000000 + parseInt(hex, 16);
+}
+
+function refreshDwellerColorPreviews() {
+  // Let Angular render the selected resident's fields before updating swatches.
+  $('.dweller_info .jscolor').each(function () {
+    if (this.jscolor) this.jscolor.importColor();
   });
-}
-
-function colorConverter(colorhex, mode) {
-  var mode = ((mode === undefined) ? false : mode);
-  if (mode) {
-
-    var hexColor = colorhex.toString(16).substring(2).toUpperCase();
-    return hexColor;
-  }
-  else {
-    var colorfos;
-    var x = colorhex.substring(0, 0) + "FF" + colorhex.substring(0);
-    colorfos = parseInt(x, 16);
-    return colorfos;
-  }
-}
-
-//lazy code addition, but I believe it is beneficial and not too invasive.
-function numberCheckHelper() {
-  $("input[type='number']").each(function () {
-    if ($(this).val === undefined || $(this).val().trim().length == 0 || $(this).val() == null) {
-      var a = $(this).attr("min");
-      if (a === undefined) a = 0;
-      $(this).val(a);
-    }
-  });
-  setTimeout(numberCheckHelper, 3000);
-}
-
-function colortofos() {
-  var colorhex = document.getElementsByClassName("jscolor")[0].value;
-  $(".value1").html(colorConverter(colorhex));
 }
 
 $(document).ready(function () {
-  numberCheckHelper();
-  if (window.location.href.indexOf("?preset=") > -1 && window.location.href.indexOf("?savename=") > -1) {
-    urlPreset = window.location.href.substring(window.location.href.indexOf("?preset=") + 8, window.location.href.indexOf("?savename="));
-    urlSaveName = window.location.href.substring(window.location.href.indexOf("?savename=") + 10);
-    preset(urlPreset, urlSaveName);
-  }
+  // Older preset links used a second '?' where a query normally uses '&'.
+  var query = window.location.search.replace(/^(\?preset=[A-Za-z0-9_-]+)\?savename=/, "$1&savename=");
+  var parameters = new URLSearchParams(query);
+  if (parameters.has("preset") && parameters.has("savename"))
+    preset(parameters.get("preset"), parameters.get("savename"));
 });
 
 function handleFileSelect(evt) {
@@ -135,10 +119,15 @@ function decrypt(evt, fileName, text) {
   edit(fileName, decodeVault(text), typeof backupFiles === "undefined" ? null : backupFiles.source(fileName, text));
 }
 
-function encrypt(fileName, save) {
+function vaultExportFilename(fileName) {
   fileName = fileName.trim().replace(/\.(txt|json|bkp)$/i, "");
   if (!/\.sav$/i.test(fileName)) fileName += ".sav";
   if (typeof backupFiles !== "undefined") backupFiles.source(fileName, "");
+  return fileName;
+}
+
+function encrypt(fileName, save) {
+  fileName = vaultExportFilename(fileName);
   var compactJsonStr = saveJSON.stringify(save);
   var plainBits = sjcl.codec.utf8String.toBits(compactJsonStr);
   var prp = new sjcl.cipher.aes(key);
@@ -278,13 +267,15 @@ app.controller('dwellerController', function ($scope) {
     }
   });
 
+  $scope.dwellerColorPattern = dwellerColorPattern;
   Object.defineProperty($scope, 'skinColor', {
     get: function () {
       return _skinColor
     },
     set: function (val) {
       _skinColor = val;
-      $scope.dweller.skinColor = colorConverter(val);
+      var color = parseDwellerColor(val, $scope.dweller.skinColor);
+      if (color !== null) $scope.dweller.skinColor = color;
     }
   });
 
@@ -294,7 +285,8 @@ app.controller('dwellerController', function ($scope) {
     },
     set: function (val) {
       _hairColor = val;
-      $scope.dweller.hairColor = colorConverter(val);
+      var color = parseDwellerColor(val, $scope.dweller.hairColor);
+      if (color !== null) $scope.dweller.hairColor = color;
     }
   });
 
@@ -346,36 +338,6 @@ app.controller('dwellerController', function ($scope) {
     },
     set: function (val) {
       changeBoxCount(3, val);
-    }
-  });
-
-  Object.defineProperty($scope, 'elapsedTimeAliveExploring', {
-    get: function () {
-      return $scope.team.elapsedTimeAliveExploring;
-    },
-    set: function (val) {
-      $scope.team.elapsedTimeAliveExploring = val;
-      updateTeam();
-    }
-  });
-
-  Object.defineProperty($scope, 'returnTripDuration', {
-    get: function () {
-      return $scope.team.returnTripDuration;
-    },
-    set: function (val) {
-      $scope.team.returnTripDuration = val;
-      updateTeam();
-    }
-  });
-
-  Object.defineProperty($scope, 'teamEquipment', {
-    get: function () {
-      return $scope.team.teamEquipment;
-    },
-    set: function (val) {
-      $scope.team.teamEquipment = val;
-      updateTeam();
     }
   });
 
@@ -513,12 +475,27 @@ app.controller('dwellerController', function ($scope) {
   $scope.exportStatistics=function(){manage(()=>saveAs(new Blob([overseerOps.csv($scope.save)],{type:"text/csv;charset=utf-8"}),"vault-dwellers.csv"));};
   $scope.auditDependencies=function(){manage(()=>{$scope.management.audit=overseerOps.audit($scope.save);$scope.management.auditRan=true;});};
 
+  $scope.setDwellerEquipment = function (type) {
+    var weapon = type === "Weapon", draft = weapon ? "weaponId" : "outfitId";
+    manage(function () {
+      try {
+        overseerOps.equipResident($scope.save, $scope.dweller, type, $scope.management[draft],
+          weapon ? $scope.dwellerweaponlist : $scope.dwelleroutfitslist);
+      } finally {
+        $scope.management[draft] = $scope.dweller[weapon ? "equipedWeapon" : "equipedOutfit"]?.id;
+      }
+    });
+  };
+
   $scope.editDweller = function (dweller) {
     $scope.dweller = dweller;
+    $scope.dwellerLevelError = "";
     _firstName = $scope.dweller.name;
-    _skinColor = colorConverter($scope.dweller.skinColor, true);
-    _hairColor = colorConverter($scope.dweller.hairColor, true);
-    setTimeout(colorHack, 200);
+    $scope.management.weaponId = dweller.equipedWeapon?.id;
+    $scope.management.outfitId = dweller.equipedOutfit?.id;
+    _skinColor = formatDwellerColor(dweller.skinColor);
+    _hairColor = formatDwellerColor(dweller.hairColor);
+    setTimeout(refreshDwellerColorPreviews, 0);
   };
 
   $scope.editOthers = function (other) {
@@ -533,46 +510,66 @@ app.controller('dwellerController', function ($scope) {
   };
 
   $scope.maxhappinessAll = function () {
-    var sum2 = Object.keys($scope.save.dwellers.dwellers).length;
-    for (i = 0; i < sum2; i++)
-      $scope.save.dwellers.dwellers[i].happiness.happinessValue = 100;
-    alert("Maxed All Dwellers Happiness!");
+    manage(function () {
+      overseerOps.maxHappiness($scope.save);
+      alert("Dweller happiness set to 100.");
+    });
   };
 
   $scope.healAll = function () {
-    var sum2 = Object.keys($scope.save.dwellers.dwellers).length;
-    for (i = 0; i < sum2; i++) {
-      $scope.save.dwellers.dwellers[i].health.radiationValue = 0;
-      $scope.save.dwellers.dwellers[i].health.healthValue = $scope.save.dwellers.dwellers[i].health.maxHealth;
-    }
-    alert("Healed All Dwellers!");
+    manage(function () {
+      var count = overseerOps.healAll($scope.save);
+      alert(count ? "Restored health and removed radiation for " + count + " living dwellers." : "No living dwellers to heal.");
+    });
   };
 
   $scope.maxSpecialAll = function () {
-    var sum2 = Object.keys($scope.save.dwellers.dwellers).length;
-    for (i = 0; i < sum2; i++)
-      for (i2 = 0; i2 < 8; i2++)
-        $scope.save.dwellers.dwellers[i].stats.stats[i2].value = 10;
-    alert("Maxed All Dwellers Stats!");
+    manage(function () {
+      overseerOps.maxSpecial($scope.save.dwellers.dwellers);
+      alert("All seven SPECIAL stats set to 10.");
+    });
   };
 
   $scope.maxSpecial = function () {
-    $scope.dweller.stats.stats[1].value = 10;
-    $scope.dweller.stats.stats[2].value = 10;
-    $scope.dweller.stats.stats[3].value = 10;
-    $scope.dweller.stats.stats[4].value = 10;
-    $scope.dweller.stats.stats[5].value = 10;
-    $scope.dweller.stats.stats[6].value = 10;
-    $scope.dweller.stats.stats[7].value = 10;
+    manage(function () { overseerOps.maxSpecial([$scope.dweller]); });
   };
 
   $scope.removeRocks = function () {
-    $scope.save.vault.rocks = [];
-    alert("Removed Rocks!");
+    var vault = $scope.save.vault;
+    if (!vault || !Array.isArray(vault.rocks)) {
+      alert("Rock removal unavailable. This vault has no supported rock list.");
+      return;
+    }
+    if (!vault.rocks.length) {
+      alert("This vault has no saved rocks.");
+      return;
+    }
+    vault.rocks = [];
+    alert("Removed the vault's rocks.");
   };
 
   $scope.closeDweller = function (dweller) {
     $scope.dweller = {};
+    $scope.dwellerLevelError = "";
+  };
+
+  $scope.setIndividualLevel = function (value) {
+    var row = $scope.dweller, save = $scope.save;
+    var roster = save.dwellers?.dwellers;
+    $scope.dwellerLevelError = "";
+    if (!Array.isArray(roster) || !roster.includes(row) || !row.experience ||
+        !Number.isInteger(value) || value < 1 || value > 50) return;
+    try {
+      if (dwellerBatch.supportedVersion(save)) {
+        var person = dwellerBatch.eligibility(save)[roster.indexOf(row)];
+        if (person.reason) throw Error(person.reason + ". Choose an admitted living adult.");
+        dwellerBatch.applyLevel(row, value);
+      } else {
+        row.experience.currentLevel = value;
+      }
+    } catch (error) {
+      $scope.dwellerLevelError = error.message;
+    }
   };
 
   $scope.editTeam = function (team) {
@@ -595,53 +592,69 @@ app.controller('dwellerController', function ($scope) {
   $scope.clearemergency = function () {
     // Preserve the established reload-based operation. The game owns emergency
     // tasks and completion bookkeeping; leave those records intact here.
-    var sum2 = Object.keys($scope.save.vault.rooms).length;
-    for (var i = 0; i < sum2; i++) {
-      $scope.save.vault.rooms[i].currentStateName = "Idle";
+    var rooms = $scope.save.vault && $scope.save.vault.rooms;
+    if (!Array.isArray(rooms) || rooms.some(function (room) {
+      return !room || typeof room !== "object" || Array.isArray(room) ||
+        typeof room.currentStateName !== "string" || !room.currentStateName.trim();
+    })) {
+      alert("Emergency clearing unavailable. This vault has unsupported room states.");
+      return;
     }
+    var reset = rooms.filter(function (room) { return room.currentStateName !== "Idle"; });
+    if (!reset.length) {
+      alert("The saved room states are already idle.");
+      return;
+    }
+    reset.forEach(function (room) { room.currentStateName = "Idle"; });
     alert("Emergency-clearing changes prepared. Save vault, then load the exported save in Fallout Shelter to apply them.");
   };
 
   $scope.acceptdwellersWaiting = function () {
-    $scope.save.dwellerSpawner.dwellersWaiting = [];
-    alert("Accepted all Dwellers that was Waiting!");
+    manage(function () {
+      var count = overseerOps.acceptWaiting($scope.save);
+      alert(count ? "Prepared " + count + " waiting dwellers for admission when the vault loads." :
+        "No eligible waiting dwellers found.");
+    });
   };
 
   $scope.unlockthemes = function () {
-    var sum2 = Object.keys($scope.save.survivalW.collectedThemes.themeList).length;
-    for (i = 0; i < sum2; i++) {
-      $scope.save.survivalW.collectedThemes.themeList[i].extraData.partsCollectedCount = 9;
-      $scope.save.survivalW.collectedThemes.themeList[i].extraData.IsNew = true;
+    var themes = $scope.save.survivalW?.collectedThemes?.themeList;
+    if (themes === undefined || (Array.isArray(themes) && !themes.length)) {
+      alert("This vault has no saved theme recipes to complete.");
+      return;
     }
-    alert("All themes unlocked!");
+    var ids = new Set();
+    if (!Array.isArray(themes) || themes.some(function (theme) {
+      var data = theme && theme.extraData;
+      if (!theme || theme.type !== "Theme" || typeof theme.id !== "string" || !theme.id ||
+          ids.has(theme.id) || !data || typeof data !== "object" || Array.isArray(data) ||
+          !Number.isSafeInteger(data.partsCollectedCount) || data.partsCollectedCount < 0 ||
+          saveJSON.numberToken(data, "partsCollectedCount") !== String(data.partsCollectedCount) ||
+          (data.IsNew !== undefined && typeof data.IsNew !== "boolean")) return true;
+      ids.add(theme.id);
+      return false;
+    })) {
+      alert("Theme recipe completion unavailable. This vault has unsupported theme records.");
+      return;
+    }
+    var incomplete = themes.filter(function (theme) { return theme.extraData.partsCollectedCount < 9; });
+    if (!incomplete.length) {
+      alert("All saved theme recipes already have their parts.");
+      return;
+    }
+    incomplete.forEach(function (theme) {
+      theme.extraData.partsCollectedCount = 9;
+      theme.extraData.IsNew = true;
+    });
+    alert("Completed saved theme recipe parts. Finish crafting those themes in Fallout Shelter.");
   };
 
-  $scope.colortofos = colortofos;
 
   $scope.unlockrooms = function () {
-    $scope.save.unlockableMgr.objectivesInProgress = [];
-    $scope.save.unlockableMgr.completed = [];
-    $scope.save.unlockableMgr.claimed = ["StorageUnlock",
-      "MedbayUnlock",
-      "SciencelabUnlock",
-      "OverseerUnlock",
-      "RadioStationUnlock",
-      "WeaponFactoryUnlock",
-      "GymUnlock",
-      "DojoUnlock",
-      "ArmoryUnlock",
-      "ClassUnlock",
-      "OutfitFactoryUnlock",
-      "CardioUnlock",
-      "BarUnlock",
-      "GameRoomUnlock",
-      "BarberShopUnlock",
-      "PowerPlantUnlock",
-      "WaterroomUnlock",
-      "HydroponicUnlock",
-      "NukacolaUnlock",
-      "DesignFactoryUnlock"];
-    alert("Unlocked Rooms!");
+    manage(function () {
+      var count = overseerOps.unlockRooms($scope.save);
+      alert(count ? "Unlocked " + count + " room types." : "Supported room types are already unlocked.");
+    });
   };
 
   $scope.recipeCatalogAvailable = typeof recipeCatalogUpdate !== "undefined" && Array.isArray(recipeCatalogUpdate.additionalRecipes);
@@ -990,42 +1003,63 @@ app.controller('dwellerController', function ($scope) {
   };
 
   // Import must not rewrite box order, unknown types, counts, or parallel deck names.
+  var boxLayout = null;
+  function ordinaryBoxType(type, index, types) {
+    return Number.isInteger(type) && type >= 0 && type <= 3 &&
+      saveJSON.numberToken(types, index) === String(type);
+  }
+  function supportedBoxLayout() {
+    var v = $scope.save.vault;
+    if (!v || !Number.isSafeInteger(v.LunchBoxesCount) || v.LunchBoxesCount < 0 ||
+        v.LunchBoxesCount > 2147483647 || saveJSON.numberToken(v, "LunchBoxesCount") !== String(v.LunchBoxesCount)) return null;
+    var version = String($scope.save.appVersion || "").trim();
+    var types = v.LunchBoxesByType, decks = v.LunchBoxDeckNames;
+    var legacy = version !== "2.7.0" && v.SeasonPassLunchboxClaims === undefined &&
+      !$scope.save.seasonId && !v.seasonId;
+    // Before the typed list was introduced, the game read this count as ordinary lunch boxes.
+    if (types === undefined && decks === undefined && legacy && (!version || /^1(?:\.\d+){1,2}$/.test(version))) return "count";
+    if (!Array.isArray(types) || v.LunchBoxesCount !== types.length || !types.every(ordinaryBoxType)) return null;
+    // Verified 2.7.0 normal and experimental controls use "Normal" for types 0–3.
+    if (decks !== undefined) return version === "2.7.0" && Array.isArray(decks) &&
+      decks.length === types.length && decks.every(function (deck) { return deck === "Normal"; }) ? "types" : null;
+    return legacy ? "types" : null;
+  }
   function extractCount() {
-    var types = $scope.save.vault.LunchBoxesByType;
+    var v = $scope.save.vault, types = v && v.LunchBoxesByType;
     var counts = [0,0,0,0];
-    if (Array.isArray(types)) types.forEach(function(t) {
-      if (Number.isInteger(t) && t >= 0 && t <= 3) counts[t]++;
+    boxLayout = supportedBoxLayout();
+    if (boxLayout === "count") counts[0] = v.LunchBoxesCount;
+    if (Array.isArray(types)) types.forEach(function (type, index) {
+      if (ordinaryBoxType(type, index, types)) counts[type]++;
     });
     _lunchboxCount = counts[0]; _handyCount = counts[1];
     _petCarrierCount = counts[2]; _starterPackCount = counts[3];
   }
-  // Game-generated 2.7.0 normal and experimental controls establish
-  // deck "Normal" for box types 0-3. Special decks and unknown types are locked.
-  $scope.boxEditBlocked = function () {
-    var v = $scope.save.vault;
-    if (!v || !Array.isArray(v.LunchBoxesByType) ||
-        v.LunchBoxesCount !== v.LunchBoxesByType.length ||
-        v.LunchBoxesByType.some(function(t) { return !Number.isInteger(t) || t < 0 || t > 3; })) return true;
-    var decks = v.LunchBoxDeckNames;
-    if (decks !== undefined) {
-      return String($scope.save.appVersion || "").trim() !== "2.7.0" ||
-        !Array.isArray(decks) || decks.length !== v.LunchBoxesByType.length ||
-        decks.some(function(d) { return d !== "Normal"; });
-    }
-    return String($scope.save.appVersion || "").trim() === "2.7.0" ||
-      v.SeasonPassLunchboxClaims !== undefined || !!$scope.save.seasonId || !!v.seasonId;
+  $scope.boxCountOnly = function () { return !!$scope.save.vault && boxLayout === "count"; };
+  $scope.boxEditBlocked = function (type) {
+    return !$scope.save.vault || !boxLayout || (boxLayout === "count" && type !== undefined && type !== 0);
   };
   function changeBoxCount(type, val) {
-    if ($scope.boxEditBlocked() || !Number.isSafeInteger(val) || val < 0 || val > 100000) return;
+    if (!Number.isSafeInteger(val) || val < 0 || val > 100000) return;
+    var layout = supportedBoxLayout();
+    if (!layout || (layout === "count" && type !== 0)) return;
     var v = $scope.save.vault, original = v.LunchBoxesByType;
+    if (layout === "count") {
+      if (v.LunchBoxesCount !== val) v.LunchBoxesCount = _lunchboxCount = val;
+      return;
+    }
     var count = original.filter(function(t) { return t === type; }).length;
     if (count === val) return;
-    var next = original.slice(), decks = Array.isArray(v.LunchBoxDeckNames) ? v.LunchBoxDeckNames.slice() : null;
-    if (count > val) {
-      for(var i = next.length-1; i >= 0 && count > val; i--) {
-        if(next[i] === type) { next.splice(i,1); if(decks) decks.splice(i,1); count--; }
+    var next = [], decks = Array.isArray(v.LunchBoxDeckNames) ? [] : null, kept = 0;
+    original.forEach(function (value, index) {
+      if (value === type) {
+        if (kept === val) return;
+        kept++;
       }
-    } else while(count++ < val) { next.push(type); if(decks) decks.push("Normal"); }
+      next.push(value);
+      if (decks) decks.push(v.LunchBoxDeckNames[index]);
+    });
+    for (; kept < val; kept++) { next.push(type); if (decks) decks.push("Normal"); }
     v.LunchBoxesByType = next;
     if(decks) v.LunchBoxDeckNames = decks;
     v.LunchBoxesCount = next.length;
@@ -1033,52 +1067,34 @@ app.controller('dwellerController', function ($scope) {
   }
 
   function extractTeams() {
-    $scope.save.vault.wasteland.teams.forEach(function (team) {
-      var dweller = findDweller(team.dwellers[0]), actor = findActor(team.actors[0]);
-      if (dweller) $scope.wastelandTeams.push({
-        teamIndex: team.teamIndex,
-        dweller: dweller,
-        elapsedTimeAliveExploring: team.elapsedTimeAliveExploring,
-        returnTripDuration: team.returnTripDuration,
-        teamEquipment: team.teamEquipment
+    var teams = $scope.save.vault.wasteland.teams;
+    if (!teams.length) return;
+    // IDs from older saves may be strings. Keep the dweller and actor namespaces
+    // independent, and skip ambiguous matches rather than selecting by order.
+    function id(value) {
+      if (typeof value === "string" && /^[0-9]+$/.test(value)) value = Number(value);
+      return Number.isSafeInteger(value) && value >= 0 ? value : null;
+    }
+    function index(rows) {
+      var indexed = new Map();
+      rows.forEach(function (row) {
+        var key = id(row.serializeId);
+        if (key !== null) indexed.set(key, indexed.has(key) ? null : row);
       });
-      if (actor) $scope.wastelandTeams2.push({
-        teamIndex: team.teamIndex,
-        actor: actor,
-        elapsedTimeAliveExploring: team.elapsedTimeAliveExploring,
-        returnTripDuration: team.returnTripDuration,
-        teamEquipment: team.teamEquipment
+      return indexed;
+    }
+    function members(references, indexed) {
+      return Array.from(new Set(references.map(id))).map(function (key) { return indexed.get(key); }).filter(Boolean);
+    }
+    var dwellers = index($scope.save.dwellers.dwellers);
+    var actors = index($scope.save.dwellers.actors);
+    teams.forEach(function (team) {
+      members(team.dwellers, dwellers).forEach(function (dweller) {
+        $scope.wastelandTeams.push({record: team, dweller: dweller});
       });
-    });
-  }
-
-  function findDweller(id) {
-    var dweller = null;
-    $scope.save.dwellers.dwellers.forEach(function (d) {
-      if (d.serializeId == id) {
-        dweller = d;
-      }
-    });
-    return dweller;
-  }
-
-  function findActor(id) {
-    var actor = null;
-    $scope.save.dwellers.actors.forEach(function (d) {
-      if (d.serializeId == id) {
-        actor = d;
-      }
-    });
-    return actor;
-  }
-
-  function updateTeam() {
-    $scope.save.vault.wasteland.teams.forEach(function (team) {
-      if (team.teamIndex == $scope.team.teamIndex) {
-        team.elapsedTimeAliveExploring = $scope.team.elapsedTimeAliveExploring;
-        team.returnTripDuration = $scope.team.returnTripDuration;
-        team.teamEquipment = $scope.team.teamEquipment;
-      }
+      members(team.actors, actors).forEach(function (actor) {
+        if (id(actor.characterType) === 2) $scope.wastelandTeams2.push({record: team, actor: actor});
+      });
     });
   }
 
@@ -1453,24 +1469,43 @@ app.controller('dwellerController', function ($scope) {
   });
 });
 
-function preset(preset, saveFileName) {
+function preset(presetName, saveFileName) {
   var scope = editorScope();
   if (scope.session && scope.session.bundleLoading) return;
+  try {
+    if (!/^[A-Za-z0-9_-]+$/.test(presetName)) throw Error("Choose a bundled preset by name.");
+    saveFileName = vaultExportFilename(saveFileName);
+  } catch (error) {
+    alert("Could not open preset: " + error.message);
+    return;
+  }
   var ticket = ++vaultReadSequence;
   if (scope.sessionSourceStarted) scope.sessionSourceStarted("vault");
   scope.$applyAsync();
   var xhr = new XMLHttpRequest();
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4 || ticket !== vaultReadSequence) return;
+  var finished = false;
+  function finish(error) {
+    if (finished || ticket !== vaultReadSequence) return;
+    finished = true;
     try {
-      if (xhr.status !== 200) throw Error("The preset could not be loaded.");
-      var resp = validateVault(saveJSON.parse(xhr.responseText));
-      var record = typeof backupFiles === "undefined" ? null : backupFiles.source(preset + ".json", xhr.responseText);
+      if (error) throw error;
+      var resp = decodeVault(xhr.responseText);
+      var record = backupFiles.source(presetName + ".json", xhr.responseText);
       edit(saveFileName, resp, record);
-    } catch (error) { alert("Could not open preset: " + error.message); }
-    if (scope.sessionSourceFinished) scope.sessionSourceFinished("vault");
-    scope.$applyAsync();
+    } catch (error) {
+      alert("Could not open preset: " + error.message);
+    } finally {
+      if (scope.sessionSourceFinished) scope.sessionSourceFinished("vault");
+      scope.$applyAsync();
+    }
+  }
+  xhr.onload = function () {
+    var local = window.location.protocol === "file:" && xhr.status === 0 && !!xhr.responseText;
+    finish(xhr.status === 200 || local ? null : Error("The preset could not be loaded."));
   };
-  xhr.open("GET", "presets/" + preset + ".json", true);
-  xhr.send();
+  xhr.onerror = xhr.onabort = function () { finish(Error("The preset could not be loaded.")); };
+  try {
+    xhr.open("GET", "presets/" + presetName + ".json", true);
+    xhr.send();
+  } catch (error) { finish(error); }
 }

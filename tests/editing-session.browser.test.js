@@ -230,6 +230,16 @@ async function main() {
     await assertVault(page, fixture.texts.vault, "Import must preserve the original semantic values");
     assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.review), null, "Freshly imported files have no optional review");
     await saveVault(page, fixture.names.vault, fixture.texts.vault, dialogs, "Fresh save without any review");
+    const capsField = page.locator("#field-2");
+    await page.locator("#vault-tab").click();
+    const importedCaps = await capsField.inputValue();
+    for (const invalid of ["", "-1", "9007199254740993"]) {
+      await capsField.fill(invalid);
+      assert.equal(await capsField.inputValue(), invalid, "An incomplete draft remains editable until blur");
+      await assertVault(page, fixture.texts.vault, "Invalid numeric drafts must never enter the working save");
+      await saveVault(page, fixture.names.vault, fixture.texts.vault, dialogs, "Save with an invalid number draft");
+      assert.equal(await capsField.inputValue(), importedCaps, "Leaving the input restores the saved number");
+    }
     await changes(page);
     assert.equal(await page.locator("#session-undo").isDisabled(), true);
     assert.equal(await page.locator("#session-redo").isDisabled(), true);
@@ -344,13 +354,47 @@ async function main() {
     }
     await page.setViewportSize({width:1440, height:1000});
     await completeLargeReport(page, fixture);
+    const expedition = exactJSON.parse(fixture.texts.vault);
+    const [first, second, third] = expedition.dwellers.dwellers;
+    first.name = "Party First";
+    second.name = "Party Second";
+    third.name = "Separate Explorer";
+    expedition.dwellers.actors = [{serializeId: 77, characterType: 3, name: "Party Pet"}];
+    expedition.vault.wasteland.teams = [
+      {teamIndex: 9, dwellers: [first.serializeId, second.serializeId], actors: [77], elapsedTimeAliveExploring: 120, returnTripDuration: 40},
+      {teamIndex: 9, dwellers: [third.serializeId], actors: [], elapsedTimeAliveExploring: 230, returnTripDuration: 50}
+    ];
+    const expeditionText = exactJSON.stringify(expedition);
+    await uploadVault(page, "Expeditions.sav", originalBytes(expeditionText));
+    assert.equal(await page.getByRole("button", {name:/^Mr\. Handies/}).isVisible(), false, "Expedition pets do not appear as Mr. Handies");
+    await page.getByRole("button", {name:/^Explorers/}).click();
+    await page.getByRole("button", {name:/Party Second/}).click();
+    await page.locator("#explorer-elapsed").fill("180");
+    expedition.vault.wasteland.teams[0].elapsedTimeAliveExploring = 180;
+    const updatedExpedition = exactJSON.stringify(expedition);
+    await assertVault(page, updatedExpedition, "Editing a party member changes only that expedition even with a duplicate saved team ID");
+    await page.getByRole("button", {name:/Separate Explorer/}).click();
+    assert.equal(await page.locator("#explorer-elapsed").inputValue(), "230");
+    await saveVault(page, "Expeditions.sav", updatedExpedition, dialogs, "Save selected expedition only");
     const storageWrites = await page.evaluate(() => window.__sessionStorageWrites);
     const fingerprints = [marker, "fsse-original-backup", ...Object.values(fixture.originals).map(bytes => bytes.toString("utf8").trim().slice(0, 100))];
     for (const entry of storageWrites) assert.ok(!fingerprints.some(value => entry.value.includes(value)), "Save contents or history were persisted to browser storage");
+    for (const [query, name] of [
+      ["?savename=Preset%20Vault.sav&preset=NewSave&view=vault", "Preset Vault.sav"],
+      ["?preset=NewSave?savename=Legacy.sav", "Legacy.sav"]
+    ]) {
+      await page.goto(origin + "/" + query);
+      await page.waitForFunction(expected => {
+        const scope = angular.element(document.body).scope();
+        return scope.fileName === expected && !scope.session.loading;
+      }, name);
+      assert.equal(await page.locator("#presetSaveName").inputValue(), name);
+      assert.equal(await workingText(page), canonical(read("presets/NewSave.json")), "Preset links must load the exact bundled vault");
+    }
     assert.deepEqual(errors, [], "Browser errors during editing and recovery");
     assert.deepEqual(rejected, [], "Save editing attempted a remote or non-static request");
     await context.close();
-    console.log("PASS: one-click current-vault exports without review, dialogs or tab changes, optional stale reviews, exact undo/redo and restore, original BOM bytes, originals-only recovery, corrupt-input atomicity, fresh import contexts, stale seasonal preview blocking and complete reports beyond 500 changes");
+    console.log("PASS: exact exports, numeric drafts, expedition isolation, legacy preset links, history and original-file recovery");
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));

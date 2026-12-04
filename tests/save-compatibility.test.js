@@ -25,6 +25,19 @@ function runCompatibilityTests(codec, controller, preset) {
     return save;
   }
   let save=load([1,0,2,0,3]);
+  const countOnly=codec.parse(preset);
+  countOnly.vault.LunchBoxesCount=4;
+  delete countOnly.vault.LunchBoxesByType;
+  const countOnlyText=codec.stringify(countOnly);
+  scope.save=countOnly;
+  check(codec.stringify(countOnly)===countOnlyText && scope.lunchboxCount===4,"Legacy count-only boxes display without changing the import");
+  check(!scope.boxEditBlocked(0) && scope.boxEditBlocked(1) && scope.boxEditBlocked(2) && scope.boxEditBlocked(3),"Only ordinary boxes can be represented by the legacy count");
+  scope.handyCount=2;
+  check(codec.stringify(countOnly)===countOnlyText,"Other box types cannot alter a legacy scalar count");
+  scope.lunchboxCount=7;
+  check(codec.stringify(countOnly)===countOnlyText.replace('\"LunchBoxesCount\":4','\"LunchBoxesCount\":7'),"Updating the legacy count preserves its scalar-only shape");
+
+  scope.save=save;
   check(scope.lunchboxCount===2&&scope.handyCount===1,"Exact type counts");
   scope.lunchboxCount=1;check(JSON.stringify(save.vault.LunchBoxesByType)==="[1,0,2,3]","Remove only selected type");
   scope.handyCount=2;check(JSON.stringify(save.vault.LunchBoxesByType)==="[1,0,2,3,1]"&&save.vault.LunchBoxesCount===5,"Append only selected type");
@@ -51,7 +64,51 @@ function runCompatibilityTests(codec, controller, preset) {
     scope.lunchboxCount=99;scope.handyCount=99;
     check(codec.stringify(save)===before,"Blocked edit is atomic");
   }
-  return "PASS: exact JSON, isolated numeric edit, converter, Angular markers, invalid values, non-mutating import, legacy box changes, seasonal guards";
+  save=load([0,2]);
+  const preciseTypes=codec.stringify(save).replace('"LunchBoxesByType":[0,2]','"LunchBoxesByType":[0,2.0000000000000000001]');
+  scope.save=codec.parse(preciseTypes);
+  check(scope.boxEditBlocked() && scope.petCarrierCount===0,"Rounded noninteger box types are not ordinary types");
+  scope.lunchboxCount=7;
+  check(codec.stringify(scope.save)===preciseTypes,"Box edit must preserve a retained precision-sensitive type");
+
+  save=load([0]);
+  const initial=codec.stringify(save);
+  scope.unlockthemes();
+  check(codec.stringify(save)===initial,"Missing theme records leave a legacy vault unchanged");
+  const theme=(id,parts,crafted=false)=>({id,type:"Theme",extraData:{partsCollectedCount:parts,IsNew:false,IsCrafted:crafted}});
+  save.survivalW.collectedThemes={themeList:[theme("SyntheticPartial",3),theme("SyntheticDone",9,true),{id:"SyntheticInvalid",type:"Theme"}]};
+  const malformedThemes=codec.stringify(save);
+  scope.unlockthemes();
+  check(codec.stringify(save)===malformedThemes,"Invalid theme records prevent a partial edit");
+  save.survivalW.collectedThemes.themeList.pop();
+  const validThemes=codec.stringify(save);
+  scope.unlockthemes();
+  const themes=save.survivalW.collectedThemes.themeList;
+  check(themes[0].extraData.partsCollectedCount===9 && themes[0].extraData.IsNew===true && themes[0].extraData.IsCrafted===false,"Theme completion updates only recipe parts and new status");
+  check(themes[1].extraData.IsNew===false && themes[1].extraData.IsCrafted===true,"Completed recipes retain crafting and seen status");
+  check(codec.stringify(save)===validThemes.replace('"partsCollectedCount":3,"IsNew":false','"partsCollectedCount":9,"IsNew":true'),"Completing a theme preserves every other value");
+
+  save.vault.rooms[0].currentStateName="Working";
+  const rooms=save.vault.rooms;
+  rooms.push(null);
+  const malformedRooms=codec.stringify(save);
+  scope.clearemergency();
+  check(codec.stringify(save)===malformedRooms,"A malformed room list cannot leave a partial reset");
+  rooms.pop();
+  const validRooms=codec.stringify(save);
+  scope.clearemergency();
+  check(codec.stringify(save)===validRooms.replace('"currentStateName":"Working"','"currentStateName":"Idle"'),"The reset touches only room state names");
+
+  save.vault.rocks={unknown:true};
+  const malformedRocks=codec.stringify(save);
+  scope.removeRocks();
+  check(codec.stringify(save)===malformedRocks,"An unsupported rock field is preserved");
+  save.vault.rocks=[{r:2,c:3}];
+  save.vault.ultracite=[{r:4,c:5}];
+  const validRocks=codec.stringify(save);
+  scope.removeRocks();
+  check(codec.stringify(save)===validRocks.replace('"rocks":[{"r":2,"c":3}]','"rocks":[]'),"Removing rocks leaves other terrain intact");
+  return "PASS: exact JSON, guarded vault actions, non-mutating import, legacy and modern box formats";
 }
 if(typeof require!=="undefined"&&require.main===module){
   const fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");

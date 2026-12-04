@@ -76,6 +76,7 @@
   }
 
   function applyLevel(row, target) {
+    requireCondition(Number.isInteger(target) && target >= 1 && target <= 50, "Choose a whole level from 1 to 50.");
     const xp = row.experience;
     requireCondition(isRecord(xp) && integer(xp, "currentLevel", 1, 50), "The current level is invalid.");
     requireCondition(target >= xp.currentLevel, "Choose a level at least as high as the current level.");
@@ -165,5 +166,5 @@
     return {before, after: codec.stringify(next), rows};
   }
 
-  return Object.freeze({eligibility, prepare, supportedVersion});
+  return Object.freeze({eligibility, prepare, supportedVersion, applyLevel});
 }));

@@ -16,7 +16,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Open the read-only **Family tree** to follow recorded parents, grandparents, children and partners, with missing or ambiguous links marked in place.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
-- Remove rocks, unlock rooms and themes, and prepare room-emergency clearing for the next game load. A room-layout or capacity editor is not implemented.
+- Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load. The [Vault Planner](docs/vault-planner.md) supports layouts for new vaults.
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
 - Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
@@ -59,9 +59,9 @@ Navigate to the web app hosted on GitHub Pages:
 Once the save file is loaded into the app:
 
 - **Vault Resources**: Adjust the amount of caps, food, water, and power.
-- **Supplies**: Adjust supported unopened lunchbox, pet-carrier, starter-pack and Mr. Handy box quantities when the save structure is verified. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
+- **Supplies**: Adjust supported unopened lunchbox, pet-carrier, starter-pack and Mr. Handy box quantities when the save structure is verified. Legacy count-only saves support ordinary lunch boxes. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
 - **Dwellers**: Modify dweller stats such as health, happiness, and strength.
-- **Facilities**: Remove rocks, unlock rooms and themes, or prepare emergency-clearing changes that apply when the exported save is loaded in the game.
+- **Facilities**: Remove rocks, unlock rooms, complete the parts for saved theme recipes, or prepare emergency-clearing changes that apply when the exported save is loaded in the game. Finish crafting themes in Fallout Shelter.
 - **Items**: Manage stored weapons, outfits and other supported inventory entries, equip dwellers, and add missing crafting recipe unlocks.
 
 ### Step 4: Save Your Changes

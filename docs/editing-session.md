@@ -24,6 +24,8 @@ Undo and redo operate inside the editor. They do not reverse a downloaded file, 
 
 **Changes & backups** provides an optional comparison with the imported original. Choose **Review current changes** whenever you want to refresh it. Saving always uses the current vault, including edits made after viewing that comparison and the state reached through undo or redo.
 
+The inherited numeric controls keep incomplete or invalid values in the input while you type. Leaving the input restores the last valid number, and saving exports that value.
+
 The comparison distinguishes actual saved changes from display-only values. Saving, history and review retain supported precision-sensitive numeric tokens and unknown fields. The limits in [save serialization](../COMPATIBILITY.md#serialization) still apply; this is not unrestricted arbitrary-precision JSON editing.
 
 The table shows up to 500 changed values and abbreviates long values. **Download complete change report** includes all changed values with their full text and exact numeric tokens. Saved arrays are compared by position; the review does not guess that a removed and added entry represents the same actor or item.
