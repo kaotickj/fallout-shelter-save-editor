@@ -1,6 +1,6 @@
 # Editing sessions, history and original files
 
-**Status: implemented; CI validation pending.** This guide describes the editing-session implementation. It does not describe every published native version or extend the game-acceptance scope of existing operations.
+**Status: implemented.** This guide describes the editing-session implementation. It does not describe every published native version or extend the game-acceptance scope of existing operations.
 
 The editing-session foundation adds vault undo/redo, review of current changes, exact original-file downloads and recovery from an original-files bundle. Its purpose is to make edits understandable and reversible while preserving the exact-number handling used by the save codec.
 
@@ -36,7 +36,7 @@ There are three separate recovery actions:
 | Action | Result | History behavior |
 | --- | --- | --- |
 | Download an imported original | Download the exact file originally selected, without applying current edits. | The working vault and its history stay as they are. |
-| Restore the imported vault state | Replace the working vault with its imported state inside the current session. | This restoration is an undoable vault edit. Undo can return to the state immediately before the restoration. |
+| Restore the imported vault state | Replace the working vault with its imported state inside the current session. | This restoration participates in vault history. Undo can return to the preceding state while it remains within the history budget. |
 | Import an original-files recovery bundle | Recover the original files recorded in that bundle as a new input context. | Start fresh history and discard previews that depended on the previous inputs. |
 
 **Download recovery bundle** creates `fsse-original-backup.json`, containing the original imported files needed to reopen that set of inputs. It is an originals backup, not an export of current edits or a saved undo history. Keep edited exports separately when you want to retain those changes.
@@ -67,8 +67,8 @@ The recovery bundle contains save data. Treat it as part of your own backup set.
 
 ## Validation scope
 
-Node regressions cover the history engine, exact change comparison, original-file containers and native export transport. The browser regression exercises actual file inputs and downloads, precise values through edit/undo/redo/restore, original BOM and line-ending bytes, rejected imports, recovery boundaries, stale seasonal previews and complete reports larger than the on-screen table. CI execution of the integrated change remains pending.
+Node regressions cover the history engine, exact change comparison, original-file containers and native export transport. The browser regression exercises actual file inputs and downloads, precise values through edit/undo/redo/restore, original BOM and line-ending bytes, rejected imports, recovery boundaries, stale seasonal previews and complete reports larger than the on-screen table. Automated run results are recorded with [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22).
 
-Run the focused browser regression with `node tests/editing-session.browser.test.js` in the configured browser-test environment. History and backup regressions are `node tests/edit-history.test.js` and `node tests/backup-files.test.js`.
+Run the focused browser regression with `node tests/editing-session.browser.test.js` in the configured browser-test environment. Focused Node regressions are `node tests/edit-history.test.js`, `node tests/backup-files.test.js` and `node tests/edit-session.test.js`.
 
 These editor checks do not qualify every possible game mutation. The [compatibility record](../COMPATIBILITY.md) remains the source for operation-specific game acceptance and limitations. Additional room, actor, quest, timer or seasonal edits still require their own validation.
