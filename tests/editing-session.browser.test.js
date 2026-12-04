@@ -80,7 +80,7 @@ async function assertVault(page, expected, message) {
 }
 async function changes(page) { await page.getByRole("button", {name:/^Changes(?:\s|$)/}).click(); }
 async function caps(page, value) {
-  await page.getByRole("button", {name:/^Vault/}).click();
+  await page.locator("#vault-tab").click();
   const input = page.getByLabel("Caps", {exact:true}).first();
   await input.fill(String(value));
   await input.press("Tab");

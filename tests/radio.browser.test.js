@@ -166,7 +166,7 @@ async function main() {
     assert.deepEqual(network.requests, [], "Opening Radio or tuning while off must not contact a station");
 
     // Real encrypted import and unsaved edit, including an unknown precise token.
-    await page.getByRole("button", {name:/^Vault/}).click();
+    await page.locator("#vault-tab").click();
     const fixture = JSON.parse(fs.readFileSync(path.join(root, "presets/NewSave.json"), "utf8"));
     const fixtureText = JSON.stringify(fixture).replace(/^\{/, '{"radioRegression":{"precise":9007199254740993},');
     const encoded = await page.evaluate(text => sjcl.codec.base64.fromBits(sjcl.mode.cbc.encrypt(
@@ -249,7 +249,7 @@ async function main() {
     await stopped(page);
 
     assert.equal(await page.evaluate(() => saveJSON.stringify(angular.element(document.body).scope().save)), expectedSave, "Radio interaction changed unsaved vault data");
-    await page.getByRole("button", {name:/^Vault/}).click();
+    await page.locator("#vault-tab").click();
     assert.equal(await page.getByLabel("Caps", {exact:true}).first().inputValue(), "4242");
     const pendingDownload = page.waitForEvent("download");
     await page.getByRole("button", {name:"Save vault", exact:true}).click();
