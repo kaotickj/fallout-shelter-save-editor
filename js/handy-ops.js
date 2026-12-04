@@ -42,6 +42,10 @@ var handyOps = (function () {
     }
     if (typeof data.appVersion !== "string" || data.appVersion.trim() !== "2.7.0")
       issue("unsupported-version", "Deletion currently supports saves reporting game version 2.7.0.", "/appVersion");
+    // The game can combine this legacy registry with dwellers.actors on load.
+    // Do not infer identity uniqueness or remove records from a mixed registry.
+    if (object(data.dwellers) && own(data.dwellers, "mrHandys"))
+      issue("legacy-actor-registry", "This save contains a legacy Mr. Handy registry. Resave a copy in the game and recheck deletion availability; do not remove the legacy field by hand.", "/dwellers/mrHandys");
     var actors = data.dwellers && data.dwellers.actors;
     if (!Array.isArray(actors) || !Number.isSafeInteger(actorIndex) || actorIndex < 0 || actorIndex >= actors.length || !object(actors[actorIndex])) {
       issue("selection", "Select an existing actor record from this vault.", "/dwellers/actors");

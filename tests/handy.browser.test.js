@@ -80,7 +80,7 @@ async function main() {
   try {
     browser = await chromium.launch({headless:true});
     const context = await browser.newContext({viewport:{width:1440, height:1000}, acceptDownloads:true, serviceWorkers:"block"});
-    const rejected = [], errors = [];
+    const rejected = [], errors = [], dialogs = [];
     await context.route("**/*", route => {
       const request = route.request(), url = new URL(request.url());
       if (["data:", "blob:"].includes(url.protocol) ||
@@ -88,7 +88,7 @@ async function main() {
       rejected.push({origin:url.origin, method:request.method()}); return route.abort();
     });
     const page = await context.newPage(); page.on("pageerror", error => errors.push(error.message));
-    page.on("dialog", dialog => dialog.accept());
+    page.on("dialog", dialog => { dialogs.push(dialog.message()); return dialog.dismiss(); });
     await page.goto(origin);
     const data = fixture();
     await upload(page, "SyntheticHandies.sav", data.bytes);
@@ -117,8 +117,8 @@ async function main() {
     assert.equal(await page.evaluate(() => document.activeElement.id), "handy-status", "focus follows the removed button to the persistent outcome");
     assert.equal(await page.locator(".other_info").isVisible(), false, "removed selections are cleared");
     assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.count), count + 1);
-    await page.getByRole("button", {name:"Save vault", exact:true}).click();
-    const exported = await download(page, "#session-export");
+    const exported = await download(page, '[ng-click="download()"]');
+    assert.equal(await page.evaluate(() => angular.element(document.body).scope().section), "Others", "Save vault downloads immediately without changing tabs");
     assert.equal(exported.name, "SyntheticHandies-again.sav");
     assert.equal(codec.stringify(codec.parse(decrypt(exported.bytes))), data.after);
     await page.locator("#session-undo").click(); assert.equal(await current(page), data.before);
@@ -149,6 +149,17 @@ async function main() {
     assert.equal(await page.getByRole("button", {name:"Preview deletion", exact:true}).isDisabled(), true);
     assert.match(await page.locator(".handy-issues").innerText(), /Another actor has the selected ID/);
 
+    // A legacy registry can be loaded alongside modern actors by the game.
+    // Keep it intact and block deletion before preparing any removal.
+    const legacy = codec.parse(data.before);
+    legacy.dwellers.mrHandys = [codec.parse(codec.stringify(legacy.dwellers.actors[0]))];
+    const legacyText = codec.stringify(legacy);
+    await upload(page, "LegacyRegistry.sav", encrypt(legacyText));
+    await select(page, 1);
+    assert.equal(await page.getByRole("button", {name:"Preview deletion", exact:true}).isDisabled(), true);
+    assert.match(await page.locator(".handy-issues").innerText(), /legacy Mr\. Handy registry/);
+    assert.equal(await current(page), legacyText, "Legacy-registry rejection must leave the complete save unchanged");
+
     // Responsive layout and visible controls are checked on the actual preview.
     await upload(page, "ResponsiveHandies.sav", data.bytes);
     await select(page, 1); await page.getByRole("button", {name:"Preview deletion", exact:true}).click();
@@ -164,6 +175,7 @@ async function main() {
     await page.getByRole("button", {name:"Cancel preview", exact:true}).click();
     assert.equal(await current(page), data.before);
     assert.deepEqual(errors, [], "no Angular or page errors");
+    assert.deepEqual(dialogs, [], "deletion and one-click saving must not introduce blocking dialogs");
     assert.deepEqual(rejected, [], "the feature makes no network writes or remote requests");
     await context.close();
     console.log("PASS: Handy UI preview, exact encrypted export, namespace preservation, atomic Undo/Redo, stale selection, unsupported states and responsive layout");

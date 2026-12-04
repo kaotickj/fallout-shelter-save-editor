@@ -107,6 +107,23 @@ async function download(page, selector, filename) {
   if (filename) assert.equal(file.suggestedFilename(), filename);
   return fs.readFileSync(await file.path());
 }
+async function saveVault(page, filename, expected, dialogs, label) {
+  const state = () => page.evaluate(() => {
+    const scope = angular.element(document.body).scope();
+    return {section:scope.section, vault:saveJSON.stringify(scope.save), review:scope.session.review, reviewCurrent:scope.session.reviewCurrent};
+  });
+  const before = await state(), dialogCount = dialogs.length;
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", {name:"Save vault", exact:true}).click();
+  const file = await pending;
+  assert.equal(await file.failure(), null, label + ": download succeeds");
+  assert.equal(file.suggestedFilename(), filename);
+  const exported = decrypt(fs.readFileSync(await file.path()));
+  assert.equal(canonical(exported), canonical(expected), label + ": one click downloads the current exact vault");
+  for (const token of tokens) assert.ok(exported.includes(token), label + ": download retains exact token " + token);
+  assert.equal(dialogs.length, dialogCount, label + ": saving must not open a dialog");
+  assert.deepEqual(await state(), before, label + ": saving must not change tabs, mutate the vault or create/refresh a review");
+}
 async function snapshotSession(page) {
   return page.evaluate(() => {
     const scope = angular.element(document.body).scope(), session = scope.session;
@@ -146,7 +163,7 @@ async function completeLargeReport(page, fixture) {
   const current = await workingText(page), after = exactJSON.parse(current);
   const expectedCount = categories.reduce((count, category) => count + after.survivalW[category].length, 0);
   assert.ok(expectedCount > 500, "The report regression must exceed the visible table limit");
-  await page.getByRole("button", {name:"Save vault", exact:true}).click();
+  await changes(page);
   const review = await page.evaluate(() => angular.element(document.body).scope().session.review);
   assert.equal(review.total, expectedCount);
   assert.equal(review.rows.length, 500);
@@ -186,9 +203,9 @@ async function main() {
       rejected.push({origin:url.origin, method:request.method()});
       return route.abort();
     });
-    const page = await context.newPage(), errors = [];
+    const page = await context.newPage(), errors = [], dialogs = [];
     page.on("pageerror", error => errors.push(error.message));
-    page.on("dialog", dialog => dialog.accept());
+    page.on("dialog", dialog => { dialogs.push(dialog.message()); return dialog.accept(); });
     await page.addInitScript(() => {
       const Reader = window.FileReader;
       window.FileReader = class extends Reader {
@@ -211,30 +228,45 @@ async function main() {
     await uploadVault(page, fixture.names.vault, fixture.originals.vault);
     for (const role of ["profile", "flags"]) await uploadCompanion(page, role, fixture.names[role], fixture.originals[role]);
     await assertVault(page, fixture.texts.vault, "Import must preserve the original semantic values");
+    assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.review), null, "Freshly imported files have no optional review");
+    await saveVault(page, fixture.names.vault, fixture.texts.vault, dialogs, "Fresh save without any review");
     await changes(page);
     assert.equal(await page.locator("#session-undo").isDisabled(), true);
     assert.equal(await page.locator("#session-redo").isDisabled(), true);
 
     await caps(page, 4242);
-    const edited = expectedCaps(fixture.texts.vault, 4242);
-    await page.getByRole("button", {name:"Save vault", exact:true}).click();
+    const firstEdit = expectedCaps(fixture.texts.vault, 4242);
+    await changes(page);
     const review = await page.evaluate(() => angular.element(document.body).scope().session.review);
     assert.equal(review.total, 1, "One resource edit must not produce hidden metadata changes");
     assert.equal(review.rows[0].path, "/vault/storage/resources/Nuka");
     assert.match(await page.locator("#session-review-rows").innerText(), /4242/);
     assert.equal(await page.locator("#session-export").isDisabled(), false);
+    assert.equal(await page.locator("#session-export").innerText(), "Download current vault");
     const exported = decrypt(await download(page, "#session-export", fixture.names.vault));
-    assert.equal(canonical(exported), edited, "Reviewed download contains only the resource edit");
+    assert.equal(canonical(exported), firstEdit, "The optional Changes panel download contains only the resource edit");
     for (const token of tokens) assert.ok(exported.includes(token), "Download lost exact token " + token);
 
     await page.locator("#session-undo").click();
     await assertVault(page, fixture.texts.vault, "Undo must restore the imported values");
-    assert.equal(await page.locator("#session-export").isDisabled(), true, "Undo invalidates the prior export review");
+    assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.reviewCurrent), false, "Undo marks the optional review stale");
+    assert.equal(await page.locator("#session-export").isDisabled(), false, "A stale review must not disable the Changes panel download");
+    await saveVault(page, fixture.names.vault, fixture.texts.vault, dialogs, "Save immediately after Undo");
     await page.locator("#session-redo").click();
-    await assertVault(page, edited, "Redo must preserve the edited state and exact metadata");
-    assert.equal(await page.locator("#session-export").isDisabled(), true, "Redo requires a fresh review");
+    await assertVault(page, firstEdit, "Redo must preserve the edited state and exact metadata");
+    assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.reviewCurrent), false, "Redo keeps the optional review stale until explicitly refreshed");
+    assert.equal(await page.locator("#session-export").isDisabled(), false, "Redo must not require a review before downloading");
+    await saveVault(page, fixture.names.vault, firstEdit, dialogs, "Save immediately after Redo");
     await page.locator("#session-review").click();
-    assert.equal(await page.locator("#session-export").isDisabled(), false);
+    assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.reviewCurrent), true, "Review refresh remains an explicit optional action");
+
+    await caps(page, 4343);
+    const edited = expectedCaps(fixture.texts.vault, 4343);
+    assert.equal(await page.evaluate(() => angular.element(document.body).scope().session.reviewCurrent), false, "A later edit makes the optional review stale");
+    assert.deepEqual(await page.evaluate(() => angular.element(document.body).scope().session.review), review, "The optional review still describes the earlier 4242-cap state");
+    await saveVault(page, fixture.names.vault, edited, dialogs, "Save latest edit while optional review is stale");
+    await changes(page);
+    assert.match(await page.locator("#session-review-rows").innerText(), /4343/);
 
     await page.locator("#session-restore").click();
     await assertVault(page, fixture.texts.vault, "Restore returns to the original imported vault");
@@ -301,7 +333,7 @@ async function main() {
     assert.equal(await page.locator("#session-redo").isDisabled(), true);
 
     await caps(page, 7777);
-    await page.getByRole("button", {name:"Save vault", exact:true}).click();
+    await changes(page);
     await page.addScriptTag({path:require.resolve("axe-core/axe.min.js")});
     const violations = await page.evaluate(async () => (await axe.run({runOnly:{type:"tag", values:["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]}})).violations.map(item => ({id:item.id, nodes:item.nodes.map(node => node.target)})));
     assert.deepEqual(violations, [], "Changes and original-file controls must pass the accessibility regression");
@@ -318,7 +350,7 @@ async function main() {
     assert.deepEqual(errors, [], "Browser errors during editing and recovery");
     assert.deepEqual(rejected, [], "Save editing attempted a remote or non-static request");
     await context.close();
-    console.log("PASS: reviewed exports, exact undo/redo and restore, original BOM bytes, originals-only recovery, corrupt-input atomicity, fresh import contexts, stale seasonal preview blocking and complete reports beyond 500 changes");
+    console.log("PASS: one-click current-vault exports without review, dialogs or tab changes, optional stale reviews, exact undo/redo and restore, original BOM bytes, originals-only recovery, corrupt-input atomicity, fresh import contexts, stale seasonal preview blocking and complete reports beyond 500 changes");
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));

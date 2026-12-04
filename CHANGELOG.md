@@ -1,16 +1,16 @@
 # Fallout Shelter Save Editor Changelog
 
-A chronological development history beginning with the original source, followed by the upstream enhancements and the independently maintained Kaotick Jay edition.
+A chronological history of functional additions, changes, fixes and removals, beginning with the original source, followed by the upstream enhancements and the independently maintained Kaotick Jay edition.
 
-This history is reconstructed from public Git commit records, merged pull requests, repository documentation and published release assets. Dates are UTC commit dates unless otherwise noted. Historical entries are grouped by meaningful changes rather than reproducing every formatting, documentation or merge commit. No version numbers are assigned to historical snapshots that did not have verified release tags.
+This history is reconstructed from public Git commit records, merged pull requests, repository documentation and published release assets. Dates are UTC commit dates unless otherwise noted. Entries record implemented functionality and its validation scope; website styling, artwork, copy, SEO, documentation-only updates, funding links and planned features are excluded. Contributor lineage and sources remain credited. No version numbers are assigned to historical snapshots that did not have verified release tags.
 
 ## Project lineage and attribution
 
 - **MobileSam:** [original shelter-editor repository](https://github.com/MobileSam/shelter-editor), first public commit August 28, 2015.
 - **Devon Schneider / proEndreeper:** contributed the separation of the encryption and file-saving libraries in 2015. The merge records identify the pull-request branch as proEndreeper/master; the commit author is Devon Schneider.
-- **Uncertified-Robot:** added presets, pet-box support, faster loading and layout improvements in late 2015; these changes are preserved in rakion99's repository history.
+- **Uncertified-Robot:** added presets, pet-box support and faster loading in late 2015; these changes are preserved in rakion99's repository history.
 - **rakion99:** [upstream shelter-editor repository](https://github.com/rakion99/shelter-editor), expanded the original editor and maintained its later feature set. Historical commits also carry the account name **anycraft**; this log preserves the recorded attribution without assuming the accounts represent the same person.
-- **TheCreatorJames / TotalTechGeek:** the July 2016 upstream merge commit identifies the source branch as TheCreatorJames/gh-pages, while the current [upstream PR #8](https://github.com/rakion99/shelter-editor/pull/8) and associated commit records identify TotalTechGeek. Those records document interface improvements, color editing, pregnancy support, bulk dweller actions and input fixes. This is historical upstream attribution, not evidence of participation in the 2024 or 2026 Kaotick Jay development.
+- **TheCreatorJames / TotalTechGeek:** the July 2016 upstream merge commit identifies the source branch as TheCreatorJames/gh-pages, while the current [upstream PR #8](https://github.com/rakion99/shelter-editor/pull/8) and associated commit records identify TotalTechGeek. Those records document dweller color editing, pregnancy support, bulk dweller actions and input fixes. This is historical upstream attribution, not evidence of participation in the 2024 or 2026 Kaotick Jay development.
 - **Kaotick Jay (kaotickj):** [current Fallout Shelter Save Editor repository](https://github.com/kaotickj/fallout-shelter-save-editor), established December 8, 2024. Responsible for the documented changes in this edition.
 
 The original editor and downstream contributions remain credited. Game-data references used for the 2026 catalog work are documented separately in the relevant technical guides. Attribution does not imply ownership of Fallout Shelter, an official Bethesda affiliation, or authorship of third-party libraries.
@@ -33,13 +33,12 @@ Sources: [initial commit](https://github.com/MobileSam/shelter-editor/commit/7c6
 - File selection as an alternative to the existing import interaction (August 29).
 - Mobile support (August 30).
 - Maximum-stat action for dwellers (August 31).
-- Project license and improved page metadata (August 31).
 
 ### Changed
 
 - Split AES encryption and FileSaver functionality from the main controller into separate JavaScript files (September 30); merged October 1.
 
-Sources: [file selection](https://github.com/MobileSam/shelter-editor/commit/e92b8bf096a3), [mobile support](https://github.com/MobileSam/shelter-editor/commit/1dcc246aaa75), [maximum stats](https://github.com/MobileSam/shelter-editor/commit/b95f90a22068), [license](https://github.com/MobileSam/shelter-editor/commit/22bd02e79cde), [library separation](https://github.com/MobileSam/shelter-editor/commit/7e240bcf8e1a), [merged contribution](https://github.com/MobileSam/shelter-editor/commit/c415cf1179ff).
+Sources: [file selection](https://github.com/MobileSam/shelter-editor/commit/e92b8bf096a3), [mobile support](https://github.com/MobileSam/shelter-editor/commit/1dcc246aaa75), [maximum stats](https://github.com/MobileSam/shelter-editor/commit/b95f90a22068), [library separation](https://github.com/MobileSam/shelter-editor/commit/7e240bcf8e1a), [merged contribution](https://github.com/MobileSam/shelter-editor/commit/c415cf1179ff).
 
 ## 2015-11-07 to 2015-12-18 | Uncertified-Robot enhancements
 
@@ -53,10 +52,10 @@ These commits are preserved in rakion99's upstream history and were integrated t
 ### Changed
 
 - Enforced happiness bounds of 0 to 100.
-- Improved preset handling and page layout.
-- Accelerated save loading and removed the obsolete long-loading notice.
+- Improved preset handling.
+- Accelerated save loading.
 
-Sources: [presets](https://github.com/rakion99/shelter-editor/commit/1d85e583ca51), [happiness bounds](https://github.com/rakion99/shelter-editor/commit/a7693b9d7a60), [pet boxes](https://github.com/rakion99/shelter-editor/commit/de14f55d4eba), [loading performance](https://github.com/rakion99/shelter-editor/commit/b2b813be1061), [presets and layout](https://github.com/rakion99/shelter-editor/commit/963834bc5ea4), [upstream integration](https://github.com/rakion99/shelter-editor/commit/70a4d60ab931).
+Sources: [presets](https://github.com/rakion99/shelter-editor/commit/1d85e583ca51), [happiness bounds](https://github.com/rakion99/shelter-editor/commit/a7693b9d7a60), [pet boxes](https://github.com/rakion99/shelter-editor/commit/de14f55d4eba), [loading performance](https://github.com/rakion99/shelter-editor/commit/b2b813be1061), [preset handling](https://github.com/rakion99/shelter-editor/commit/963834bc5ea4), [upstream integration](https://github.com/rakion99/shelter-editor/commit/70a4d60ab931).
 
 ## 2016-07-14 to 2016-07-19 | rakion99 upstream expansion
 
@@ -68,18 +67,16 @@ Sources: [presets](https://github.com/rakion99/shelter-editor/commit/1d85e583ca5
 - Maximum-health controls and rock removal.
 - Bulk SPECIAL and happiness actions.
 - Room and recipe unlocking, skin and hair color editing.
-- PC save location guidance and a link to the upstream source.
 
-Sources: [Quantum and level](https://github.com/rakion99/shelter-editor/commit/c9446468ae88), [starter packs](https://github.com/rakion99/shelter-editor/commit/92706b39802f), [decryptor](https://github.com/rakion99/shelter-editor/commit/69b0c2d10710), [vault mode and theme](https://github.com/rakion99/shelter-editor/commit/ee139168e2f7), [maximum health](https://github.com/rakion99/shelter-editor/commit/16cb8835967e), [rock removal](https://github.com/rakion99/shelter-editor/commit/a6cc251a5335), [bulk stats](https://github.com/rakion99/shelter-editor/commit/c0d3fb4f44f8), [PC save location](https://github.com/rakion99/shelter-editor/commit/1276f5df943d), [bulk happiness, unlocks and colors](https://github.com/rakion99/shelter-editor/commit/91fdcfca6fd1).
+Sources: [Quantum and level](https://github.com/rakion99/shelter-editor/commit/c9446468ae88), [starter packs](https://github.com/rakion99/shelter-editor/commit/92706b39802f), [decryptor](https://github.com/rakion99/shelter-editor/commit/69b0c2d10710), [vault mode and theme](https://github.com/rakion99/shelter-editor/commit/ee139168e2f7), [maximum health](https://github.com/rakion99/shelter-editor/commit/16cb8835967e), [rock removal](https://github.com/rakion99/shelter-editor/commit/a6cc251a5335), [bulk stats](https://github.com/rakion99/shelter-editor/commit/c0d3fb4f44f8), [bulk happiness, unlocks and colors](https://github.com/rakion99/shelter-editor/commit/91fdcfca6fd1).
 
 ## 2016-07-22 to 2016-07-28 | TheCreatorJames / TotalTechGeek contribution
 
 ### Added
 
-- Improved interface and interactive dweller color selection.
+- Interactive dweller color selection.
 - Pregnancy editing and pregnancy-related fixes.
 - Heal-all-dwellers action and restored bulk dweller controls.
-- Restored explicit credits for MobileSam, rakion99 and TheCreatorJames.
 
 ### Fixed
 
@@ -98,7 +95,6 @@ Sources: [merged upstream PR #8](https://github.com/rakion99/shelter-editor/pull
 ### Changed
 
 - Historical commits record an editor withdrawal in December 2016 and restoration in March 2017.
-- Additional documentation and page adjustments, including the Steam save path.
 
 ### Added
 
@@ -106,9 +102,8 @@ Sources: [merged upstream PR #8](https://github.com/rakion99/shelter-editor/pull
 - Waiting-dweller management.
 - Theme unlocking.
 - Wasteland expedition enhancements.
-- A 404-page change.
 
-Sources: [withdrawal](https://github.com/rakion99/shelter-editor/commit/13b1c995069e), [restoration](https://github.com/rakion99/shelter-editor/commit/52c8d1b638ba), [clear emergencies](https://github.com/rakion99/shelter-editor/commit/4852184a5b50), [waiting dwellers](https://github.com/rakion99/shelter-editor/commit/fa4fc2e20815), [theme unlocks](https://github.com/rakion99/shelter-editor/commit/783611dbb491), [wasteland](https://github.com/rakion99/shelter-editor/commit/239e3fe82de5), [Steam location](https://github.com/rakion99/shelter-editor/commit/ddda052e31b8), [404 page](https://github.com/rakion99/shelter-editor/commit/c6d6d3d58ac5).
+Sources: [withdrawal](https://github.com/rakion99/shelter-editor/commit/13b1c995069e), [restoration](https://github.com/rakion99/shelter-editor/commit/52c8d1b638ba), [clear emergencies](https://github.com/rakion99/shelter-editor/commit/4852184a5b50), [waiting dwellers](https://github.com/rakion99/shelter-editor/commit/fa4fc2e20815), [theme unlocks](https://github.com/rakion99/shelter-editor/commit/783611dbb491), [wasteland](https://github.com/rakion99/shelter-editor/commit/239e3fe82de5).
 
 ## 2019-06-04 | Upstream equipment and actor editing
 
@@ -119,11 +114,6 @@ Sources: [withdrawal](https://github.com/rakion99/shelter-editor/commit/13b1c995
 - Others tab to edit the names, health and death status of pets and Mr. Handies.
 - Confirmation/status popups for vault actions.
 
-### Changed
-
-- Renamed the waiting-dweller action to accept all waiting dwellers.
-- Updated background and formatting.
-
 Sources: [outfit color](https://github.com/rakion99/shelter-editor/commit/4b1cd1252cba), [equipped items](https://github.com/rakion99/shelter-editor/commit/5ded67dc224d), [weapons](https://github.com/rakion99/shelter-editor/commit/a80bc1903de3), [outfits](https://github.com/rakion99/shelter-editor/commit/cfa523f60201), [actor editing and other changes](https://github.com/rakion99/shelter-editor/commit/4f15aca7f259).
 
 The above June 2019 snapshot is the latest commit in the upstream gh-pages history inspected for this changelog.
@@ -133,25 +123,14 @@ The above June 2019 snapshot is the latest commit in the upstream gh-pages histo
 ### Added
 
 - Initial import of the earlier editor into the current repository. The original commit retains the upstream credits and its existing vault, dweller, equipment and utility controls.
-- Project-specific documentation and disclaimer explaining the purpose and responsible use of the editor.
-- Search engine verification file and metadata improvements.
 
 ### Changed
 
-- Updated visual styling, project links, credits and decryptor page.
 - Established the current GitHub Pages project.
 
-Sources: [initial commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/ba59fb4bc884), [style changes](https://github.com/kaotickj/fallout-shelter-save-editor/commit/c9b4bf46975a), [SEO](https://github.com/kaotickj/fallout-shelter-save-editor/commit/0b728cb40452), [disclaimer](https://github.com/kaotickj/fallout-shelter-save-editor/commit/3c219dcb26bd), [site verification](https://github.com/kaotickj/fallout-shelter-save-editor/commit/2f1518e47de9), [editor page](https://github.com/kaotickj/fallout-shelter-save-editor/commit/f6622235bda2), [decryptor](https://github.com/kaotickj/fallout-shelter-save-editor/commit/3824715b7e7d).
+Sources: [initial commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/ba59fb4bc884), [editor page](https://github.com/kaotickj/fallout-shelter-save-editor/commit/f6622235bda2), [decryptor](https://github.com/kaotickj/fallout-shelter-save-editor/commit/3824715b7e7d).
 
 The current repository begins with its own initial import rather than the upstream commit graph; earlier history is linked above, not attributed to the new repository's owner.
-
-## 2026-10-21 | Project funding
-
-### Added
-
-- GitHub funding configuration with Sponsors, Patreon and PayPal links.
-
-Source: [funding configuration](https://github.com/kaotickj/fallout-shelter-save-editor/commit/12b59bb2d98d).
 
 ## 2026-12-01 | Recipe preservation and refreshable catalog
 
@@ -165,16 +144,15 @@ Source: [funding configuration](https://github.com/kaotickj/fallout-shelter-save
 - Expanded the known equipment recipe catalog from 301 to 381 entries using a pinned Fallout Shelter 2.5.0 extraction.
 - Legacy catalog option and versioned refresh tooling for upstream exports, local exports and AssetRipper prefab data.
 - Automated weekly/manual update checks with append-only guards and reviewable pull requests.
-- Recipe regression tests, source provenance and compatibility documentation.
+- Recipe regression tests.
 
 Sources: [PR #4](https://github.com/kaotickj/fallout-shelter-save-editor/pull/4), [PR #5](https://github.com/kaotickj/fallout-shelter-save-editor/pull/5), [issue #1](https://github.com/kaotickj/fallout-shelter-save-editor/issues/1), [recipe catalog documentation](docs/recipe-catalog.md).
 
-## 2026-12-01 | Responsive Overseer interface
+## 2026-12-01 | Save controls and loading behavior
 
 ### Changed
 
-- Replaced the fixed legacy layout with a responsive Fallout-inspired interface.
-- Added persistent open/export controls, navigation, resource and personnel panels, SPECIAL meters and tools.
+- Added persistent open/export controls and navigation between editor tools.
 - Improved reopening behavior and state reset.
 
 ### Added
@@ -198,7 +176,7 @@ Source: [PR #6](https://github.com/kaotickj/fallout-shelter-save-editor/pull/6).
 
 Sources: [PR #7](https://github.com/kaotickj/fallout-shelter-save-editor/pull/7), [issue #2](https://github.com/kaotickj/fallout-shelter-save-editor/issues/2), [pet compatibility documentation](docs/pet-compatibility.md).
 
-## 2026-12-01 | Overseer Management Suite and CRT terminal
+## 2026-12-01 | Overseer Management Suite and save conversion
 
 ### Added
 
@@ -207,23 +185,24 @@ Sources: [PR #7](https://github.com/kaotickj/fallout-shelter-save-editor/pull/7)
 - Creation from 105 named resident definitions and custom normal, rare and legendary resident presets.
 - Safe dweller duplication, search, filtering, sorting and appearance controls.
 - Survival Guide collection completion, CSV export and read-only room/entrance reference auditing.
-- Locally generated VGA-derived CRT font, continuous monitor-style work area, phosphor palette, scanlines and reverse-video selections.
-- Internal disclaimer and encrypted SAV/JSON conversion screens that preserve the active vault; legacy utility URLs redirect into the terminal.
+- Integrated encrypted SAV/JSON conversion and utility navigation that preserve the active vault; legacy utility URLs redirect into the editor.
 
 ### Fixed
 
 - Authenticated upstream recipe discovery to address a GitHub API HTTP 403 without forwarding credentials to raw content hosts.
-- Regression and browser checks cover catalog operations, resident creation, navigation, font loading and save conversion.
 
-Sources: [PR #8](https://github.com/kaotickj/fallout-shelter-save-editor/pull/8), [management suite](docs/management-suite.md), [terminal design](docs/terminal-ui.md).
+### Validation
 
-## 2026-12-01 | Search discoverability and accessibility
+- Regression and browser checks cover catalog operations, resident creation, navigation and save conversion.
+
+Sources: [PR #8](https://github.com/kaotickj/fallout-shelter-save-editor/pull/8), [management suite](docs/management-suite.md), [terminal utilities](docs/terminal-ui.md).
+
+## 2026-12-01 | Keyboard and accessibility controls
 
 ### Added
 
-- Improved metadata, canonical links, sitemap and WebApplication structured data.
-- Static usage guidance, keyboard-accessible file selection, focus management, accessible action labels, live status and contrast preferences.
-- Accessibility statement and sampled automated axe-core checks alongside browser testing.
+- Keyboard-accessible file selection, focus management, accessible action labels, live status and contrast preferences.
+- Sampled automated axe-core checks alongside browser testing.
 
 ### Scope
 
@@ -260,7 +239,7 @@ Published December 1, 2026, at 22:53:39 UTC as a GitHub pre-release. This packag
 - Android universal debug-signed APK.
 - SHA256SUMS.txt for all four packages.
 
-The release bundles the merged management suite, CRT terminal and accessibility changes. Original build checksums were verified before publication.
+The release bundles the merged management suite, save conversion and accessibility controls. Original build checksums were verified before publication.
 
 Sources: [v0.1.0 release](https://github.com/kaotickj/fallout-shelter-save-editor/releases/tag/v0.1.0), [release source commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/8d4ec9c4f0e765e927c946888d7b7c6986dcc48d), [main build](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/46760379935), [publication workflow](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/46764387542).
 
@@ -284,17 +263,12 @@ Sources: [v0.1.0 release](https://github.com/kaotickj/fallout-shelter-save-edito
 
 Source: [PR #11](https://github.com/kaotickj/fallout-shelter-save-editor/pull/11).
 
-## 2026-12-03 | About tab and canonical project history
+## 2026-12-03 | About tab and local changelog
 
 ### Added
 
 - In-terminal About tab displaying the complete local `CHANGELOG.md`, including historical contributor credits and source links.
-- Reconstructed project history from the original MobileSam editor through the current Kaotick Jay edition, retaining upstream attribution.
 - The same local archive is bundled in native builds, with no third-party Markdown service.
-
-### Changed
-
-- Consolidated the former Tools/footer attribution into the About archive using the established terminal styling.
 
 Source: [PR #12](https://github.com/kaotickj/fallout-shelter-save-editor/pull/12).
 
@@ -322,59 +296,46 @@ Sources: [PR #13](https://github.com/kaotickj/fallout-shelter-save-editor/pull/1
 ### Added
 
 - Read-only game-version and Experimental vault identification.
-- Compatibility documentation describing observed save schemas and qualification limits.
 
 Sources: [PR #14](https://github.com/kaotickj/fallout-shelter-save-editor/pull/14), [compatibility specification](https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/COMPATIBILITY.md).
 
-## 2026-12-03 | Emergency clearing and reload guidance
-
-### Clarified
-
-- Retained the established room-state reset for emergency clearing and explained that the edited vault must be loaded in Fallout Shelter to apply it.
-- Clearing emergencies leaves emergency flags, scheduled tasks, objectives and seasonal data unchanged. The proposed direct task deletion was withdrawn after review of the owner's successful reload and seasonal progress evidence.
-- Browser regression coverage verifies the actual encrypted import, emergency-clear button and export path.
-
-Source: [PR #15](https://github.com/kaotickj/fallout-shelter-save-editor/pull/15).
-
-## 2026-12-03 | Pip-Boy interface, original artwork and sound
+## 2026-12-03 | Sound playback and accessible terminal controls
 
 Merged and deployed to GitHub Pages on December 3, 2026.
 
 ### Added
 
-- Pip-Boy-inspired olive metal casing, recessed screen, screw heads, speaker grille and tactile terminal controls.
-- Two original local illustrations: a phosphor-green vault technician and an engraved wasteland vault entrance. Artwork provenance and generation prompts are included in the repository.
-- Six original synthesized sound effects for power, selection, rotary adjustments, tab changes, save export and errors, with a reproducible waveform generator.
-- Green, amber and ice-white display palettes, a sound toggle, volume adjustment and a CRT-effects toggle. Preferences are stored only on the current device.
-- Read-only loaded-vault resource strip, scanlines, phosphor glow and a brief screen sweep when changing sections.
+- Optional sound playback for power, selection, control adjustments, tab changes, save export and errors.
+- Sound toggle, volume adjustment and an effects toggle, with preferences stored only on the current device.
+- Read-only loaded-vault resource summary.
 
 ### Changed
 
 - Sound starts muted for new visitors and requires a user interaction before playback. Muting or hiding the page stops audio; returning to the page does not start it automatically.
-- Reduced-motion and increased-contrast preferences suppress screen effects. Forced-color mode uses system colors and removes decorative graphics.
+- Reduced-motion and increased-contrast preferences suppress screen effects. Forced-color mode uses system colors.
 - Display settings support keyboard navigation, close on Escape and return focus to their control. Mobile import status stays visible, and text respects browser font-size preferences.
-- New images and sounds are bundled for offline desktop and Android use. Packaged asset checks verify their bytes, and desktop smoke tests retrieve both WebP and WAV resources through the local application protocol.
+- Sounds are bundled for offline desktop and Android use. Packaged asset checks verify their bytes, and desktop smoke tests retrieve WAV resources through the local application protocol.
 
 ### Verified
 
 - Browser checks passed at 320, 390 and 1440 pixels, including encrypted save round trips, sampled accessibility checks, sound playback, preference persistence, reduced motion and preservation of loaded-vault edits while changing terminal settings.
-- Windows x64, Linux x64 and Android universal APK builds passed their packaging checks. The public website was also checked after deployment for artwork loading, display controls and keyboard behavior.
+- Windows x64, Linux x64 and Android universal APK builds passed their packaging checks. The public website was also checked after deployment for controls and keyboard behavior.
 - Existing save-compatibility and emergency-clear regression suites passed. Browser and packaging checks do not establish additional game-engine compatibility.
 
-Sources: [PR #16](https://github.com/kaotickj/fallout-shelter-save-editor/pull/16), [merged commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/f8b48e7d3e745879ad3f4a1825a6a4be9726c3f0), [browser validation](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889776), [native builds](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889708), [successful Pages deployment](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47198448668), [interface documentation](docs/terminal-ui.md), [artwork provenance](docs/pipboy-art-prompts.md), [audio resources and regeneration](docs/pipboy-audio.md).
+Sources: [PR #16](https://github.com/kaotickj/fallout-shelter-save-editor/pull/16), [merged commit](https://github.com/kaotickj/fallout-shelter-save-editor/commit/f8b48e7d3e745879ad3f4a1825a6a4be9726c3f0), [browser validation](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889776), [native builds](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47197889708), [successful Pages deployment](https://github.com/kaotickj/fallout-shelter-save-editor/actions/runs/47198448668), [interface controls](docs/terminal-ui.md), [audio behavior and resources](docs/pipboy-audio.md).
 
 ## 2026-12-03 | Two-station Pip-Boy radio
 
 ### Added
 
 - Radio tab available with or without a loaded vault, with Goodneighbor Blues as the first/default station and Plague Radio as the second.
-- Explicit Play/Stop control, independent radio volume, station selection and a decorative Pip-Boy receiver display. Playback continues while switching editor tabs, and changing station during playback retunes the stream.
+- Explicit Play/Stop control, independent radio volume and station selection. Playback continues while switching editor tabs, and changing station during playback retunes the stream.
 - Device-local station and volume preferences without autoplay, plus visible connection, buffering and error states. Stop disconnects the stream, and cancelled requests cannot restart it.
 - Browser regression coverage using intercepted audio fixtures for actual media decoding, retuning, cancellation, retry, silent preferences, mobile accessibility and encrypted save preservation.
 
 ### Changed
 
-- The editor now includes optional online radio. Save editing, artwork and interface sound effects remain local and available offline.
+- The editor now includes optional online radio. Save editing and interface sound effects remain local; live radio requires an internet connection.
 - Desktop and Android wrappers permit the two exact HTTPS station streams as media. Android requests internet access for radio; other remote content and navigation remain restricted.
 
 Sources: [PR #18](https://github.com/kaotickj/fallout-shelter-save-editor/pull/18), [radio behavior and integration](docs/radio.md), [native build documentation](docs/native-builds.md).
@@ -407,7 +368,7 @@ As of December 3, 2026, the latest published native release remains [v0.1.0 Nati
 - [Current releases](https://github.com/kaotickj/fallout-shelter-save-editor/releases) and [merged pull requests](https://github.com/kaotickj/fallout-shelter-save-editor/pulls?q=is%3Apr+is%3Amerged).
 - External technical references for the newer catalog work: [FSSE](https://robot9706.github.io/FSSE/) (functional reference) and the [pinned 2.5.0 game-data extraction](https://github.com/dneverson/fallout-shelter-save-editor/tree/9d41e84dd96bc66c6b8bc793c0aecb52ff6a939e/public/gamedata). See the technical guides for detailed provenance.
 
-For future entries, record the date, version when released, material additions/changes/fixes/removals, contributor attribution, source PR or commit, and relevant validation limitations. Historical gaps should remain explicit; do not invent changes or assign retrospective release numbers.
+For future entries, record the date, version when released, functional additions/changes/fixes/removals, contributor attribution, source PR or commit, and relevant validation limitations. Exclude website styling, artwork, copy, SEO, documentation-only updates, funding links and planned work. Historical gaps should remain explicit; do not invent changes or assign retrospective release numbers.
 
 
 ## 2026-12-03 | Editing history, review and original-file recovery
@@ -418,7 +379,6 @@ For future entries, record the date, version when released, material additions/c
 - A **Changes & backups** tab showing exact saved differences before export, with a complete downloadable change report for larger edits.
 - Byte-exact original-file downloads and a versioned recovery bundle for the imported vault, seasonal profile and season flags. Bundles contain originals, not edited working files or history.
 - Recovery-bundle validation before replacing the session, with rejection of unsupported records, malformed vault references, unsafe filenames and oversized inputs.
-- An explicit development roadmap that preserves this edition's repairs and distinctive tools and adds deletion of selected Mr. Handies with full reference cleanup to planned work.
 
 ### Changed
 
@@ -427,14 +387,59 @@ For future entries, record the date, version when released, material additions/c
 - Vault import accepts compatible encrypted saves, JSON and backup copies. Android original-file transport preserves binary bytes, including a UTF-8 BOM and line endings.
 - Session data remains in memory with no save-content autosave or upload. Existing seasonal prepare/discard behavior and operation-specific game qualification remain unchanged.
 
-See [editing sessions](docs/editing-session.md), the [development roadmap](docs/development-roadmap.md) and [compatibility](COMPATIBILITY.md) for workflow and verification limits.
+See [editing sessions](docs/editing-session.md) and [compatibility](COMPATIBILITY.md) for workflow and verification limits.
 
-## Unreleased draft | Selected Mr. Handy deletion
+## 2026-12-04 | Restore one-click Save vault
 
-- Add an actor inspector and deletion preview for ordinary, alive, room-assigned Mr. Handies with empty equipment in the observed 2.7.0 schema. Apply removes one actor and one confirmed room reference in a single undoable action.
-- Block waiting, expedition, transit, destroyed, special-variant and ambiguous-reference cases. Preserve residents sharing the same numeric ID, other actors, tasks, allocator counters, global robot cycles, unopened boxes and seasonal data.
-- Recheck the exact snapshot at apply time and require enough history capacity to retain the complete before/after pair. Failed preflight or replacement cannot record a partial deletion.
-- Show actor IDs beside names, allow unnamed actors to be inspected, label unopened Mr. Handy boxes explicitly, and remove empty expedition rows caused by projecting resident-only teams into the robot list.
-- Add synthetic operation, controller, transaction and browser coverage. Controlled game load, save and fresh-process restart remain required before this feature leaves draft.
+### Fixed
 
-See [selected Mr. Handy deletion](docs/mr-handy-tools.md) for the supported candidate, evidence and remaining acceptance gate.
+- Restored **Save vault** to a one-click download of the latest current vault, without an in-editor confirmation or required change review. This corrects the two-step save behavior introduced by the December 3 editing-session change.
+- Saving includes the latest edits and the current undo/redo state, even when an optional change report has not been refreshed.
+- **Undo**, **Redo** and **Changes & backups** remain optional. Export keeps exact-number serialization, encrypted-output verification, local original-file recovery and the existing native file flow. Seasonal companion preparation and downloads remain separate.
+
+See [editing sessions](docs/editing-session.md) for the corrected workflow. This save-flow fix does not expand any operation's game-acceptance scope.
+
+## 2026-12-04 | Native project website navigation
+
+### Changed
+
+- Desktop and Android wrappers open the exact Plagued Mods, Goodneighbor Blues and Plague Radio HTTPS homepages in an external browser, preserving the editor session. Voice Studio uses the existing GitHub destination rule.
+- Remote page loading inside the editor remains restricted, with existing media rules unchanged. Regression checks cover external navigation and preserved vault data; Android link launching has not been tested on a physical device.
+
+Source: [PR #26](https://github.com/kaotickj/fallout-shelter-save-editor/pull/26).
+
+## 2026-12-04 | Four additional seasonal challenge exports
+
+### Added
+
+- Guarded progress exports for Build Rooms (9 to 29 or 30), Upgrade Rooms (2 to 4 or 5), Level Up Dwellers (3 to 99 or 100), and Scrap Weapons or Outfits (0 to 49 or 50), alongside the existing Sell Junk actions.
+- Challenge selection with operation-specific compatibility checks, action guidance and previews. Changing the selection clears the prepared export and context confirmation.
+- Exact single-counter export verification for each operation, preserving all other seasonal values and the loaded vault. Reward claims remain in game.
+
+### Validation
+
+- Both browser-exported adjustments for each new challenge passed controlled game load, pending completion, explicit save and fresh-process reload on Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. The one-action trials completed after one corresponding gameplay action; no new reward claims were performed.
+- These operations require the tested initial counters and increment zero. Other starting values, builds, seasons and native-device game round trips remain outside the added qualification.
+
+See [seasonal tools](docs/seasonal-tools.md) and [additional acceptance results](COMPATIBILITY.md#additional-seasonal-companion-exports-2026-12-04).
+
+## 2026-12-04 | Selected Mr. Handy deletion
+
+### Added
+
+- Actor inspection and deletion previews for ordinary, living, room-assigned Mr. Handies with empty equipment in the supported 2.7.0 registry. Apply removes one actor and one confirmed room membership as a single undoable action.
+- Exact snapshot checks and history-capacity preflight. A stale preview or failed replacement cannot record a partial deletion or silently discard the required undo state.
+- Guards for queued, traveling, transit, destroyed, payload-carrying, special-variant and ambiguous-reference states, plus legacy or mixed actor registries.
+- Actor IDs alongside names, inspection of unnamed actors, and an explicit unopened Mr. Handy box count distinct from actor deletion.
+
+### Fixed
+
+- Removed empty expedition rows created when resident-only teams were projected into the robot list.
+
+### Validation
+
+- The actual browser export passed independent exact-number comparison, game load, explicit save and fresh-process persistence for an ordinary assigned robot in Experimental Vault4, Steam build 25639016, game 2.7.0, season Enclave_26_10.
+- The integrated one-click Save path reproduces that accepted encrypted output. Other actors, residents, retained values, allocators, global cycles and companion data remain unchanged by the editor.
+- An already-queued robot could be assigned to the freed floor through save and clean exit. Other modes, native-device game acceptance, fresh allocation and capacity limits remain outside the qualification.
+
+Source: [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23). See [Mr. Handy tools](docs/mr-handy-tools.md) for the exact supported states and evidence scope.

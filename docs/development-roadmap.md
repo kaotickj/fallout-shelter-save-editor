@@ -12,7 +12,7 @@ This is a development plan, not a list of released features or a claim of comple
 - **Recipe preservation:** append missing known unlocks without removing existing entries, with refreshable catalogs and a legacy option. See [recipe catalogs](recipe-catalog.md).
 - **Guarded mission and clock tools:** existing objective controls, dependency-aware replay of eligible completed quest tips, and a narrow future last-save timestamp correction. See [mission tools](mission-tools.md).
 - **Emergency recovery:** prepare room-state changes for the next game load while retaining the game's emergency and task bookkeeping. The observed game result and its limits are recorded in [compatibility](../COMPATIBILITY.md#emergency-clearing-implementation-decision).
-- **Seasonal inspection and a qualified first edit:** current-season challenge, reward and quest diagnostics; two narrowly supported Sell Junk adjustments with controlled web-export game acceptance. See [seasonal tools](seasonal-tools.md).
+- **Seasonal inspection and five qualified challenge edits:** current-season challenge, reward and quest diagnostics; guarded one-action-remaining and completion-target exports for Sell Junk, Build Rooms, Upgrade Rooms, Level Up Dwellers and Scrap Weapons or Outfits, with controlled web-export game acceptance. See [seasonal tools](seasonal-tools.md).
 - **A usable application around the edits:** the terminal interface, local file processing, converter, native packaging, accessibility work and optional radio remain part of the product.
 
 ## Priorities
@@ -21,8 +21,8 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 
 | Priority | Workstream | Status | Intended result |
 | --- | --- | --- | --- |
-| 1 | Editing-session foundation | **Implemented** | Precision-preserving vault undo/redo, change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
-| 2 | Selected actors, pets and carried inventory | **In progress** | A guarded selected Mr. Handy deletion is in draft, pending game acceptance. Pet names, bonus values and dweller-carried inventory remain planned. |
+| 1 | Editing-session foundation | **Implemented** | One-click saving, precision-preserving optional undo/redo and change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
+| 2 | Selected actors, pets and carried inventory | **In progress** | Selected ordinary Mr. Handy deletion is implemented with controlled Experimental-vault game acceptance. Pet names, bonus values and dweller-carried inventory remain planned. |
 | 3 | Room planning and assignments | Planned | A visual layout with build, move, merge and removal previews; bounds, overlap, connectivity and capacity checks; staffing and Mr. Handy assignment tools. |
 | 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
 | 5 | Objectives and quest workflows | Planned | Objective replacement and progress controls, prerequisite visualization, and more complete quest workflows. Active quests, loot delivery and event changes require their own qualified operations. |
@@ -32,7 +32,7 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 
 ### 1. Editing-session foundation
 
-Every later destructive operation needs a reliable way to inspect and undo its changes. The implementation now covers vault edit history, review against the imported state, exact original-file recovery, and clear session boundaries when a replacement file is imported. Browser and native CI cover this change; see [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22) for run results. Its presence does not extend any operation's game-acceptance scope.
+Every later destructive operation needs a reliable way to inspect and undo its changes. The implementation now covers vault edit history, optional review against the imported state, exact original-file recovery, and clear session boundaries when a replacement file is imported. **Save vault** directly downloads the latest current valid state; history and change review must not add a confirmation or review requirement to normal saving. Browser and native CI covered the editing-session foundation; see [PR #22](https://github.com/kaotickj/fallout-shelter-save-editor/pull/22) for those run results. Its presence does not extend any operation's game-acceptance scope.
 
 Seasonal companion imports remain immutable. The existing prepare, inspect, download and discard workflow remains separate from vault undo/redo. Importing a replacement file or recovery bundle must invalidate any seasonal preview tied to the previous inputs.
 
@@ -40,15 +40,15 @@ Completion requires actual file-input and download coverage, preservation of pre
 
 ### 2. Delete Mr. Handies and complete actor controls
 
-**Selected Mr. Handy deletion is implemented on a draft branch and awaits controlled game acceptance.** The first candidate is an ordinary, alive, room-assigned Mr. Handy with empty equipment in the observed `2.7.0` schema. See [the deletion guide](mr-handy-tools.md) for the exact conditions and verification status. Other actor states and the remaining pet/inventory work are not implemented by this change.
+**Selected Mr. Handy deletion is implemented and game-qualified for the tested ordinary assigned robot in Experimental Vault4.** The operation accepts a living, empty standard Mr. Handy in the supported 2.7.0 actor registry. Preview, one-step Undo/Redo, exact encrypted export, game load, explicit save and fresh-process reload passed. See [the deletion guide](mr-handy-tools.md) for the checks and precise scope. Other actor states and conventional Normal/Survival vaults require separate qualification.
 
-The operation will target selected existing Mr. Handy actors. Unopened Mr. Handy boxes are a separate supply count and must remain separate in the interface and data model.
+The operation targets selected existing Mr. Handy actors. Unopened Mr. Handy boxes remain a separate supply count in the interface and data model.
 
-Before deletion can be offered, the implementation must:
+Any expansion of deletion support must continue to:
 
-1. Identify the selected actor unambiguously and inspect its room, expedition, waiting-queue and other known actor references. Actor and dweller IDs are separate namespaces.
+1. Identify the selected actor unambiguously and enumerate its floor, room, expedition, task and other saved references.
 2. Build a preview of the actor removal and every required reference change. Preserve unrelated actors, their assignments, unopened boxes and unknown data.
-3. Remove the supported actor and its one confirmed room membership together. Block expedition, queue and transit states until their lifecycles are established. Preserve task records, allocation counters and global robot-cycle definitions unless a separately qualified operation requires a change. Reject ambiguous identities, undocumented relationships and unsupported states.
+3. Clean up the supported floor, room, expedition, task and reference records together. Reject ambiguous identities, undocumented relationships or unsupported states instead of guessing.
 4. Apply the approved change as one undoable vault edit, with an exact review of the resulting save changes.
 5. Cover supported states through operation tests, real web import/export tests and native file-transport tests. Include blocked ambiguous cases and undo/redo restoration.
 6. Obtain controlled game load, save and fresh-process reload evidence for each advertised actor state and game version before describing it as qualified.
@@ -84,7 +84,7 @@ Challenge progress, pending completion, challenge claims, pass rank, purchases, 
 ## Definition of done
 
 - The interface explains what the operation changes and why unsupported input is blocked.
-- The change is reviewable and, for vault operations, recoverable through undo and exact original-file downloads.
+- The change can be inspected through optional review and, for vault operations, recovered through undo and exact original-file downloads. Normal **Save vault** remains a one-click export of the current valid state.
 - Synthetic regressions exercise meaningful failure cases and preserve unrelated fields and exact numeric values.
 - The actual web import/edit/export path and applicable native packaging or file transport checks pass.
 - Game qualification follows the [release gates](../COMPATIBILITY.md#release-gates), with the tested build, save type, operation and remaining limits recorded.

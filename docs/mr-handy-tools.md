@@ -1,6 +1,6 @@
 # Selected Mr. Handy deletion
 
-**Status: draft implementation, pending game qualification.** The focused operation, controller and history/session regressions pass locally. Browser and native CI results are tracked in [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks). Keep the implementation in a draft pull request until the required load, save and fresh-process restart checks pass. It is not a claim that the released editor supports qualified robot deletion.
+**Status: implemented, with controlled game acceptance for the tested ordinary robot in Experimental Vault4.** The actual browser download from commit `2b92241fcc8488d83146564ad9729df2a9e0ca1e` passed load, explicit save, clean exit and fresh-process persistence on Steam build 25639016, game 2.7.0, season `Enclave_26_10`, using Proton 11.0. Browser and native CI results are tracked in [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks).
 
 The operation targets one existing ordinary Mr. Handy in the **Others** section. Unopened Mr. Handy boxes remain a separate supply count. Deleting an actor must not consume a box, grant a replacement, refund resources, or change another actor.
 
@@ -11,6 +11,7 @@ The first implementation accepts only a narrowly defined saved state. Every cond
 | Check | Required state |
 | --- | --- |
 | Save version | Root `appVersion`, compared after trimming surrounding whitespace, is `2.7.0`. Preserve the original stored value. |
+| Actor registry | The supported modern `dwellers.actors` registry is present and `dwellers.mrHandys` is absent. A legacy or mixed registry blocks deletion. |
 | Actor identity | Exactly one existing actor has the selected actor ID; the selected record still belongs to the current vault. |
 | Ordinary variant | `characterType` is `2`, `actorDataId` is explicitly `null`, and `MrHandyVariantID` is `MrHandy`. |
 | Health | `death` is `false`; health is a finite positive number. |
@@ -31,11 +32,11 @@ Empty equipment means zero values in `equipment.storage.resources` and `equipmen
 - `equipment.questClues`
 - `equipment.collectedThemes.themeList`
 
-Passing the checks identifies a candidate for the proposed edit. It does not establish that the game accepts the deletion.
+These checks identify the supported saved structure. Game acceptance remains limited to the Experimental Vault4 context above. Its stored `VaultMode` is `Normal`, which does not establish acceptance in a conventional Normal vault. Conventional Normal and Survival vaults, other builds and native-device game round trips need separate qualification.
 
 ## Blocked cases
 
-Other game versions, SnipSnip and other variants, other character types, dead robots, robots carrying anything, waiting arrivals, expedition participants, transit states, missing or duplicate assignments, ambiguous identities and unfamiliar actor structures remain blocked. A supported identity does not override an unsupported location or relationship.
+Other game versions, SnipSnip and other variants, other character types, dead robots, robots carrying anything, waiting arrivals, expedition participants, transit states, missing or duplicate assignments, ambiguous identities and unfamiliar actor structures remain blocked. A supported identity does not override an unsupported location or relationship. The game can load the legacy `dwellers.mrHandys` registry alongside modern actors, so any presence of that field is blocked instead of assuming identity uniqueness across registries.
 
 Actor and resident ID namespaces can contain the same numeric values. The operation must follow typed actor relationships and must never remove every matching number from the save. A matching task ID, resident ID or counter value is not an actor-ownership relationship.
 
@@ -43,12 +44,12 @@ Do not remove unfamiliar fields or edit a robot into the supported shape to bypa
 
 ## User workflow
 
-1. Open the vault and retain its imported original or an original-files recovery bundle from the editing-session controls. Work with a separate game-save copy during qualification.
+1. Open the vault. The editing-session controls retain its imported original and can download an original-files recovery bundle.
 2. Open **Others** and select one existing ordinary Mr. Handy. Check the displayed actor and room before proceeding. An unopened box is not a selectable actor.
 3. Prepare the deletion preview. Review the selected actor, its room membership and the stated removal. A blocked candidate must explain which condition failed and leave the vault unchanged.
 4. Apply the preview once. The operation removes one actor record and its one confirmed room reference together as a single vault edit.
 5. Use **Undo** to restore the complete previous state, or **Redo** to reapply the same deletion. If the session cannot retain an undo state within its history limits, the deletion remains blocked.
-6. Review the current vault changes before downloading the edited `.sav`. Applying a preview changes only the in-memory working vault; it does not replace the game's files.
+6. Choose **Save vault** to download the current edited `.sav` immediately. Change review is optional. Applying a deletion changes only the in-memory working vault; it does not replace the game's files.
 
 A new selection, another vault edit, undo/redo, source replacement or recovery must make an outdated preview unusable. Prepare a new preview against the current state when needed.
 
@@ -71,19 +72,24 @@ Preparation and export must use the exact-number save codec. Ordinary JSON cloni
 
 ## Verification status
 
-Existing serializer and editing-session checks are useful prerequisites, but do not qualify a new deletion operation. Update this table only with results tied to the exact implementation commit.
+The game result is tied to the pinned browser implementation above. The integrated helper adds only a rejection for the legacy registry; its accepted modern-save mutation is unchanged. Independent replay through the integrated helper and direct Save controller reproduced the game-tested encrypted download byte for byte, with exact Undo/Redo and original-file preservation.
 
 | Evidence required for this operation | Current result |
 | --- | --- |
 | Synthetic operation tests: supported removal, identity collisions, unsupported shapes and preservation | Passed locally: `tests/handy-ops.test.js` |
 | Preview/apply tests: stale selections, changed vaults, atomic failure and history-capacity rejection | Passed locally: `tests/handy-controller.test.js`, `tests/edit-session.test.js` |
 | Undo/redo and original-restoration tests with exact numeric and unknown data | Passed locally: history and session suites |
-| Actual browser file input, selected deletion, review and encrypted download | `tests/handy.browser.test.js`; current result in [PR checks](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks) |
+| Actual browser file input, selected deletion and immediate encrypted download | `tests/handy.browser.test.js`; current result in [PR checks](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks) |
 | Independent decoded comparison of the actual downloaded result | Independent Node AES and exact expected-snapshot comparison in the browser suite |
 | Browser regression and applicable native packaging/export checks | Web UI and native build jobs in [PR checks](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks) |
-| Controlled game load, explicit save and fresh-process restart | Pending |
+| Controlled game load, explicit save and fresh-process restart | Passed for the pinned browser download in the tested Experimental Vault4 context |
+| Legacy actor-registry rejection | Empty, populated, duplicate and malformed registry forms are blocked without mutation; a mixed-registry case is covered through the browser |
 
 An in-memory check against a supplied private `2.7.0` specimen also accepted its ordinary assigned candidates, blocked waiting and special actors, and matched independently constructed actor/room removals exactly. Exact undo/redo and an independent AES round trip passed. Original specimen bytes were unchanged and no edited specimen was written. This establishes preservation for that saved structure, not game acceptance.
+
+The later private acceptance bundle includes the actual encrypted browser output and game-saved snapshots. Independent decryption confirmed only the selected actor and room membership were removed, with every retained value, number token and ordering preserved. The edited primary survived the first game save and a fresh-process save; other robot assignments and resident equipment remained intact. An untouched control showed the same resident-allocator normalization as the edited branch, while the actor allocator remained unchanged in both. Game clocks and normal gameplay changes are distinguished from editor mutations.
+
+An optional follow-up assigned an already-queued Mr. Handy to the freed floor and saved through clean exit. That trial did not include another fresh-process reload. Fresh actor allocation, capacity limits and actual production harvesting were not tested. The queued robot's new saved-room fields do not independently qualify that newly assigned record for deletion.
 
 The managed browser preview was also exercised using a synthetic preset: ordinary selection, exact two-removal preview, apply, status focus, Undo restoration and a blocked waiting robot. That manual preview complements the actual-file browser regression; it is not a game test.
 
@@ -92,11 +98,11 @@ The managed browser preview was also exercised using a synthetic preset: ordinar
 Qualification must follow the [release gates](../COMPATIBILITY.md#release-gates). Keep private game data and research artifacts outside the repository; publish only normalized findings and the scope of the result.
 
 1. **Pin the test context.** Record the exact editor commit and served build, game build and version, platform, vault mode and the supported actor state being tested. Retain an immutable before-save and identify the selected actor privately. Another editor's deletion behavior is not evidence for this implementation.
-2. **Use the real interface.** Load the before-save through the editor, select the actor in Others, prepare and apply the deletion, review changes and retain the actual downloaded `.sav`. Exercise undo and redo before the final export. Record whether any step was blocked or required a retry.
+2. **Use the real interface.** Load the before-save through the editor, select the actor in Others, prepare and apply the deletion, and use **Save vault** to retain the actual downloaded `.sav`. Exercise undo and redo before the final export. Change review is optional. Record whether any step was blocked or required a retry.
 3. **Verify the downloaded file independently.** Decrypt it and compare exact values with the before-save. Confirm removal of only the selected actor and its one room reference. Confirm preservation of every other actor, resident, assignment, task, allocator, global cycle, box entry, resource value and seasonal record. Precision-sensitive numeric tokens must remain intact. A separately generated file is not a substitute for the UI download.
 4. **Load the edited copy in the game.** Confirm the correct vault opens without a repair or load failure; the selected robot is absent; other robots and residents remain present; and room access, remaining robot assignments and ordinary production still work. Check for a phantom or duplicate robot and unexpected box, inventory or reward changes.
 5. **Save, exit and restart.** Explicitly save in the game, close the process, start a fresh process and reload the same vault. Confirm that the deletion persists and that the remaining actor and room relationships still work. Retain the resulting game-saved file for comparison.
 6. **Separate game changes from editor changes.** Game saves can advance clocks, tasks and ordinary gameplay counters. Record those expected changes separately and investigate unexplained actor, reference, inventory or seasonal changes. Do not describe a played and resaved vault as byte-identical to the editor output.
 7. **Record the narrow result.** Report pass/fail for load, actor absence, unaffected relationships, explicit save and fresh-process reload. Record the tested commit, game build, vault mode, platform, operation and remaining limitations. A passed ordinary assigned-robot test does not qualify queued, traveling or dead actors, actors carrying equipment, other variants, other vault modes, other versions, native game round trips or cloud synchronization.
 
-Until these checks are completed and recorded, the implementation remains pending game qualification and the pull request remains a draft. See the [development roadmap](development-roadmap.md#2-delete-mr-handies-and-complete-actor-controls) for the broader actor workstream.
+The recorded load, deletion, save and fresh-process persistence checks passed for the Experimental-vault candidate. Apply the full acceptance process before extending qualification to another actor state or vault mode. See the [development roadmap](development-roadmap.md#2-delete-mr-handies-and-complete-actor-controls) for the broader actor workstream.

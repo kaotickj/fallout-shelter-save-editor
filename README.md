@@ -2,19 +2,21 @@
 
 **[Open the free Fallout Shelter Save Editor online](https://kaotickj.github.io/fallout-shelter-save-editor/)**
 
-An unofficial, open-source Fallout Shelter save editor for compatible PC and mobile .sav files. Edit vault resources, dweller SPECIAL stats, equipment, pets, inventory and crafting recipes in your browser. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
+Advanced Fallout Shelter save editing, with detailed vault management, dedicated mission and seasonal tools, and original-file recovery. This unofficial, open-source editor works with compatible PC and mobile saves in your browser. Manage resources, dwellers, equipment, pets and crafting recipes; revisit vault edits with undo/redo and exact change reports; then save the current vault in one click. No installation or account is required for the website. Save contents are processed locally and are not uploaded to a server.
 
 For save conversion, use the [Fallout Shelter save decryptor and encryptor](https://kaotickj.github.io/fallout-shelter-save-editor/?view=decryptor).
 
 ## Features
 
-- Undo and redo vault edits, review exact saved changes before export, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
+- Save the current vault in one click, optionally undo/redo edits or inspect exact changes, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
+- Preserve supported original numeric values and unknown fields through editing, history and export. Encrypted-output verification checks the serialized current vault; see the [save serialization limits](COMPATIBILITY.md#serialization).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
+- Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Remove rocks, unlock rooms and themes, and prepare room-emergency clearing for the next game load. A room-layout or capacity editor is not implemented.
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
-- Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare two limited Sell Junk progress adjustments for the supported Steam season. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
+- Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 
@@ -64,8 +66,8 @@ Once the save file is loaded into the app:
 
 After making changes:
 
-- Click **Save vault** to review the changed fields, then **Download reviewed vault** to export the reviewed state. If you edit the vault again, refresh the review before exporting.
-- Use **Undo** and **Redo** to revisit vault edits. **Restore imported vault** returns to the original imported state as an undoable change.
+- Click **Save vault** to download the latest current vault in one click, with no confirmation or required review step. Saving includes any edits made since you last viewed the change report.
+- **Undo**, **Redo** and **Changes & backups** are optional tools for revisiting edits and inspecting changes. **Restore imported vault** returns to the original imported state as an undoable change.
 - Keep a separate backup of the original before replacing any game files.
 
 Session history stays in memory and is bounded to 100 states and a 32 MB snapshot budget. Closing or reloading the editor clears it. Importing a replacement source or recovery bundle starts a new history context; the recovery bundle preserves the original bytes of the included vault and seasonal files.
@@ -80,7 +82,7 @@ Seasonal progress: open **Seasonal** and load `spd.dat` separately. Add `nvf.dat
 
 ## Limitations
 
-- Coverage is defined by each tool's supported data and validation evidence. The [development roadmap](docs/development-roadmap.md) tracks the remaining work. [Selected Mr. Handy deletion](docs/mr-handy-tools.md) is a draft implementation awaiting controlled game acceptance; its guide defines the supported candidate and blocked states.
+- Coverage is defined by each tool's supported data and validation evidence. The [development roadmap](docs/development-roadmap.md) tracks the remaining work. [Selected Mr. Handy deletion](docs/mr-handy-tools.md) has controlled game acceptance for the tested ordinary assigned robot in Experimental Vault4; its guide defines the supported candidate, blocked states and remaining qualification limits.
 - Save extraction and restoration are separate from editing. Support for one save specimen or operation does not establish compatibility with every release, platform or seasonal vault.
 - File imports and complete recovery bundles have a 30 MB limit. Base64 and container overhead count toward the bundle limit, so large originals may need individual downloads.
 - Unlock All Recipes uses a refreshable weapon/outfit catalog (initially 381 IDs from Fallout Shelter 2.5.0), with a Legacy option (301 IDs). Both preserve existing unlocks. The [recipe catalog guide](docs/recipe-catalog.md) explains automatic upstream checks, local game-data extraction, and compatibility limits.
@@ -94,6 +96,17 @@ The terminal interface is being improved toward WCAG 2.2 AA. See the [accessibil
 ## Project history
 
 Read the complete [changelog and contributor attribution](CHANGELOG.md), starting with the original editor in August 2015. The [About tab](https://kaotickj.github.io/fallout-shelter-save-editor/?view=about) displays this same document inside the terminal.
+
+## Our resources
+
+Our projects bring together modding, voice production and music for the wasteland. Find them in the editor's [Tools section](https://kaotickj.github.io/fallout-shelter-save-editor/?view=tools):
+
+- [Plague's Voice Studio](https://github.com/kaotickj/plagues-voice-studio): local AI voice production for mod dialogue, narration and radio voiceovers, with source, setup guides and releases.
+- [Plagued Mods](https://plagued-mods.com/): our Fallout 4 workshop, original mods, building plans, tutorials and modder resources.
+- [Goodneighbor Blues](https://goodneighborblues.com/): original blues, a music catalog and free live radio.
+- [Plague Radio](https://metalfixradio.com/): original heavy metal and Commonwealth broadcasts with Mister The Plague.
+
+Website links open separately from the editor. Both radio stations are also available through the optional Radio tab.
 
 ## Contributing
 

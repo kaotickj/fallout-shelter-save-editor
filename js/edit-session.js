@@ -7,17 +7,17 @@ var editingSession = (function () {
   function attach(scope, options) {
     var history = editHistory.create({maxEntries: 100, maxBytes: 32000000});
     var originals = Object.create(null), adapter = null, generation = 0, bundleTicket = 0;
-    var pending = null, focusTarget = null, focusSequence = 0, reviewed = null;
+    var pending = null, focusTarget = null, focusSequence = 0;
     var sourceLoading = {vault: false, profile: false, flags: false};
     var state = scope.session = {
       files: [], canUndo: false, canRedo: false, dirty: false, count: 0,
-      loading: false, bundleLoading: false, error: "", review: null, exportReady: false,
+      loading: false, bundleLoading: false, error: "", saveError: "", review: null, reviewCurrent: false,
       status: "[READY] Open a save to start an editing session."
     };
 
     function hasVault() { return !!(scope.fileName && scope.save && scope.save.vault); }
     function snapshot() { return hasVault() ? {vault: saveJSON.stringify(scope.save)} : {}; }
-    function invalidate() { reviewed = null; state.exportReady = false; }
+    function invalidate() { state.reviewCurrent = false; }
     function sync() {
       var s = history.state(), current = history.current();
       state.canUndo = s.canUndo || !!(state.error && current && current.vault);
@@ -32,7 +32,7 @@ var editingSession = (function () {
     }
     function resetHistory(label) {
       var value;
-      state.error = "";
+      state.error = ""; state.saveError = "";
       try { value = snapshot(); }
       catch (error) {
         // A companion import can coincide with an incomplete numeric field.
@@ -59,7 +59,7 @@ var editingSession = (function () {
     function replace(value) {
       if (!value || !value.vault) return;
       options.replaceVault(saveJSON.parse(value.vault), scope.fileName);
-      pending = null; state.error = ""; invalidate(); sync();
+      pending = null; state.error = ""; state.saveError = ""; invalidate(); sync();
     }
     function copyRecord(record) { return {name: record.name, base64: record.base64, text: record.text}; }
     function fail(error) { state.status = "[BLOCKED] " + (error.message || error); }
@@ -152,22 +152,22 @@ var editingSession = (function () {
       }
       try {
         state.review = editHistory.diff(originals.vault.json, value.vault, {limit: 500});
-        reviewed = value.vault; state.exportReady = true;
+        state.reviewCurrent = true;
         state.status = "[REVIEW READY] " + state.review.total + " changed values compared with the imported vault.";
       } catch (error) { invalidate(); fail(error); }
     };
     scope.sessionExport = function () {
+      state.saveError = "";
       if (!idle()) return;
-      var value = flush();
-      if (!value || !reviewed || value.vault !== reviewed || !state.exportReady) {
-        fail(state.error || "The vault has changed since this review. Review current changes before downloading.");
-        return;
-      }
       try {
-        // Use the reviewed snapshot, never a stale UI selection or ordinary JSON clone.
-        options.exportVault(saveJSON.parse(reviewed));
-        state.status = "[EXPORT READY] Reviewed vault sent to your download destination. Original files remain available below.";
-      } catch (error) { fail(error); }
+        var value = snapshot();
+        if (!value.vault) throw Error("Open a vault before saving.");
+        // Save the latest exact state immediately. Review is an optional view,
+        // never an approval step or a source of stale exported data. History
+        // bookkeeping stays with the watcher and cannot gate a valid export.
+        options.exportVault(saveJSON.parse(value.vault));
+        state.status = "[EXPORT READY] Current vault sent to your download destination.";
+      } catch (error) { state.saveError = error.message || String(error); fail(error); }
     };
     scope.sessionDownloadOriginal = function (role) {
       if (!idle() || !originals[role]) return;

@@ -251,9 +251,8 @@ async function main() {
     assert.equal(await page.evaluate(() => saveJSON.stringify(angular.element(document.body).scope().save)), expectedSave, "Radio interaction changed unsaved vault data");
     await page.getByRole("button", {name:/^Vault/}).click();
     assert.equal(await page.getByLabel("Caps", {exact:true}).first().inputValue(), "4242");
-    await page.getByRole("button", {name:"Save vault", exact:true}).click();
     const pendingDownload = page.waitForEvent("download");
-    await page.locator("#session-export").click();
+    await page.getByRole("button", {name:"Save vault", exact:true}).click();
     const download = await pendingDownload;
     assert.equal(download.suggestedFilename(), "Radio.sav");
     const exported = await page.evaluate(data => sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(

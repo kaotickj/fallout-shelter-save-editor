@@ -109,6 +109,19 @@ assert.equal(blocked(save => { save.dwellers.actors[0].willGoToWasteland = true;
 blocked(save => { save.dwellers.actors[0].willGoToWasteland = 0; }, "actor-transit");
 
 blocked(save => { save.dwellers.actors[1].serializeId = 1; }, "duplicate-actor-id");
+// A legacy registry is additional game-loaded actor data, including when it
+// duplicates the selected modern actor. This operation never rewrites it.
+for (const legacyRegistry of [
+  () => [],
+  save => [clone(save.dwellers.actors[0])],
+  save => [clone(save.dwellers.actors[1])],
+  () => ({}),
+  () => null,
+  () => "unsupported registry"
+]) {
+  const view = blocked(save => { save.dwellers.mrHandys = legacyRegistry(save); }, "legacy-actor-registry");
+  assert.ok(view.issues.some(issue => issue.code === "legacy-actor-registry" && issue.path === "/dwellers/mrHandys"));
+}
 for (const token of ["1e0", "1.0", "9007199254740993", "-0"])
   blocked(save => changeActorToken(save, '"serializeId":1', '"serializeId":' + token), "actor-id");
 blocked(save => { save.dwellers.actors[0].serializeId = "1"; }, "actor-id");
