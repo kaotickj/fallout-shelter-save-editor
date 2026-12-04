@@ -50,7 +50,10 @@
     var target = event.target.closest("button, a");
     if (!target) return;
     if (target.matches(".skip-link")) {
-      focus(document.getElementById("editor-main"));
+      event.preventDefault();
+      var main = document.getElementById("editor-main");
+      main.focus({preventScroll: true});
+      main.scrollIntoView({block: "start", inline: "nearest"});
       return;
     }
     if (target.matches(".record-list .list-group-item")) {

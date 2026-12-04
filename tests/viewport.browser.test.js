@@ -260,6 +260,7 @@ async function runViewport(browser, engine, spec, url) {
     await page.keyboard.press("Tab");
     assert.equal(await page.evaluate(() => document.activeElement.matches(".skip-link")), true, label + ": skip link must stay first in the keyboard sequence");
     await page.keyboard.press("Enter");
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await page.evaluate(() => document.activeElement.id), "editor-main");
     await assertInView(page, page.locator("#editor-main"), constrained, label + " skip target", true);
     await assertInView(page, page.getByRole("heading", {name:"Welcome, Overseer.", exact:true}), constrained, label + " skipped-to content");
