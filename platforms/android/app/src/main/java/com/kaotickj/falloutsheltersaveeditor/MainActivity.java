@@ -57,6 +57,8 @@ public final class MainActivity extends Activity {
         settings.setAllowUniversalAccessFromFileURLs(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setMediaPlaybackRequiresUserGesture(true);
+        // target="_blank" links become top-level navigations, so the guarded
+        // shouldOverrideUrlLoading handler sends approved links to the browser.
         settings.setSupportMultipleWindows(false);
         settings.setSupportZoom(true);
         settings.setBuiltInZoomControls(true);
@@ -89,7 +91,7 @@ public final class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 if (request.isForMainFrame() && local(uri)) return false;
-                if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme()) && ("github.com".equals(uri.getHost()) || ("robot9706.github.io".equals(uri.getHost()) && uri.getPath()!=null && uri.getPath().startsWith("/FSSE/"))) && uri.getUserInfo()==null && uri.getPort()==-1) {
+                if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme()) && ("github.com".equals(uri.getHost()) || ("robot9706.github.io".equals(uri.getHost()) && uri.getPath()!=null && uri.getPath().startsWith("/FSSE/")) || creatorWebsite(uri)) && uri.getUserInfo()==null && uri.getPort()==-1) {
                     try { startActivity(new Intent(Intent.ACTION_VIEW,uri)); } catch (Exception ex) { notifyUser("No external browser available."); }
                 }
                 return true;
@@ -114,6 +116,14 @@ public final class MainActivity extends Activity {
     private static boolean local(Uri uri) {
         return "https".equals(uri.getScheme()) && HOST.equals(uri.getHost()) &&
             uri.getPort()==-1 && uri.getUserInfo()==null && uri.getPath()!=null && uri.getPath().startsWith("/assets/");
+    }
+
+    // Website handoffs do not permit remote pages or resources in the WebView.
+    private static boolean creatorWebsite(Uri uri) {
+        String url = uri.toString();
+        return "https://plagued-mods.com/".equals(url) ||
+            "https://goodneighborblues.com/".equals(url) ||
+            "https://metalfixradio.com/".equals(url);
     }
 
     private void notifyUser(String message) {

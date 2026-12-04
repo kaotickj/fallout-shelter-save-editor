@@ -3,12 +3,14 @@ const {app,BrowserWindow,protocol,session,shell}=require("electron");
 const fs=require("node:fs/promises"),path=require("node:path");
 const origin="vault://editor", smoke=process.argv.includes("--smoke-test");
 const radioStreams=["https://goodneighborblues.com/radio-stream","https://metalfixradio.com/radio-stream"];
+// These links open in the system browser, never as remote editor resources.
+const creatorWebsites=["https://plagued-mods.com/","https://goodneighborblues.com/","https://metalfixradio.com/"];
 protocol.registerSchemesAsPrivileged([{scheme:"vault",privileges:{standard:true,secure:true,supportFetchAPI:true,corsEnabled:true,stream:true}}]);
 const types={".md":"text/plain; charset=utf-8",".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".js":"application/javascript; charset=utf-8",".json":"application/json; charset=utf-8",".png":"image/png",".webp":"image/webp",".wav":"audio/wav",".ico":"image/x-icon",".svg":"image/svg+xml",".woff":"font/woff",".woff2":"font/woff2",".ttf":"font/ttf",".eot":"application/vnd.ms-fontobject"};
 const csp="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' "+radioStreams.join(" ")+"; connect-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'";
 function trusted(raw){try{const u=new URL(raw);return u.protocol==="vault:"&&u.hostname==="editor"&&!u.port&&!u.username&&!u.password;}catch{return false;}}
 function radioMedia(request){return request.method==="GET"&&request.resourceType==="media"&&radioStreams.includes(request.url);}
-function external(raw){try{const u=new URL(raw);if(u.protocol==="https:"&&(u.hostname==="github.com"||(u.hostname==="robot9706.github.io"&&u.pathname.startsWith("/FSSE/")))&&!u.username&&!u.password&&!u.port)void shell.openExternal(u.href);}catch{}}
+function external(raw){try{const u=new URL(raw);if(u.protocol==="https:"&&(u.hostname==="github.com"||(u.hostname==="robot9706.github.io"&&u.pathname.startsWith("/FSSE/"))||creatorWebsites.includes(u.href))&&!u.username&&!u.password&&!u.port)void shell.openExternal(u.href);}catch{}}
 app.whenReady().then(async()=>{
  const root=path.join(__dirname,"web");
  protocol.handle("vault",async request=>{

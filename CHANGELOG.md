@@ -398,3 +398,12 @@ See [editing sessions](docs/editing-session.md) and [compatibility](COMPATIBILIT
 - **Undo**, **Redo** and **Changes & backups** remain optional. Export keeps exact-number serialization, encrypted-output verification, local original-file recovery and the existing native file flow. Seasonal companion preparation and downloads remain separate.
 
 See [editing sessions](docs/editing-session.md) for the corrected workflow. This save-flow fix does not expand any operation's game-acceptance scope.
+
+## 2026-12-04 | Native project website navigation
+
+### Changed
+
+- Desktop and Android wrappers open the exact Plagued Mods, Goodneighbor Blues and Plague Radio HTTPS homepages in an external browser, preserving the editor session. Voice Studio uses the existing GitHub destination rule.
+- Remote page loading inside the editor remains restricted, with existing media rules unchanged. Regression checks cover external navigation and preserved vault data; Android link launching has not been tested on a physical device.
+
+Source: [PR #26](https://github.com/kaotickj/fallout-shelter-save-editor/pull/26).

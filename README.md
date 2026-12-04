@@ -96,6 +96,17 @@ The terminal interface is being improved toward WCAG 2.2 AA. See the [accessibil
 
 Read the complete [changelog and contributor attribution](CHANGELOG.md), starting with the original editor in August 2015. The [About tab](https://kaotickj.github.io/fallout-shelter-save-editor/?view=about) displays this same document inside the terminal.
 
+## Our resources
+
+Our projects bring together modding, voice production and music for the wasteland. Find them in the editor's [Tools section](https://kaotickj.github.io/fallout-shelter-save-editor/?view=tools):
+
+- [Plague's Voice Studio](https://github.com/kaotickj/plagues-voice-studio): local AI voice production for mod dialogue, narration and radio voiceovers, with source, setup guides and releases.
+- [Plagued Mods](https://plagued-mods.com/): our Fallout 4 workshop, original mods, building plans, tutorials and modder resources.
+- [Goodneighbor Blues](https://goodneighborblues.com/): original blues, a music catalog and free live radio.
+- [Plague Radio](https://metalfixradio.com/): original heavy metal and Commonwealth broadcasts with Mister The Plague.
+
+Website links open separately from the editor. Both radio stations are also available through the optional Radio tab.
+
 ## Contributing
 
 Contributions are welcome! If you'd like to add features or report bugs, please submit issues or pull requests via GitHub.

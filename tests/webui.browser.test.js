@@ -7,6 +7,12 @@ const { chromium } = require("playwright");
 const axePath = require.resolve("axe-core/axe.min.js");
 const root = path.resolve(__dirname, "..");
 const screenshots = path.join(root, "test-artifacts");
+const creatorResources = [
+  ["Plague's Voice Studio", "https://github.com/kaotickj/plagues-voice-studio"],
+  ["Plagued Mods", "https://plagued-mods.com/"],
+  ["Goodneighbor Blues", "https://goodneighborblues.com/"],
+  ["Plague Radio", "https://metalfixradio.com/"]
+];
 const mime = { ".html":"text/html", ".md":"text/plain; charset=utf-8", ".js":"text/javascript", ".css":"text/css", ".json":"application/json", ".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".woff2":"font/woff2", ".woff":"font/woff", ".ttf":"font/ttf", ".ico":"image/x-icon" };
 const server = http.createServer((req, res) => {
   const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
@@ -113,6 +119,11 @@ async function main() {
     assert.doesNotMatch(faqText,/\{\{/);
     assert.equal(await guide.evaluate(element=>!!element.closest('[data-nosnippet]')),false,"Static guide should remain available for search snippets");
     assert.equal(await faq.evaluate(element=>!!element.closest('[data-nosnippet]')),false,"Static FAQ should remain available for search snippets");
+    for (const [name, href] of creatorResources) {
+      const link = staticPage.locator("#project-intro").getByRole("link", {name:name + " (opens in a new tab)", exact:true});
+      await visible(link);
+      assert.equal(await link.getAttribute("href"), href, "The welcome page exposes our resources without JavaScript");
+    }
     assert.ok(await staticPage.locator('#editor-main > [ng-cloak][data-nosnippet]').count(),"Dynamic editor templates should be outside search snippets");
     // These links must work as ordinary hrefs when Angular and file loading are absent.
     for(const view of ["decryptor","disclaimer"]){
@@ -309,6 +320,38 @@ async function main() {
       assert.equal(await page.locator("#presetSaveName").inputValue(),"Vault1.sav");
       await page.getByRole("button",{name:"Tools",exact:true}).click();
       await noOverflow(page,width + " tools");
+      const resources = page.locator("#our-resources");
+      await visible(resources.locator("#our-resources-heading"));
+      assert.equal(await resources.locator('a[target="_blank"]').count(), 4);
+      if (width === 1440) {
+        await audit(page, "tools and our resources");
+        const originalURL = page.url();
+        const originalVault = await page.evaluate(() => saveJSON.stringify(angular.element(document.body).scope().save));
+        const destinations = [];
+        // Test link behavior without contacting project sites or starting a stream.
+        await page.context().route("https://**/*", route => {
+          if (creatorResources.some(([, href]) => href === route.request().url())) {
+            destinations.push(route.request().url());
+            return route.fulfill({status:200, contentType:"text/html", body:"<!doctype html><title>Project website fixture</title><p>External project page</p>"});
+          }
+          return route.abort();
+        });
+        for (const [name, href] of creatorResources) {
+          const link = resources.locator('a[href="' + href + '"]');
+          assert.match(await link.innerText(), new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+          const pending = page.context().waitForEvent("page");
+          await link.click();
+          const external = await pending;
+          await external.waitForURL(href);
+          assert.equal(external.url(), href, "The resource opens at its own website");
+          assert.equal(await external.evaluate(() => window.opener === null), true, "The external page has no access to the editor window");
+          assert.equal(page.url(), originalURL, "Opening a resource keeps the editor document open");
+          assert.equal(await page.evaluate(() => saveJSON.stringify(angular.element(document.body).scope().save)), originalVault, "Opening a resource preserves unsaved vault edits");
+          await external.close();
+        }
+        assert.deepEqual(destinations, creatorResources.map(([, href]) => href));
+        await page.context().unroute("https://**/*");
+      }
       // Both utility screens must stay in the same terminal and preserve the active save.
       const documentURL=page.url();
       await page.locator(".tools-grid").getByRole("link",{name:/Disclaimer/}).click();
@@ -382,6 +425,14 @@ async function main() {
       await noOverflow(page,width + " decryptor");
       assert.deepEqual(errors, [], "browser errors at " + width);
       if(width===1440){
+        await page.goto(url+"/?view=tools");
+        await visible(page.getByRole("heading", {name:"Terminal tools", exact:true}));
+        await visible(page.locator("#our-resources"));
+        await page.getByRole("button", {name:/^Vault/}).click();
+        const resourcesURL = page.url();
+        await page.locator(".footer-links").getByRole("link", {name:"Our resources", exact:true}).click();
+        await visible(page.locator("#our-resources"));
+        assert.equal(page.url(), resourcesURL, "The resources footer link navigates within the current editor");
         await page.goto(url+"/?view=about");
         await visible(page.getByRole("heading",{name:"About",exact:true}));
         await visible(page.getByText("[OK] Local project archive loaded.",{exact:true}));
