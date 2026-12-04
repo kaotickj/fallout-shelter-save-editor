@@ -168,6 +168,16 @@ The local acceptance build started from `b515424679ec2d2a0d6fc9816ca9dccb155c949
 
 No reward was claimed in these eight added trials. This qualifies pending completion at increment zero from the listed starting values, with the existing in-game claim flow. Other initial counters, subsequent increments, native-device game round trips, seasons and builds remain outside this added acceptance scope.
 
+## Selected Mr. Handy deletion (2026-12-04)
+
+The operation removes one ordinary, living and empty Mr. Handy from the supported `2.7.0` modern actor registry and its one confirmed room membership. Preview is read-only; Apply is one undoable action and requires capacity for both exact history states. It preserves other actors, residents sharing numeric IDs, assignments, tasks, allocation counters, global robot cycles, unopened boxes, seasonal data and unrelated exact values. Queued, traveling, transit, destroyed, payload-carrying and special-variant actors remain blocked.
+
+Controlled game acceptance passed for the actual browser download at `2b92241fcc8488d83146564ad9729df2a9e0ca1e`: Steam build 25639016, game 2.7.0, Experimental Vault4 in `Enclave_26_10`, using Proton 11.0. Independent decryption of the supplied before/output pair established exactly two removals and zero changes to retained values or ordering. Game-saved artifacts confirm actor absence after explicit save, clean exit, fresh-process entry and another save/exit, with the other robot assignments and resident equipment preserved. An untouched control explains the same resident-allocator normalization in both branches; the actor allocator stays unchanged.
+
+The integrated helper adds a guard rejecting any `dwellers.mrHandys` legacy registry, including empty or malformed values. The game can load that registry alongside modern actors, so its presence invalidates the operation's identity assumptions. The accepted modern-save removal logic is unchanged. Replaying the accepted input through the integrated helper and direct one-click Save controller reproduced the game-tested encrypted output exactly, including Undo/Redo and original-file recovery.
+
+The root `VaultMode=Normal` in the accepted Experimental save does not qualify conventional Normal vaults. Conventional Normal/Survival modes, other builds, native-device game round trips, fresh robot allocation, capacity limits and actual production harvesting remain unverified. An optional already-queued robot assignment to the freed floor passed through save and clean exit, without an additional fresh-process reload. See [Mr. Handy tools](docs/mr-handy-tools.md) and [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23). Private saves, screenshots and research communications remain outside the repository.
+
 ## Release gates
 
 1. Private original specimens remain immutable and are not committed.

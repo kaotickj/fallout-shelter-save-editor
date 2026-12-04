@@ -1,0 +1,38 @@
+.handy-removal { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); min-width: 0; }
+.handy-removal h3, .handy-removal h4 { margin-top: 0; }
+.handy-removal p { max-width: 75ch; }
+.handy-removal .help-block { font-size: 17px; line-height: 1.5; }
+.handy-removal .btn { font-size: 18px; min-height: 44px; white-space: normal; }
+.handy-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
+.handy-summary > div { min-width: 0; }
+.handy-summary dt { color: var(--muted); font-size: 17px; font-weight: 400; margin-bottom: 5px; }
+.handy-summary dd { margin: 0; overflow-wrap: anywhere; }
+.handy-blocked { border-left: 3px solid var(--green); padding: 10px 14px; margin: 16px 0; overflow-wrap: anywhere; }
+.handy-preview { border: 1px solid var(--line); background: var(--panel-raised); padding: 18px; margin: 20px 0; min-width: 0; }
+.handy-preview h4 { font-size: 20px; }
+.handy-cleanup { width: 100%; border-collapse: collapse; margin: 16px 0; }
+.handy-cleanup caption { color: var(--muted); font-size: 17px; padding-bottom: 8px; }
+.handy-cleanup th, .handy-cleanup td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.handy-cleanup th { font-weight: 600; }
+.handy-cleanup code, .handy-exact-details code { background: transparent; color: inherit; font-size: 17px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.handy-exact-details { margin-top: 16px; }
+.handy-exact-details summary { cursor: pointer; padding: 8px 0; }
+.handy-exact-details ul { padding-left: 22px; }
+.handy-exact-details li { margin: 10px 0; overflow-wrap: anywhere; }
+.handy-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.handy-actions .btn { min-height: 44px; margin: 0; white-space: normal; }
+.handy-actions .handy-delete { border-width: 2px; font-weight: 700; }
+.handy-status { margin: 16px 0; overflow-wrap: anywhere; }
+.handy-record-meta { display: block; margin-top: 5px; font-size: 17px; line-height: 1.5; overflow-wrap: anywhere; }
+
+@media (max-width: 600px) {
+  .handy-summary { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .handy-preview { padding: 14px; }
+  .handy-cleanup th, .handy-cleanup td { padding: 10px 4px; }
+  .handy-actions { flex-direction: column; align-items: stretch; }
+  .handy-actions .btn { width: 100%; }
+}
+
+@media (forced-colors: active) {
+  .handy-removal, .handy-preview, .handy-cleanup th, .handy-cleanup td, .handy-blocked { border-color: CanvasText; }
+}

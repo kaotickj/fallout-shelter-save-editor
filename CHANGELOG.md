@@ -422,3 +422,24 @@ Source: [PR #26](https://github.com/kaotickj/fallout-shelter-save-editor/pull/26
 - These operations require the tested initial counters and increment zero. Other starting values, builds, seasons and native-device game round trips remain outside the added qualification.
 
 See [seasonal tools](docs/seasonal-tools.md) and [additional acceptance results](COMPATIBILITY.md#additional-seasonal-companion-exports-2026-12-04).
+
+## 2026-12-04 | Selected Mr. Handy deletion
+
+### Added
+
+- Actor inspection and deletion previews for ordinary, living, room-assigned Mr. Handies with empty equipment in the supported 2.7.0 registry. Apply removes one actor and one confirmed room membership as a single undoable action.
+- Exact snapshot checks and history-capacity preflight. A stale preview or failed replacement cannot record a partial deletion or silently discard the required undo state.
+- Guards for queued, traveling, transit, destroyed, payload-carrying, special-variant and ambiguous-reference states, plus legacy or mixed actor registries.
+- Actor IDs alongside names, inspection of unnamed actors, and an explicit unopened Mr. Handy box count distinct from actor deletion.
+
+### Fixed
+
+- Removed empty expedition rows created when resident-only teams were projected into the robot list.
+
+### Validation
+
+- The actual browser export passed independent exact-number comparison, game load, explicit save and fresh-process persistence for an ordinary assigned robot in Experimental Vault4, Steam build 25639016, game 2.7.0, season Enclave_26_10.
+- The integrated one-click Save path reproduces that accepted encrypted output. Other actors, residents, retained values, allocators, global cycles and companion data remain unchanged by the editor.
+- An already-queued robot could be assigned to the freed floor through save and clean exit. Other modes, native-device game acceptance, fresh allocation and capacity limits remain outside the qualification.
+
+Source: [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23). See [Mr. Handy tools](docs/mr-handy-tools.md) for the exact supported states and evidence scope.

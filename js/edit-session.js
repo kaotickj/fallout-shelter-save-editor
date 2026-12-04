@@ -89,6 +89,36 @@ var editingSession = (function () {
     };
     scope.registerSeasonSession = function (value) { adapter = value; };
 
+    scope.sessionApplyTransaction = function (expectedJSON, nextJSON, label) {
+      if (state.loading) throw Error("Wait for the selected file to finish loading.");
+      if (!hasVault()) throw Error("Open a vault before applying this change.");
+      if (typeof expectedJSON !== "string" || typeof nextJSON !== "string" ||
+          typeof label !== "string" || !label.trim()) throw Error("The prepared change is incomplete.");
+      var current = snapshot();
+      if (current.vault !== expectedJSON) throw Error("The vault changed after this preview. Prepare a new preview.");
+      if (nextJSON === expectedJSON) throw Error("The prepared change does not change the vault.");
+      // Validate the full candidate before changing the live object or history.
+      var next = options.decode(nextJSON, "vault");
+      if (saveJSON.stringify(next) !== nextJSON) throw Error("The prepared change is not an exact vault snapshot.");
+      var value = {vault:nextJSON}, currentMetadata = pending || {label:"Vault edit"};
+      if (!history.canRetainUndo(value, label, current, currentMetadata))
+        throw Error("This change needs more Undo space than the 32 MB session limit. The vault has not been changed.");
+      try {
+        options.replaceVault(next, scope.fileName);
+        if (snapshot().vault !== nextJSON) throw Error("The vault did not match the prepared change.");
+      } catch (error) {
+        // Keep the last valid data if a replacement adapter rejects a candidate.
+        options.replaceVault(saveJSON.parse(expectedJSON), scope.fileName);
+        throw error;
+      }
+      history.record(current, currentMetadata);
+      history.record(value, {label:label});
+      pending = null; focusTarget = null; state.error = ""; state.review = null;
+      invalidate(); sync();
+      state.status = "[APPLIED] " + label + ". Undo restores the complete previous vault.";
+      return true;
+    };
+
     scope.sessionUndo = function () {
       if (!idle()) return;
       var value = flush();

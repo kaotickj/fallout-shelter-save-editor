@@ -8,7 +8,7 @@ const root = path.resolve(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
 const tokens = ["638987654321012345", "9007199254740993", "0.12345678901234567890123456789"];
 
-function harness() {
+function harness(options = {}) {
   const queue = [], readers = [], downloads = [], scopes = [], controllers = {}, domEvents = {}, elements = {};
   const alerts = [], confirmations = [], unset = Symbol("unwatched");
   function makeScope(parent) {
@@ -72,6 +72,10 @@ function harness() {
   ["aes", "save-json", "edit-history", "backup-files", "season-catalog", "season-ops", "edit-session", "shelter", "season-controller"].forEach(name => {
     vm.runInContext(read("js/" + name + ".js"), context, {filename:"js/" + name + ".js"});
   });
+  if (options.historyBudget) {
+    const create = context.editHistory.create;
+    context.editHistory.create = settings => create({...settings, maxBytes:options.historyBudget});
+  }
   controllers.dwellerController(scope);
   controllers.seasonController(child);
   flush();
@@ -141,6 +145,82 @@ function harness() {
 }
 
 async function main() {
+  {
+    const h = harness(), original = h.source("vault"); h.load("vault", original);
+    h.editCaps(222);
+    const before = h.current(), next = h.codec.parse(before);
+    next.vault.storage.resources.Nuka = 333;
+    const after = h.codec.stringify(next), count = h.scope.session.count;
+    h.scope.sessionReview(); assert.equal(h.scope.session.reviewCurrent, true);
+    h.scope.other = h.scope.save.dwellers.dwellers[0];
+    h.scope.team = {actor:h.scope.other};
+    assert.equal(h.scope.sessionApplyTransaction(before, after, "Selected robot deletion"), true);
+    h.digest();
+    assert.equal(h.current(), after);
+    assert.equal(h.scope.session.count, count + 1, "an atomic replacement is exactly one distinct history action");
+    assert.equal(h.scope.session.undoLabel, "Selected robot deletion");
+    assert.equal(h.scope.session.reviewCurrent, false); assert.equal(h.scope.session.review, null);
+    assert.equal(Object.keys(h.scope.other).length, 0); assert.equal(Object.keys(h.scope.team).length, 0);
+    h.scope.sessionUndo(); h.digest(); assert.equal(h.current(), before);
+    h.scope.sessionRedo(); h.digest(); assert.equal(h.current(), after);
+    for (const token of tokens) assert.ok(h.current().includes(token));
+    assert.deepEqual(await h.original("vault"), original.bytes);
+    const unchangedCount = h.scope.session.count;
+    assert.throws(() => h.scope.sessionApplyTransaction(before, after, "Stale command"), /changed after/);
+    assert.throws(() => h.scope.sessionApplyTransaction(after, after, "No change"), /does not change/);
+    assert.throws(() => h.scope.sessionApplyTransaction(after, '{}', "Invalid vault"), /vault|dwellers/i);
+    assert.throws(() => h.scope.sessionApplyTransaction(after, before + " ", "Noncanonical vault"), /exact vault snapshot/);
+    assert.throws(() => h.scope.sessionApplyTransaction(after, before, ""), /incomplete/);
+    assert.equal(h.current(), after); assert.equal(h.scope.session.count, unchangedCount);
+    // Recheck data synchronously; no digest or dirty-flag transition is required.
+    h.scope.save.vault.storage.resources.Nuka = 444;
+    assert.throws(() => h.scope.sessionApplyTransaction(after, before, "Stale command"), /changed after/);
+    assert.equal(h.scope.save.vault.storage.resources.Nuka, 444);
+    h.digest();
+    const pending = h.start("profile", h.source("profile"));
+    assert.throws(() => h.scope.sessionApplyTransaction(h.current(), before, "While loading"), /finish loading/);
+    h.finish(pending, true); h.flush();
+    h.scope.save.vault.storage.resources.Nuka = NaN;
+    assert.throws(() => h.scope.sessionApplyTransaction(after, before, "Invalid current vault"), /non-finite/);
+  }
+
+  {
+    const h = harness({historyBudget:1000}), original = h.source("vault"); h.load("vault", original);
+    const before = h.current(), next = h.codec.parse(before);
+    next.vault.storage.resources.Nuka = 333;
+    const count = h.scope.session.count;
+    assert.throws(() => h.scope.sessionApplyTransaction(before, h.codec.stringify(next), "Delete robot"), /Undo space/);
+    h.digest();
+    assert.equal(h.current(), before, "a destructive command cannot discard its before-state to fit the budget");
+    assert.equal(h.scope.session.count, count); assert.equal(h.scope.session.canUndo, false);
+    const trimmed = h.scope.session.trimmed;
+    h.scope.save.vault.storage.resources.Nuka = 222; // no digest: this input is not recorded yet
+    const pending = h.current();
+    assert.throws(() => h.scope.sessionApplyTransaction(pending, h.codec.stringify(next), "Delete robot"), /Undo space/);
+    assert.equal(h.current(), pending); assert.equal(h.scope.session.count, count);
+    assert.equal(h.scope.session.trimmed, trimmed, "a rejected command must not record or prune an unflushed input");
+    assert.deepEqual(await h.original("vault"), original.bytes);
+  }
+
+  {
+    const h = harness(), original = h.source("vault"); h.load("vault", original);
+    h.scope.save.vault.storage.resources.Nuka = 222;
+    const before = h.current(), next = h.codec.parse(before); next.vault.storage.resources.Nuka = 333;
+    const after = h.codec.stringify(next), count = h.scope.session.count;
+    const apply = h.context.applyVault; let rejectOnce = true;
+    h.context.applyVault = function (...args) {
+      apply(...args);
+      if (rejectOnce) { rejectOnce = false; throw Error("Synthetic replacement failure"); }
+    };
+    assert.throws(() => h.scope.sessionApplyTransaction(before, after, "Delete robot"), /replacement failure/);
+    assert.equal(h.current(), before, "a replacement failure restores the full pre-command snapshot");
+    assert.equal(h.scope.session.count, count, "a failed replacement leaves pending history untouched");
+    assert.equal(h.scope.sessionApplyTransaction(before, after, "Delete robot"), true);
+    h.digest(); assert.equal(h.scope.session.count, count + 2, "success records the pending field edit and distinct command");
+    h.scope.sessionUndo(); h.digest(); assert.equal(h.current(), before);
+    h.scope.sessionUndo(); h.digest(); assert.equal(h.current(), original.json);
+  }
+
   {
     const h = harness(), original = h.source("vault"); h.load("vault", original);
     assert.equal(h.current(), original.json);

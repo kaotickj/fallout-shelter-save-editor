@@ -50,6 +50,7 @@
       "Local editing of compatible encrypted Fallout Shelter saves",
       "Vault resources, dweller S.P.E.C.I.A.L. stats and resident management",
       "Weapons, outfits, cataloged pet creation and repair, and crafting recipe unlocks",
+      "Guarded selected Mr. Handy deletion with exact Undo and Redo",
       "Guarded objective completion and quest-history replay",
       "Seasonal companion-file inspection and guarded progress adjustments for five challenges in the qualified Steam season",
       "Vault undo and redo, exact change reports and one-click saving",
@@ -80,6 +81,7 @@
   <link rel="stylesheet" href="css/terminal-radio.css?v=1">
   <link rel="stylesheet" href="css/seasonal.css?v=1">
   <link rel="stylesheet" href="css/edit-session.css?v=1">
+  <link rel="stylesheet" href="css/handy.css?v=1">
 </head>
 
 <body ng-app="shelter" ng-controller="dwellerController">
@@ -269,7 +271,7 @@
             </div>
 
             <div class="col-sm-4">
-              <label for="field-5">Mr. Handies</label>
+              <label for="field-5">Unopened Mr. Handy boxes</label>
               <input id="field-5" type="number" class="form-control" min="0" name="handy" ng-model="handyCount" ng-disabled="boxEditBlocked()" max="100000" step="1" aria-describedby="box-compatibility">
             </div>
 
@@ -569,17 +571,18 @@
       </div>
     </div>
 
-    <div class="row box detail-panel" ng-show="section == 'Others'">
-      <div class="panel-heading"><span class="eyebrow">03 / ACTORS</span><h2>Other residents</h2><p>Select a resident to inspect their record.</p></div>
+    <div class="row box detail-panel" ng-show="section == 'Others'" ng-controller="handyController">
+      <div class="panel-heading"><span class="eyebrow">03 / ACTORS</span><h2>Robots and other actors</h2><p>Select an actor to inspect its record and available actions.</p></div>
+      <p id="handy-status" class="handy-status" role="status" aria-live="polite" tabindex="-1" ng-show="handy.status">{{handy.status}}</p>
       <div class="Others list-group col-sm-4 record-list" aria-label="Other residents">
         <div class="list-heading">RECORDS <span>{{ save.dwellers.actors.length }}</span></div>
         <p class="empty-records" ng-show="!(save.dwellers.actors.length)">No records found.</p>
-        <button type="button" ng-repeat="o in save.dwellers.actors" ng-click="editOthers(o);" ng-class="{ 'active': other == o }" ng-attr-aria-pressed="{{other == o ? 'true' : 'false'}}"
-          class="list-group-item">{{ o.name }}</button>
+        <button type="button" ng-repeat="o in save.dwellers.actors track by $index" ng-click="editOthers(o);" ng-class="{ 'active': other == o }" ng-attr-aria-pressed="{{other == o ? 'true' : 'false'}}"
+          class="list-group-item">{{ o.name || 'Unnamed actor' }}<span class="handy-record-meta">Actor {{o.serializeId}} / {{o.MrHandyVariantID || 'Other actor'}}</span></button>
       </div>
-      <div class="other_info col-sm-8" ng-hide="!other.name">
+      <div class="other_info col-sm-8" ng-show="save.dwellers.actors && save.dwellers.actors.indexOf(other) >= 0">
         <button type="button" class="btn btn-default back_button" ng-click="closeOther()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
-        <h3 class="record-title">{{ other.name }}</h3>
+        <h3 class="record-title">{{ other.name || 'Unnamed actor' }}</h3>
         <form name="otherForm">
           <div class="form-group row">
             <div class="col-sm-4">
@@ -600,6 +603,35 @@
             </div>
           </div>
         </form>
+        <section class="handy-removal" aria-labelledby="handy-removal-heading" data-history-controls>
+          <h3 id="handy-removal-heading">Delete selected Mr. Handy</h3>
+          <p class="help-block">For ordinary, living Mr. Handies assigned to one room with empty equipment. Game-tested in Experimental Vault4 on Steam build 25639016, version 2.7.0. <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mr-handy-tools.md">Supported states and validation scope</a>.</p>
+          <dl class="handy-summary">
+            <div><dt>Actor ID</dt><dd>{{handy.inspection.actor.id}}</dd></div>
+            <div><dt>State</dt><dd>{{handy.inspection.state}}</dd></div>
+            <div ng-show="handy.inspection.room"><dt>Assigned room</dt><dd>{{handy.inspection.room.id}} / row {{handy.inspection.room.row}}</dd></div>
+          </dl>
+          <ul class="handy-issues" ng-show="handy.inspection.issues.length" aria-label="Reasons deletion is unavailable">
+            <li ng-repeat="issue in handy.inspection.issues track by $index">{{issue.message}}</li>
+          </ul>
+          <button type="button" class="btn btn-default" ng-click="handy.prepare()" ng-disabled="!handy.canPrepare">Preview deletion</button>
+          <div class="handy-preview" ng-if="handy.preview">
+            <h4>Delete {{handy.preview.actor.name || 'Unnamed Mr. Handy'}} (actor {{handy.preview.actor.id}})?</h4>
+            <table class="handy-cleanup">
+              <caption>Changes to apply together</caption>
+              <thead><tr><th scope="col">Record</th><th scope="col">Change</th></tr></thead>
+              <tbody><tr ng-repeat="change in handy.preview.changes track by $index"><td>{{change.kind === 'actor' ? 'Mr. Handy' : 'Room assignment'}}</td><td>{{change.description}}</td></tr></tbody>
+            </table>
+            <p>Undo will restore the complete previous vault, including this Mr. Handy and its room assignment.</p>
+            <details class="handy-exact-details"><summary>Exact save paths</summary>
+              <ul><li ng-repeat="change in handy.preview.changes track by $index"><code>{{change.path}}</code></li></ul>
+            </details>
+            <div class="handy-actions">
+              <button type="button" class="btn btn-default" ng-click="handy.cancel()">Cancel preview</button>
+              <button type="button" class="btn btn-primary handy-delete" ng-click="handy.apply()" ng-disabled="!handy.canApply">Delete this Mr. Handy</button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
 
@@ -884,7 +916,8 @@
       <div class="wasteland_info col-sm-8" ng-hide="!team.actor">
         <button type="button" class="btn btn-default back_button" ng-click="closeTeam()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
 
-        <h3 class="record-title">{{ team.actor.name }}</h3>
+        <h3 class="record-title">{{ team.actor.name || 'Unnamed actor' }}</h3>
+        <button type="button" class="btn btn-default" ng-click="inspectActor(team.actor)">Inspect actor and deletion availability</button>
         <form name="wastelandForm">
           <div class="form-group row">
             <div class="col-sm-6">
@@ -1020,7 +1053,7 @@
       <h2 id="guide-heading" tabindex="-1">How to edit a Fallout Shelter save file</h2>
       <p>Advanced Fallout Shelter save editing, from day-to-day vault management to specialized mission and seasonal tools. This free, unofficial, open-source editor works with compatible saves directly in your browser. Save processing stays on your device, with no account or installation required.</p>
       <h3>Vault, dweller and inventory tools</h3>
-      <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and S.P.E.C.I.A.L. attributes; manage weapons, outfits and crafting recipes. Create and equip catalog pets, use supported pet repairs, add residents, unlock supported rooms and export dweller statistics. Box edits and other operations are guarded when a save structure is unsupported.</p>
+      <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and S.P.E.C.I.A.L. attributes; manage weapons, outfits and crafting recipes. Create and equip catalog pets, use supported pet repairs, add residents, unlock supported rooms and export dweller statistics. Delete an eligible assigned Mr. Handy with its room membership as one undoable edit. Box edits and other operations are guarded when a save structure is unsupported.</p>
       <h3>Missions and seasonal progress</h3>
       <p>Complete or reset supported objectives, replay eligible quest-history entries, and inspect seasonal challenges, reward claims and quest prerequisites. Seasonal companion tools prepare guarded progress adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping in the qualified Steam season. Rewards are claimed in game; seasonal exports are separate from your vault save.</p>
       <h3>History, precision and recovery</h3>
@@ -1114,11 +1147,13 @@
   <script src="js/backup-files.js"></script>
   <script src="js/edit-history.js"></script>
   <script src="js/edit-session.js"></script>
+  <script src="js/handy-ops.js"></script>
   <script src="js/season-catalog.js"></script>
   <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/mission-controller.js"></script>
   <script src="js/season-controller.js"></script>
+  <script src="js/handy-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js"></script>

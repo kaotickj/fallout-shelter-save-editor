@@ -13,6 +13,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
+- Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Remove rocks, unlock rooms and themes, and prepare room-emergency clearing for the next game load. A room-layout or capacity editor is not implemented.
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
 - Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
@@ -56,7 +57,7 @@ Navigate to the web app hosted on GitHub Pages:
 Once the save file is loaded into the app:
 
 - **Vault Resources**: Adjust the amount of caps, food, water, and power.
-- **Supplies**: Adjust supported lunchbox, pet-carrier, starter-pack and Mr. Handy quantities when the save structure is verified. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
+- **Supplies**: Adjust supported unopened lunchbox, pet-carrier, starter-pack and Mr. Handy box quantities when the save structure is verified. Special deck associations and unknown structures remain locked. Nuka-Cola Quantum is a separate resource field.
 - **Dwellers**: Modify dweller stats such as health, happiness, and strength.
 - **Facilities**: Remove rocks, unlock rooms and themes, or prepare emergency-clearing changes that apply when the exported save is loaded in the game.
 - **Items**: Manage stored weapons, outfits and other supported inventory entries, equip dwellers, and add missing crafting recipe unlocks.
@@ -81,7 +82,7 @@ Seasonal progress: open **Seasonal** and load `spd.dat` separately. Add `nvf.dat
 
 ## Limitations
 
-- Coverage is defined by each tool's supported data and validation evidence. The editor does not yet include every advanced operation; the [development roadmap](docs/development-roadmap.md) tracks the remaining work, including deletion of individual Mr. Handies with reference cleanup.
+- Coverage is defined by each tool's supported data and validation evidence. The [development roadmap](docs/development-roadmap.md) tracks the remaining work. [Selected Mr. Handy deletion](docs/mr-handy-tools.md) has controlled game acceptance for the tested ordinary assigned robot in Experimental Vault4; its guide defines the supported candidate, blocked states and remaining qualification limits.
 - Save extraction and restoration are separate from editing. Support for one save specimen or operation does not establish compatibility with every release, platform or seasonal vault.
 - File imports and complete recovery bundles have a 30 MB limit. Base64 and container overhead count toward the bundle limit, so large originals may need individual downloads.
 - Unlock All Recipes uses a refreshable weapon/outfit catalog (initially 381 IDs from Fallout Shelter 2.5.0), with a Legacy option (301 IDs). Both preserve existing unlocks. The [recipe catalog guide](docs/recipe-catalog.md) explains automatic upstream checks, local game-data extraction, and compatibility limits.
