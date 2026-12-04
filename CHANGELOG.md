@@ -391,7 +391,7 @@ Sources: [PR #18](https://github.com/kaotickj/fallout-shelter-save-editor/pull/1
 ### Compatibility
 
 - Preserves timestamps and unrelated data, leaves reward claims to the game, and treats transient timed progress as unavailable from the save.
-- The underlying counter behavior was tested on Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. Game acceptance of files exported by the integrated interface remains a separate local validation step. Other seasonal writes and quest resets are unsupported.
+- Both Sell Junk files exported by the web interface passed controlled game load, completion, save and restart checks on Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. A separate in-game claim persisted after restart. Other seasonal writes, quest resets and native game round trips remain outside this qualification.
 
 Sources: [PR #21](https://github.com/kaotickj/fallout-shelter-save-editor/pull/21), [seasonal tools and validation scope](docs/seasonal-tools.md).
 

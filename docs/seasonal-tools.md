@@ -30,7 +30,7 @@ Two destinations are supported from an initial count of zero:
 - **Leave one junk sale remaining:** prepare 49 of 50. Sell one junk item after loading the game.
 - **Set progress to the completion target:** prepare 50 of 50. The game evaluates completion on a fresh load.
 
-The operation requires matching supported season identifiers in the vault, seasonal profile and season flags; profile schema 2; a save reporting game version 2.7.0; a unique supported objective and requirement; increment zero; false initial satisfaction/completion flags; and no pending or claimed record for Sell Junk. Inconsistent or unfamiliar structures block export. The operation does not alter completion flags, list membership, rank, tokens, purchases, quest records or timestamps.
+The operation requires matching supported season identifiers in the vault, seasonal profile and season flags; profile schema 2; a save reporting game version 2.7.0; the complete set of 32 known challenge records; a unique supported objective and requirement; increment zero; false initial satisfaction/completion flags; and no pending or claimed record for Sell Junk. Inconsistent or unfamiliar structures block export. The operation does not alter completion flags, list membership, rank, tokens, purchases, quest records or timestamps.
 
 Game behavior was tested on Steam build **25639016**, game **2.7.0**, **Experimental Vault4**, season **Enclave_26_10**, with the game closed and an isolated offline profile. A version string in a save is not proof of the installed Steam build. A filename is not proof of the actual slot. The interface reports these as tested conditions and asks the user to confirm the installation and file-copy context.
 
@@ -60,6 +60,8 @@ The first implementation does not reset events or activate quests. Event claims 
 
 The minimal factual catalog is derived from owner-provided Fallout Shelter 2.7.0 game-data findings. Labels are readable English descriptions, not a claim to reproduce exact game localization. No original game assets, decompiled source, private saves or research communications are included. Fallout Shelter and its game content belong to their respective owners.
 
-The controlled game trials established the two scalar changes and a subsequent game-managed claim. They did not exercise files produced by this newly integrated interface. The editor's synthetic operation, encryption, browser and packaging checks are separate from the required local game acceptance check for its actual output. Other challenge edits, builds, seasons, cloud convergence and event resets remain outside this qualification.
+Files downloaded using both Sell Junk actions in the web interface passed controlled game load, completion, save and fresh-process reload checks in the tested Steam build, Experimental Vault4 and season described above. A separate game-managed challenge claim also persisted after restart. The accepted application commit is recorded in [COMPATIBILITY.md](../COMPATIBILITY.md#seasonal-companion-implementation-2026-12-03).
+
+Synthetic operation, encryption, browser and native packaging checks passed separately. Game acceptance of native-wrapper exports, other challenge edits, builds, seasons, cloud convergence and event resets remains outside this qualification.
 
 Run the operation regressions with `node tests/season-ops.test.js`, native export transport checks with `node tests/native-export.test.js`, and the Playwright integration test with `node tests/season.browser.test.js`. The browser test uses synthetic data only.
