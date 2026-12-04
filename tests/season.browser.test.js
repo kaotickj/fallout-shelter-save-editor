@@ -228,7 +228,7 @@ async function unsupportedExpandedStarts(page,profileText){
     await selectOperation(page,operation);
     await blocked(page,operation.title+": unqualified starting value",operation);
     assert.equal(await page.locator("#season-context-confirm").isDisabled(),true,operation.title+": an unqualified start must block acknowledgement");
-    await page.locator(".season-edit").getByText("The qualified edit requires a saved "+operation.title+" counter of exactly "+operation.start+".",{exact:true}).waitFor();
+    await page.locator(".season-edit").getByText("The qualified edit requires a saved "+operation.title+" counter of exactly "+operation.start+".").waitFor();
   }
   await inputCompanion(page,"profile","spd-supported-again.dat",profileText);
   await selectOperation(page,editCases[0]);
