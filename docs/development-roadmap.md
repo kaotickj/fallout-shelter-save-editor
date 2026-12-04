@@ -26,7 +26,7 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 | 3 | Room planning and assignments | Planned | A visual layout with build, move, merge and removal previews; bounds, overlap, connectivity and capacity checks; staffing and Mr. Handy assignment tools. |
 | 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
 | 5 | Objectives and quest workflows | Planned | Objective replacement and progress controls, prerequisite visualization, and more complete quest workflows. Active quests, loot delivery and event changes require their own qualified operations. |
-| 6 | Relationship and editing tools | **In progress** | Read-only Family Tree inspection, better selected-group editing and loadouts, searchable equipment favorites, localization improvements, and an advanced JSON view with validation and change review. |
+| 6 | Relationship and editing tools | **In progress** | Read-only Family Tree inspection and batch surnames, level increases, outfits and weapons are implemented. Loadouts, equipment favorites, localization and an advanced JSON view remain planned. |
 | 7 | Broader seasonal coverage | Planned | Additional season catalogs and read-only diagnostics first; then separately validated progress operations and any supported claim, rank, reward or event workflows. |
 | Ongoing | Catalogs, native releases and usability | Ongoing | Current game-data coverage, explicit platform/build support, reproducible native releases, accessible controls, clear errors and regression coverage. |
 
@@ -75,7 +75,9 @@ Open **Family tree** after importing a vault and select a dweller. Each branch u
 
 The editor matches named-dweller ancestry IDs through the catalog checked against Steam 2.7.0. Missing residents, duplicate matches and invalid references have separate indicators. The view describes the relationships recorded in the imported file. Breeding eligibility and relationship edits are outside its scope.
 
-Add useful selected-group operations and loadouts without removing per-resident controls. Equipment search, favorites and readable localized labels can improve repeated edits. An advanced JSON view should retain exact-number handling, expose validation and show the actual changes before applying them; it should participate in the same vault history.
+Use **Dwellers → Batch edit** to select residents and preview surname, level, outfit and weapon changes as one undoable edit. [Batch editing details](management-suite.md#selected-dweller-batch-editing)
+
+Equipment search, favorites, loadouts and localized labels can improve repeated edits. An advanced JSON view should retain exact-number handling, expose validation and show the actual changes before applying them. It should participate in the same vault history.
 
 ### 7. Seasonal expansion
 
