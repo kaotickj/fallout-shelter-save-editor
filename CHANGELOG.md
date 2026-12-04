@@ -407,3 +407,18 @@ See [editing sessions](docs/editing-session.md) for the corrected workflow. This
 - Remote page loading inside the editor remains restricted, with existing media rules unchanged. Regression checks cover external navigation and preserved vault data; Android link launching has not been tested on a physical device.
 
 Source: [PR #26](https://github.com/kaotickj/fallout-shelter-save-editor/pull/26).
+
+## 2026-12-04 | Four additional seasonal challenge exports
+
+### Added
+
+- Guarded progress exports for Build Rooms (9 to 29 or 30), Upgrade Rooms (2 to 4 or 5), Level Up Dwellers (3 to 99 or 100), and Scrap Weapons or Outfits (0 to 49 or 50), alongside the existing Sell Junk actions.
+- Challenge selection with operation-specific compatibility checks, action guidance and previews. Changing the selection clears the prepared export and context confirmation.
+- Exact single-counter export verification for each operation, preserving all other seasonal values and the loaded vault. Reward claims remain in game.
+
+### Validation
+
+- Both browser-exported adjustments for each new challenge passed controlled game load, pending completion, explicit save and fresh-process reload on Steam build 25639016, game 2.7.0, Experimental Vault4, season Enclave_26_10. The one-action trials completed after one corresponding gameplay action; no new reward claims were performed.
+- These operations require the tested initial counters and increment zero. Other starting values, builds, seasons and native-device game round trips remain outside the added qualification.
+
+See [seasonal tools](docs/seasonal-tools.md) and [additional acceptance results](COMPATIBILITY.md#additional-seasonal-companion-exports-2026-12-04).

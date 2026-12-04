@@ -13,6 +13,14 @@ const server=http.createServer((req,res)=>{
   fs.readFile(file,(error,body)=>error?res.writeHead(404).end():res.writeHead(200,{"Content-Type":mime[path.extname(file)]||"application/octet-stream"}).end(body));
 });
 const id="Enclave_SellJunk",season="Enclave_26_10";
+// Independent UI/export expectations, including the qualified starting states.
+const editCases=[
+  {id,title:"Sell Junk",counter:"currentItems",start:0,goal:50,oneAway:"Leave one junk sale remaining"},
+  {id:"Enclave_BuildRooms",title:"Build rooms",counter:"acceptedRoom",start:9,goal:30,oneAway:"Leave one room build remaining"},
+  {id:"Enclave_UpgradeRooms",title:"Upgrade rooms",counter:"acceptedRoom",start:2,goal:5,oneAway:"Leave one room upgrade remaining"},
+  {id:"Enclave_LevelUpDwellers",title:"Level up dwellers",counter:"currentDwellers",start:3,goal:100,oneAway:"Leave one dweller level-up remaining"},
+  {id:"Enclave_ScrapItems",title:"Scrap weapons or outfits",counter:"currentNumberItems",start:0,goal:50,oneAway:"Leave one scrap remaining"}
+];
 const numericTokens={
   "__synthetic_spd_ticks__":"638987654321012345",
   "__synthetic_vault_ticks__":"638987654321012301",
@@ -31,6 +39,8 @@ function fixtures(){
     if(definition.counter)requirement[definition.counter]=definition.resource?{[definition.resource]:0}:0;
     if(definition.className==="RequirementCollectCaps")requirement.isAchievement=false;
     if(definition.id==="Enclave_StopIncidents")requirement.currentIncidents=2;
+    const editable=editCases.find(operation=>operation.id===definition.id);
+    if(editable)requirement[editable.counter]=editable.start;
     return {objectiveID:definition.id,requirements:[requirement],completed:false,incrementLevel:0};
   });
   const vault=JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
@@ -51,9 +61,9 @@ function fixtures(){
   return {vault,profile,flags};
 }
 function canonical(text){return exactJSON.stringify(exactJSON.parse(text));}
-function changedProfile(text,target){
+function changedProfile(text,target,operation=editCases[0]){
   const profile=exactJSON.parse(text);
-  profile.allSeasonChallenges.find(row=>row.objectiveID===id).requirements[0].currentItems=target;
+  profile.allSeasonChallenges.find(row=>row.objectiveID===operation.id).requirements[0][operation.counter]=target;
   return exactJSON.stringify(profile);
 }
 async function encryptText(page,text){
@@ -67,6 +77,7 @@ async function inputCompanion(page,kind,name,text){
   const encrypted=await encryptText(page,text);
   await page.locator(kind==="profile"?"#season-profile-file":"#season-flags-file").setInputFiles({name,mimeType:"application/octet-stream",buffer:Buffer.from(encrypted)});
   await page.waitForFunction(filename=>document.getElementById("season-status").textContent.trim()==="[OK] "+filename+" loaded locally.",name);
+  return encrypted;
 }
 async function inputVault(page,name,text){
   await page.locator("#sav_file").setInputFiles({name,mimeType:"application/octet-stream",buffer:Buffer.from(await encryptText(page,text))});
@@ -77,24 +88,24 @@ async function openSeason(page){
   await page.getByRole("heading",{name:"Seasonal command center",exact:true}).waitFor();
   assert.equal(await page.getByRole("button",{name:"Seasonal",exact:true}).getAttribute("aria-current"),"page");
 }
-function action(page,target){
-  return page.getByRole("button",{name:target===49?"Leave one junk sale remaining":"Set progress to the completion target",exact:true});
+function action(page,target,operation=editCases[0]){
+  return page.getByRole("button",{name:target===operation.goal-1?operation.oneAway:"Set progress to the completion target",exact:true});
 }
 function exportButton(page){return page.getByRole("button",{name:"Download spd-edited.dat",exact:true});}
 async function noExport(page,label){assert.equal(await exportButton(page).count(),0,label);}
-async function blocked(page,label){
+async function blocked(page,label,operation=editCases[0]){
   await noExport(page,label+": no stale download");
-  for(const target of [49,50]){
-    const button=action(page,target);
+  for(const target of [operation.goal-1,operation.goal]){
+    const button=action(page,target,operation);
     if(await button.count())assert.equal(await button.isDisabled(),true,label+": adjustment must be disabled");
   }
   const acknowledgement=page.locator("#season-context-confirm");
   if(await acknowledgement.count())assert.equal(await acknowledgement.isChecked(),false,label+": acknowledgement must be cleared");
 }
-async function prepare(page,target){
+async function prepare(page,target,operation=editCases[0]){
   await page.locator("#season-context-confirm").check();
-  await action(page,target).click();
-  await page.waitForFunction(value=>document.getElementById("season-status").textContent.includes("[PREPARED] Sell Junk progress: 0 to "+value+"."),target);
+  await action(page,target,operation).click();
+  await page.waitForFunction(expected=>document.getElementById("season-status").textContent.includes(expected),"[PREPARED] "+operation.title+" progress: "+operation.start+" to "+target+".");
   await exportButton(page).waitFor();
 }
 async function downloadText(page,button,filename){
@@ -111,11 +122,11 @@ async function downloadVault(page,filename){
   assert.equal(await page.evaluate(()=>angular.element(document.body).scope().section),section,"Saving a vault must keep the current tab open");
   return text;
 }
-async function verifyCompanionDownload(page,profileText,target){
+async function verifyCompanionDownload(page,profileText,target,operation=editCases[0]){
   const encrypted=await downloadText(page,exportButton(page),"spd-edited.dat");
   assert.match(encrypted,/^[A-Za-z0-9+/]+={0,2}$/, "Companion export must be encrypted base64 text");
   const raw=await decryptedText(page,encrypted);
-  assert.equal(canonical(raw),changedProfile(profileText,target),"Only Sell Junk currentItems may change in the companion export");
+  assert.equal(canonical(raw),changedProfile(profileText,target,operation),"Only "+operation.id+" "+operation.counter+" may change in the companion export");
   for(const token of [numericTokens.__synthetic_spd_ticks__,numericTokens.__synthetic_large_integer__,numericTokens.__synthetic_fraction__]){
     assert.ok(raw.includes(token),"Encrypted round trip lost exact numeric token "+token);
   }
@@ -169,6 +180,59 @@ async function reviewPanels(page,width){
   assert.match(await premium.innerText(),/Vault\s*2/);
   assert.doesNotMatch(await premium.innerText(),/Vault\s*4/);
   await page.getByRole("button",{name:"Challenges",exact:true}).click();
+}
+async function selectOperation(page,operation){
+  await page.locator("#season-operation").selectOption({label:operation.title});
+  assert.equal((await page.locator("#season-operation option:checked").innerText()).trim(),operation.title);
+  assert.ok((await page.locator("label.season-confirm").innerText()).includes(operation.title+" is available in game."),"Acknowledgement must name the selected challenge");
+}
+async function expandedChallenges(page,width,profileText){
+  const titles=(await page.locator("#season-operation option").allTextContents()).map(text=>text.trim()).filter(Boolean);
+  assert.deepEqual(titles,editCases.map(operation=>operation.title),"Only the five qualified operations belong in the picker");
+  for(const operation of editCases.slice(1)){
+    await selectOperation(page,operation);
+    await blocked(page,"switching to "+operation.title,operation);
+    assert.equal(await page.locator("#season-context-confirm").isDisabled(),false,operation.title+": qualified starting state should be editable");
+    for(const target of [operation.goal-1,operation.goal]){
+      await prepare(page,target,operation);
+      await verifyCompanionDownload(page,profileText,target,operation);
+      const originalProgress=page.locator('[data-season-challenge="'+operation.id+'"]').locator(".season-progress");
+      assert.equal((await originalProgress.innerText()).trim(),operation.start+" / "+operation.goal,"Preparing and downloading "+operation.title+" must not change imported progress");
+      await noOverflow(page,width+"px "+operation.title+" preview");
+      if(target===operation.goal-1){
+        // Returning to the same operation must not revive its previous download
+        // or acknowledgement, even though the imported files are unchanged.
+        await selectOperation(page,editCases[0]);
+        await blocked(page,operation.title+": switched away from a prepared export");
+        await selectOperation(page,operation);
+        await blocked(page,operation.title+": switched back to a discarded export",operation);
+      }
+    }
+  }
+  if(width===1440)await audit(page,"expanded seasonal challenge preview");
+  await page.screenshot({path:path.join(artifacts,width+"-seasonal-expanded.png"),fullPage:true});
+  await selectOperation(page,editCases[0]);
+  await blocked(page,"returning to Sell Junk clears the last prepared challenge");
+}
+async function unchangedOriginals(page,profileOriginal,flagsOriginal){
+  await page.locator("#changes-tab").click();
+  assert.equal(await downloadText(page,page.locator('[data-original-role="profile"]'),"spd.dat"),profileOriginal,"All ten seasonal exports must preserve the exact imported profile bytes");
+  assert.equal(await downloadText(page,page.locator('[data-original-role="flags"]'),"nvf.dat"),flagsOriginal,"All ten seasonal exports must preserve the exact imported flag bytes");
+  await openSeason(page);
+}
+async function unsupportedExpandedStarts(page,profileText){
+  for(const operation of editCases.slice(1)){
+    const unsupported=exactJSON.parse(profileText);
+    unsupported.allSeasonChallenges.find(row=>row.objectiveID===operation.id).requirements[0][operation.counter]=operation.start+1;
+    await inputCompanion(page,"profile","spd-unsupported-start.dat",exactJSON.stringify(unsupported));
+    await selectOperation(page,operation);
+    await blocked(page,operation.title+": unqualified starting value",operation);
+    assert.equal(await page.locator("#season-context-confirm").isDisabled(),true,operation.title+": an unqualified start must block acknowledgement");
+    await page.locator(".season-edit").getByText("The qualified edit requires a saved "+operation.title+" counter of exactly "+operation.start+".").waitFor();
+  }
+  await inputCompanion(page,"profile","spd-supported-again.dat",profileText);
+  await selectOperation(page,editCases[0]);
+  await blocked(page,"restoring the supported profile still requires fresh acknowledgement");
 }
 async function guardedStates(page,fixture,vaultText,profileText,flagsText){
   for(const [name,mutate,status] of [
@@ -237,9 +301,9 @@ async function main(){
       await openSeason(page);
       assert.equal(await page.locator("#season-status").getAttribute("role"),"status");
       for(const selector of ["#season-profile-file","#season-flags-file"])assert.equal(await page.locator(selector).getAttribute("multiple"),null,"Companion pickers must support native single-file import");
-      await inputCompanion(page,"profile","spd.dat",profileText);
+      const profileOriginal=await inputCompanion(page,"profile","spd.dat",profileText);
       await blocked(page,"missing flags");
-      await inputCompanion(page,"flags","nvf.dat",flagsText);
+      const flagsOriginal=await inputCompanion(page,"flags","nvf.dat",flagsText);
       await blocked(page,"unacknowledged context");
       assert.equal(await page.locator("#season-context-confirm").isDisabled(),false,"Supported synthetic context should permit explicit acknowledgement");
       await reviewPanels(page,width);
@@ -252,15 +316,18 @@ async function main(){
       await blocked(page,"discarded preview");
       await prepare(page,50);
       await verifyCompanionDownload(page,profileText,50);
+      await expandedChallenges(page,width,profileText);
+      await unchangedOriginals(page,profileOriginal,flagsOriginal);
       const vaultExport=await downloadVault(page,"Vault4.sav");
       assert.equal(canonical(await decryptedText(page,vaultExport)),canonical(vaultText),"Seasonal read/prepare/export must leave the loaded vault unchanged");
       await inputCompanion(page,"flags","nvf-reloaded.dat",flagsText);
       await blocked(page,"replacement companion clears preview and acknowledgement");
+      if(width===1440)await unsupportedExpandedStarts(page,profileText);
       const expectedDialogs=width===1440?[await guardedStates(page,fixture,vaultText,profileText,flagsText)]:[];
       assert.deepEqual(errors,[],width+"px browser errors");
       assert.deepEqual(dialogs,expectedDialogs,width+"px unexpected blocking dialogs");
       assert.deepEqual(rejected,[],"The editor attempted a remote or non-static request while processing synthetic saves");
-      console.log("PASS "+width+"px seasonal encrypted imports, guarded 49/50 exports, exact numeric preservation, local-only processing and responsive views");
+      console.log("PASS "+width+"px seasonal encrypted imports, ten guarded exports across five challenges, selection invalidation, exact original and numeric preservation, local-only processing and responsive views");
       await context.close();
     }
   }finally{

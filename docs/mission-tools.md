@@ -8,6 +8,6 @@ Implemented independently for the AngularJS editor. Functional reference: [FSSE]
 
 Operations are local and fail closed on unsupported structures. Node regression tests use synthetic data. Browser tests import and export encrypted synthetic fixtures, verify protected fields, and scan mobile/desktop layout. Actual in-game behavior is unverified.
 
-Seasonal companion data has a separate [Seasonal tab and workflow](seasonal-tools.md). Its challenge status and limited Sell Junk operation are independent of these ordinary objective and quest-history controls. Claiming a seasonal challenge does not directly activate or complete an expedition.
+Seasonal companion data has a separate [Seasonal tab and workflow](seasonal-tools.md). Its challenge status and guarded seasonal exports are independent of these ordinary objective and quest-history controls. Claiming a seasonal challenge does not directly activate or complete an expedition.
 
 Remaining FSSE parity work includes room layout planning/editing with geometry and connectivity checks, broader clock-glitch and dependency repairs, pet name/legal bonus editing, per-dweller inventory, objective replacement, and advanced quest controls. Treat active quests and reward changes separately; do not guess fields.

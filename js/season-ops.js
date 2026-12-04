@@ -1,9 +1,26 @@
-// Seasonal inspection and the one qualified counter edit. No game state is inferred
+// Seasonal inspection and guarded single-counter edits. No game state is inferred
 // from the browser clock, and originals stay outside the UI's mutable view model.
 var seasonOps = (function () {
   "use strict";
-  var SEASON = "Enclave_26_10", OBJECTIVE = "Enclave_SellJunk", REQUIREMENT = "r1";
-  var PATH = "allSeasonChallenges[objectiveID=Enclave_SellJunk].requirements[requirementID=r1].currentItems";
+  var SEASON = "Enclave_26_10", REQUIREMENT = "r1";
+  var operations = [
+    {id:"Enclave_SellJunk", title:"Sell Junk", className:"RequirementSellItems", counter:"currentItems", start:0, target:50,
+      oneAway:"Leave one junk sale remaining", action:"Sell one junk item from storage."},
+    {id:"Enclave_BuildRooms", title:"Build rooms", className:"RequirementRoom", counter:"acceptedRoom", start:9, target:30,
+      oneAway:"Leave one room build remaining", action:"Build one eligible standalone room, such as a Storage Room."},
+    {id:"Enclave_UpgradeRooms", title:"Upgrade rooms", className:"RequirementRoom", counter:"acceptedRoom", start:2, target:5,
+      oneAway:"Leave one room upgrade remaining", action:"Upgrade one eligible room from level 1 to 2."},
+    {id:"Enclave_LevelUpDwellers", title:"Level up dwellers", className:"RequirementLevelUpDwellers", counter:"currentDwellers", start:3, target:100,
+      oneAway:"Leave one dweller level-up remaining", action:"Collect one available dweller level in the vault."},
+    {id:"Enclave_ScrapItems", title:"Scrap weapons or outfits", className:"RequirementScrapItem", counter:"currentNumberItems", start:0, target:50,
+      oneAway:"Leave one scrap remaining", action:"Scrap one weapon or outfit. Make space in storage first."}
+  ];
+  var DEFAULT_OPERATION = operations[0].id;
+  function operationFor(id) {
+    var operation = operations.find(function (entry) { return entry.id === id; });
+    if (!operation) throw Error("Choose a supported seasonal challenge.");
+    return operation;
+  }
   var own = function (o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); };
   function object(value) { return !!value && typeof value === "object" && !Array.isArray(value); }
   function add(list, message) { if (list.indexOf(message) < 0) list.push(message); }
@@ -52,21 +69,22 @@ var seasonOps = (function () {
   function vaultMatches(vault, catalog) {
     return catalogOK(catalog) && object(vault) && vault.seasonId === SEASON && version(vault) === "2.7.0";
   }
-  function targetDefinition(catalog, issues) {
+  function targetDefinition(catalog, operation, issues) {
     if (!catalogOK(catalog)) { add(issues, "The qualified Enclave catalog is unavailable."); return null; }
-    var matches = catalog.challenges.filter(function (row) { return object(row) && row.id === OBJECTIVE; });
+    var matches = catalog.challenges.filter(function (row) { return object(row) && row.id === operation.id; });
     if (matches.length !== 1 || matches[0].requirementId !== REQUIREMENT ||
-        matches[0].className !== "RequirementSellItems" || matches[0].counter !== "currentItems" ||
-        matches[0].target !== 50 || own(matches[0], "resource")) {
-      add(issues, "The Sell junk catalog definition does not match the qualified operation."); return null;
+        matches[0].className !== operation.className || matches[0].counter !== operation.counter ||
+        matches[0].target !== operation.target || own(matches[0], "resource")) {
+      add(issues, "The " + operation.title + " catalog definition does not match the qualified operation."); return null;
     }
     return matches[0];
   }
   function exactKeys(record, expected) {
     return object(record) && Object.keys(record).length === expected.length && expected.every(function (key) { return own(record, key); });
   }
-  function profileEditReasons(profile, catalog) {
-    var reasons = [], definition = targetDefinition(catalog, reasons);
+  function profileEditReasons(profile, catalog, operation) {
+    var reasons = [], definition = targetDefinition(catalog, operation, reasons);
+    var title = operation.title;
     if (!object(profile)) { add(reasons, "Import the primary spd.dat seasonal profile."); return reasons; }
     if (exact(profile, "schemaVersion") !== 2n) add(reasons, "Editing requires seasonal profile schema 2.");
     if (profile.currentSeason !== SEASON) add(reasons, "The seasonal profile must name " + SEASON + ".");
@@ -104,28 +122,28 @@ var seasonOps = (function () {
     if (pending && claimed) pending.forEach(function (id) {
       if (claimed.has(id)) add(reasons, "A challenge occurs in both the pending and claimed lists.");
     });
-    var record = records.get(OBJECTIVE), requirement;
-    if (!record) add(reasons, "A unique saved Sell junk challenge is required.");
+    var record = records.get(operation.id), requirement;
+    if (!record) add(reasons, "A unique saved " + title + " challenge is required.");
     else {
       if (!exactKeys(record, ["objectiveID", "requirements", "completed", "incrementLevel"]))
-        add(reasons, "The Sell junk challenge has an unsupported record shape.");
+        add(reasons, "The " + title + " challenge has an unsupported record shape.");
       if (record.completed !== false || exact(record, "incrementLevel") !== 0n)
-        add(reasons, "Sell junk must have false completion and incrementLevel 0.");
+        add(reasons, title + " must have false completion and incrementLevel 0.");
       if (Array.isArray(record.requirements) && record.requirements.length === 1) requirement = record.requirements[0];
-      if (!exactKeys(requirement, ["requirementID", "satisfied", "currentItems"]) || requirement.requirementID !== REQUIREMENT)
-        add(reasons, "Sell junk requires exactly the qualified r1 counter record.");
-      if (!requirement || requirement.satisfied !== false) add(reasons, "The Sell junk requirement must have satisfied false.");
-      if (!requirement || exact(requirement, "currentItems") !== 0n)
-        add(reasons, "The qualified edit requires a saved Sell junk counter of exactly 0.");
+      if (!exactKeys(requirement, ["requirementID", "satisfied", operation.counter]) || requirement.requirementID !== REQUIREMENT)
+        add(reasons, title + " requires exactly the qualified r1 counter record.");
+      if (!requirement || requirement.satisfied !== false) add(reasons, "The " + title + " requirement must have satisfied false.");
+      if (!requirement || exact(requirement, operation.counter) !== BigInt(operation.start))
+        add(reasons, "The qualified edit requires a saved " + title + " counter of exactly " + operation.start + ".");
     }
-    if (pending && pending.has(OBJECTIVE)) add(reasons, "Sell junk is already ready to claim; let the game handle its reward.");
-    if (claimed && claimed.has(OBJECTIVE)) add(reasons, "Sell junk is already claimed.");
+    if (pending && pending.has(operation.id)) add(reasons, title + " is already ready to claim; let the game handle its reward.");
+    if (claimed && claimed.has(operation.id)) add(reasons, title + " is already claimed.");
     if (!definition) return reasons;
     try { saveJSON.stringify(profile); } catch (e) { add(reasons, "The seasonal profile cannot be preserved exactly: " + e.message); }
     return reasons;
   }
-  function editReasons(profile, vault, nvf, catalog) {
-    var reasons = profileEditReasons(profile, catalog);
+  function editReasons(profile, vault, nvf, catalog, operation) {
+    var reasons = profileEditReasons(profile, catalog, operation);
     if (!object(vault)) add(reasons, "Load the matching Vault4.sav snapshot.");
     else {
       if (version(vault) !== "2.7.0") add(reasons, "Editing requires vault appVersion 2.7.0.");
@@ -256,7 +274,8 @@ var seasonOps = (function () {
       return row;
     });
   }
-  function inspect(profile, vault, nvf, catalog) {
+  function inspect(profile, vault, nvf, catalog, objectiveId = DEFAULT_OPERATION) {
+    var operation = operationFor(objectiveId);
     var issues = [], validCatalog = catalogOK(catalog), joined = profileMatches(profile, catalog), vaultJoined = vaultMatches(vault, catalog);
     if (!validCatalog) add(issues, "The qualified Enclave catalog is unavailable.");
     if (profile && !joined) add(issues, "The seasonal profile's schema or current season is unsupported; catalog progress and claims are not joined.");
@@ -267,7 +286,7 @@ var seasonOps = (function () {
       var delta = saved > vaultSaved ? saved - vaultSaved : vaultSaved - saved;
       gap = (delta / 10000000n).toString() + "." + (delta % 10000000n).toString().padStart(7, "0");
     }
-    var reasons = editReasons(profile, vault, nvf, catalog);
+    var reasons = editReasons(profile, vault, nvf, catalog, operation);
     var pendingSummary = joined ? idSet(profile.completed, "Seasonal pending list", issues) : null;
     var claimedSummary = joined ? idSet(profile.claimed, "Seasonal claimed list", issues) : null;
     var result = {supported:joined, issues:issues, summary:{profileLoaded:!!profile, vaultLoaded:!!vault, nvfLoaded:!!nvf,
@@ -278,7 +297,10 @@ var seasonOps = (function () {
       testedBuild:validCatalog ? catalog.support.steamBuild : null, testedSlot:validCatalog ? catalog.support.vaultSlot : null,
       pendingCount:pendingSummary ? pendingSummary.size : null,
       claimedCount:claimedSummary ? claimedSummary.size : null},
-      challenges:[], rewards:{free:[], premium:[]}, events:[], edit:{ok:!reasons.length, reasons:reasons, targets:[49, 50]}};
+      challenges:[], rewards:{free:[], premium:[]}, events:[], edit:{ok:!reasons.length, reasons:reasons,
+        options:operations.map(function (entry) { return {id:entry.id, title:entry.title}; }),
+        title:operation.title, start:operation.start, targets:[operation.target - 1, operation.target],
+        oneAway:operation.oneAway, action:operation.action}};
     if (validCatalog) {
       result.challenges = challengeRows(profile, catalog, joined, issues);
       result.rewards.free = rewardRows(profile, catalog, joined, "free", issues);
@@ -287,28 +309,35 @@ var seasonOps = (function () {
     }
     return result;
   }
-  function expectedEdit(original, target, catalog) {
-    if (target !== 49 && target !== 50) throw Error("Only the qualified Sell junk targets 49 and 50 are supported.");
-    var reasons = profileEditReasons(original, catalog);
+  function expectedEdit(original, target, catalog, operation) {
+    if (target !== operation.target - 1 && target !== operation.target)
+      throw Error("Only the qualified " + operation.title + " targets " + (operation.target - 1) + " and " + operation.target + " are supported.");
+    var reasons = profileEditReasons(original, catalog, operation);
     if (reasons.length) throw Error(reasons.join(" "));
     var clone = saveJSON.parse(saveJSON.stringify(original));
-    var record = clone.allSeasonChallenges.filter(function (row) { return row.objectiveID === OBJECTIVE; })[0];
-    saveJSON.setInteger(record.requirements[0], "currentItems", BigInt(target));
+    var record = clone.allSeasonChallenges.find(function (row) { return row.objectiveID === operation.id; });
+    saveJSON.setInteger(record.requirements[0], operation.counter, BigInt(target));
     return clone;
   }
-  function verifyExport(original, exported, target, catalog) {
-    var expected = expectedEdit(original, target, catalog);
+  function verifyExport(original, exported, target, catalog, objectiveId = DEFAULT_OPERATION) {
+    var expected = expectedEdit(original, target, catalog, operationFor(objectiveId));
     var actual = typeof exported === "string" ? saveJSON.parse(exported) : exported;
     if (saveJSON.stringify(actual) !== saveJSON.stringify(expected)) throw Error("Seasonal export verification failed: the output must contain exactly the one intended counter change.");
     return true;
   }
-  function prepareSellJunk(profile, vault, nvf, target, catalog) {
-    var reasons = editReasons(profile, vault, nvf, catalog);
+  function prepareProgress(profile, vault, nvf, target, catalog, objectiveId) {
+    var operation = operationFor(objectiveId);
+    var reasons = editReasons(profile, vault, nvf, catalog, operation);
     if (reasons.length) throw Error(reasons.join(" "));
-    var changed = expectedEdit(profile, target, catalog), text = saveJSON.stringify(changed);
-    verifyExport(profile, text, target, catalog);
-    return {profile:changed, text:text, diff:{path:PATH, before:0, after:target},
+    var changed = expectedEdit(profile, target, catalog, operation), text = saveJSON.stringify(changed);
+    verifyExport(profile, text, target, catalog, operation.id);
+    var path = "allSeasonChallenges[objectiveID=" + operation.id + "].requirements[requirementID=" + REQUIREMENT + "]." + operation.counter;
+    return {profile:changed, text:text, title:operation.title, diff:{path:path, before:operation.start, after:target},
       qualification:"Qualified on Steam build 25639016, appVersion 2.7.0, Enclave_26_10, Vault4. The loaded files do not independently prove binary build or snapshot provenance. A fresh offline game process evaluates completion; claim rewards in game."};
   }
-  return {inspect:inspect, prepareSellJunk:prepareSellJunk, planSellJunk:prepareSellJunk, verifyExport:verifyExport};
+  function prepareSellJunk(profile, vault, nvf, target, catalog) {
+    return prepareProgress(profile, vault, nvf, target, catalog, DEFAULT_OPERATION);
+  }
+  return {defaultOperation:DEFAULT_OPERATION, inspect:inspect, prepareProgress:prepareProgress,
+    prepareSellJunk:prepareSellJunk, planSellJunk:prepareSellJunk, verifyExport:verifyExport};
 })();
