@@ -108,6 +108,19 @@ async function scrollOwnership(page, constrained, label) {
   await page.mouse.move(x, y);
   await page.mouse.wheel(0, 280);
   await page.waitForFunction(inner => inner ? document.querySelector(".terminal-scroll").scrollTop > 0 : scrollY > 0, constrained);
+  // Compositor wheel scrolling can continue after the first nonzero offset.
+  // Do not accidentally count its remaining motion as the following keypress.
+  await page.evaluate(() => new Promise(resolve => {
+    const scroll = document.querySelector(".terminal-scroll");
+    let previous = scroll.scrollTop + scrollY, still = 0;
+    function frame() {
+      const next = scroll.scrollTop + scrollY;
+      still = Math.abs(next - previous) < .5 ? still + 1 : 0;
+      previous = next;
+      if (still >= 6) resolve(); else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  }));
   const after = await geometry(page);
   if (constrained) {
     assert.equal(after.pageY, 0, label + ": wheel scrolling must leave the document fixed");
@@ -230,6 +243,7 @@ async function runViewport(browser, engine, spec, url) {
     await page.keyboard.press("Enter");
     assert.equal(await page.evaluate(() => document.activeElement.id), "editor-main");
     await assertInView(page, page.locator("#editor-main"), constrained, label + " skip target", true);
+    await assertInView(page, page.getByRole("heading", {name:"Welcome, Overseer.", exact:true}), constrained, label + " skipped-to content");
     await scrollOwnership(page, constrained, label + " welcome");
     await footerReachable(page, constrained, label + " welcome");
     await settingsReachable(page, label);
