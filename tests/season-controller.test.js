@@ -140,4 +140,23 @@ for (const kind of ["profile", "flags"]) {
   h.scope.downloadSeason(); assert.equal(h.downloads.length, 0);
 }
 
-console.log("PASS: synchronous companion invalidation, blocked pending-read export, superseded reader completions and clear-before-queued-start ordering");
+{
+  const h = harness();
+  h.prepare();
+  h.scope.season.operationId = "Enclave_ScrapItems";
+  h.scope.downloadSeason();
+  assert.equal(h.downloads.length, 0, "same-target controls cannot download another card's preview");
+  h.scope.changeSeasonOperation();
+  assert.equal(h.scope.season.preview, null);
+  assert.equal(h.scope.season.acknowledged, false);
+  assert.equal(h.scope.seasonReport.edit.title, "Scrap weapons or outfits");
+  h.scope.prepareSeasonProgress(50);
+  assert.equal(h.scope.season.preview, null, "the selected challenge needs its own acknowledgement");
+  h.scope.season.acknowledged = true;
+  h.scope.prepareSeasonProgress(50);
+  assert.equal(h.scope.season.preview.objectiveId, "Enclave_ScrapItems");
+  h.scope.downloadSeason();
+  assert.equal(h.downloads.length, 1);
+}
+
+console.log("PASS: synchronous companion invalidation, blocked pending-read export, superseded reader completions and clear-before-queued-start ordering and challenge-switch invalidation");

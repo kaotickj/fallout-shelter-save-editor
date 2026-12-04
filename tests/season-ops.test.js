@@ -117,6 +117,50 @@ function runSeasonTests(ops, catalog, codec, assert) {
   assert.throws(function () { ops.prepareSellJunk(state.profile, state.vault, state.nvf, "50", catalog); }, /targets 49 and 50/);
   assert.throws(function () { ops.verifyExport(state.profile, original, 50, catalog); }, /exactly the one intended counter change/);
 
+  var additional = [
+    ["Enclave_BuildRooms", "acceptedRoom", 9, 30],
+    ["Enclave_UpgradeRooms", "acceptedRoom", 2, 5],
+    ["Enclave_LevelUpDwellers", "currentDwellers", 3, 100],
+    ["Enclave_ScrapItems", "currentNumberItems", 0, 50]
+  ];
+  additional.forEach(function (scenario) {
+    var id = scenario[0], field = scenario[1], start = scenario[2], goal = scenario[3];
+    var sample = fixture();
+    codec.setInteger(card(sample.profile, id).requirements[0], field, BigInt(start));
+    var input = codec.stringify(sample.profile);
+    var view = ops.inspect(sample.profile, sample.vault, sample.nvf, catalog, id);
+    assert.equal(view.edit.ok, true, view.edit.reasons.join(" "));
+    assert.deepEqual(Array.from(view.edit.targets), [goal - 1, goal]);
+    var priorClaim = clone(sample.profile);
+    priorClaim.claimed.push(ID);
+    assert.equal(ops.inspect(priorClaim, sample.vault, sample.nvf, catalog, id).edit.ok, true);
+    [goal - 1, goal].forEach(function (target) {
+      var plan = ops.prepareProgress(sample.profile, sample.vault, sample.nvf, target, catalog, id);
+      var expected = clone(sample.profile);
+      codec.setInteger(card(expected, id).requirements[0], field, BigInt(target));
+      assert.equal(plan.text, codec.stringify(expected), id + " changes exactly its own counter");
+      assert.equal(plan.diff.before, start);
+      assert.equal(ops.verifyExport(sample.profile, plan.text, target, catalog, id), true);
+      assert.equal(codec.stringify(sample.profile), input);
+    });
+    assert.throws(function () { ops.prepareProgress(sample.profile, sample.vault, sample.nvf, goal + 1, catalog, id); }, /qualified.*targets/);
+    [function (p) { p.completed.push(id); }, function (p) { p.claimed.push(id); },
+      function (p) { card(p,id).requirements[0].satisfied = true; },
+      function (p) { card(p,id).incrementLevel = 1; },
+      function (p) { card(p,id).requirements[0].unexpected = 0; },
+      function (p) { codec.setInteger(card(p,id).requirements[0],field,BigInt(start + 1)); }
+    ].forEach(function (mutate) {
+      var invalid = clone(sample.profile);
+      mutate(invalid);
+      var blocked = ops.inspect(invalid, sample.vault, sample.nvf, catalog, id).edit;
+      assert.equal(blocked.ok, false, id);
+      assert.throws(function () { ops.prepareProgress(invalid, sample.vault, sample.nvf, goal, catalog, id); });
+    });
+  });
+  assert.throws(function () { ops.prepareProgress(state.profile, state.vault, state.nvf, 20, catalog, "Enclave_StopIncidents"); }, /supported seasonal challenge/);
+  var otherItemEdit = ops.prepareProgress(state.profile,state.vault,state.nvf,50,catalog,"Enclave_ScrapItems");
+  assert.throws(function () { ops.verifyExport(state.profile,otherItemEdit.text,50,catalog); }, /exactly the one intended counter change/);
+
   var status = fixture();
   status.profile.completed.push(ID); status.profile.claimed.push(ID);
   view = ops.inspect(status.profile, status.vault, status.nvf, catalog);
@@ -215,7 +259,7 @@ function runSeasonTests(ops, catalog, codec, assert) {
   var fractionalZero = codec.parse(original.replace('"currentItems":0', '"currentItems":0.0'));
   assert.throws(function () { ops.prepareSellJunk(fractionalZero, state.vault, state.nvf, 49, catalog); }, /counter of exactly 0/);
   assert.equal(codec.stringify(state.profile), original, "entire suite leaves baseline unchanged");
-  return "PASS: 32 seasonal definitions, claim precedence, unknown live timers/eligibility, vault-slot claims, exact snapshot ticks, guarded 0→49/50 edits, atomic rejection and exact export verification";
+  return "PASS: 32 seasonal definitions, claim precedence, unknown live timers/eligibility, vault-slot claims, exact snapshot ticks, five guarded challenge exports, atomic rejection and exact export verification";
 }
 
 if (typeof module !== "undefined" && require.main === module) {
