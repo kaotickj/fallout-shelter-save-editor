@@ -23,7 +23,7 @@ async function main(){
   assert.equal(await page.getByRole("button",{name:"Save vault",exact:true}).count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= window.innerWidth+1),true);
   // The editor lazily requests its local glyph font on the first ordinary Vault render.
-  await page.getByRole("button",{name:"Vault",exact:true}).click();
+  await page.locator("#vault-tab").click();
   await page.evaluate(()=>document.fonts.ready.then(()=>true));
   await page.getByRole("button",{name:"Vault planner",exact:true}).click();
   const afterBoot=[];
@@ -32,6 +32,11 @@ async function main(){
   await page.locator("#plan-type").selectOption("elevator");
   await page.getByRole("button",{name:"Place room"}).click();
   assert.match(await page.locator("#plan-summary").textContent(),/1 planned.*0 disconnected/);
+  assert.equal(await page.locator('[data-plan-room="2"]').evaluate(room => {
+    const map = room.closest(".plan-scroll");
+    const tile = room.getBoundingClientRect(), view = map.getBoundingClientRect();
+    return map.scrollLeft > 0 && tile.left >= view.left && tile.right <= view.right;
+  }),true,"placing the first elevator on mobile brings it into view");
   await page.getByRole("button",{name:"Place room"}).click();
   assert.match(await page.locator("#plan-status").textContent(),/overlap/);
   await page.locator("#plan-row").fill("2");
@@ -40,7 +45,19 @@ async function main(){
   await page.locator("#plan-col").fill("11");
   await page.getByRole("button",{name:"Place room"}).click();
   assert.match(await page.locator("#plan-summary").textContent(),/3 planned.*0 disconnected/);
-  await page.getByRole("button",{name:"Vault",exact:true}).click();
+  await page.locator("#plan-level").fill("2");
+  await page.locator("#plan-apply-level").click();
+  await page.locator("#plan-selected").selectOption("2");
+  assert.equal(await page.locator("#plan-row").inputValue(),"1");
+  assert.equal(await page.locator("#plan-col").inputValue(),"10");
+  assert.equal(await page.locator("#plan-level").inputValue(),"1");
+  assert.equal(await page.locator('[data-plan-room="2"]').getAttribute("aria-pressed"),"true");
+  await page.locator('[data-plan-room="4"]').click();
+  assert.equal(await page.locator("#plan-selected").inputValue(),"4");
+  assert.equal(await page.locator("#plan-row").inputValue(),"2");
+  assert.equal(await page.locator("#plan-col").inputValue(),"11");
+  assert.equal(await page.locator("#plan-level").inputValue(),"2");
+  await page.locator("#vault-tab").click();
   await page.getByRole("button",{name:"Vault planner",exact:true}).click();
   assert.match(await page.locator("#plan-summary").textContent(),/3 planned/);
   const wait=page.waitForEvent("download");
@@ -60,6 +77,18 @@ async function main(){
   await page.locator("#plan-import").setInputFiles({name:"saved-plan.json",mimeType:"application/json",buffer:Buffer.from(text)});
   await page.waitForFunction(()=>document.getElementById("plan-status").textContent.includes("Plan loaded"));
   assert.match(await page.locator("#plan-summary").textContent(),/3 planned.*0 disconnected/);
+
+  await page.getByRole("button",{name:"Start fresh plan"}).click();
+  const transfer = await page.evaluateHandle(contents => {
+    const data = new DataTransfer();
+    data.items.add(new File([contents], "vault-plan.json", {type:"application/json"}));
+    return data;
+  },text);
+  await page.locator("#plan-grid").dispatchEvent("drop",{dataTransfer:transfer});
+  await page.waitForFunction(()=>document.getElementById("plan-status").textContent.includes("Plan loaded"));
+  assert.match(await page.locator("#plan-summary").textContent(),/3 planned.*0 disconnected/);
+  assert.equal(await page.locator("#plan-selected").inputValue(),"", "an import clears a selection from the old draft");
+  assert.equal(await page.getByRole("button",{name:"Save vault",exact:true}).count(),0);
   assert.deepEqual(afterBoot,[]);
   console.log("390px browser flow passed: offline edit, validation, navigation, download, undo and reimport; no network requests.");
  } finally {if(browser)await browser.close();server.close();}

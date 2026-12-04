@@ -1,81 +1,177 @@
 /* Planner state stays separate from the editor and has no game-save writer. */
 (function () {
   "use strict";
-  const panel=document.getElementById("vault-planner");
+  const panel = document.getElementById("vault-planner");
   if (!panel || !window.vaultPlan) return;
-  const core=window.vaultPlan, el=id=>document.getElementById("plan-"+id);
-  let plan=core.newPlan(), history=[];
-  function option(label,value) {
-    const e=document.createElement("option");e.textContent=label;e.value=value;return e;
+
+  const core = window.vaultPlan;
+  const el = id => document.getElementById("plan-" + id);
+  const roomActions = {move:"move", remove:"remove", "apply-level":"level", merge:"merge"};
+  let plan = core.newPlan();
+  let history = [];
+  let importGeneration = 0;
+
+  function option(label, value) {
+    const item = document.createElement("option");
+    item.textContent = label;
+    item.value = value;
+    return item;
   }
-  function describe(r) {
-    return core.catalog[r.type].label+" · floor "+(r.row+1)+", col "+(r.col+1)+" · level "+r.level+" / size "+r.size;
+
+  function describe(room) {
+    return core.catalog[room.type].label + " · floor " + (room.row + 1) + ", col " + (room.col + 1) +
+      " · level " + room.level + " / size " + room.size;
   }
-  function render() {
-    const selected=el("selected").value, selectedOther=el("other").value;
-    const {disconnected}=core.validate(plan), bad=new Set(disconnected);
-    const rooms=[...plan.rooms].sort((a,b)=>a.row-b.row || a.col-b.col);
-    for(const [id,current] of [["selected",selected],["other",selectedOther]]) {
-      const select=el(id);select.replaceChildren(option("Choose a room",""));
-      for(const r of rooms) if(r.id!==1) select.add(option(describe(r),String(r.id)));
-      if(rooms.some(r=>String(r.id)===current)) select.value=current;
+
+  function revealRoom(button) {
+    const map = panel.querySelector(".plan-scroll");
+    const bounds = map.getBoundingClientRect();
+    const room = button.getBoundingClientRect();
+    if (room.left < bounds.left + map.clientLeft) {
+      map.scrollLeft += room.left - bounds.left - map.clientLeft;
+    } else if (room.right > bounds.left + map.clientLeft + map.clientWidth) {
+      map.scrollLeft += room.right - bounds.left - map.clientLeft - map.clientWidth;
     }
-    el("summary").textContent=(rooms.length-1)+" planned rooms or elevators; "+disconnected.length+" disconnected."+
-      (disconnected.length?" Disconnected rooms must be linked to the entrance before a playable export could pass validation.":"");
-    el("undo").disabled=history.length===0;
-    const grid=el("grid"), f=document.createDocumentFragment();
-    for(const r of rooms) {
-      const b=document.createElement("button");b.type="button";b.className="plan-room";
-      if(bad.has(r.id)) b.classList.add("plan-unlinked");
-      b.style.gridColumn=(r.col+1)+" / span "+core.width(r);b.style.gridRow=String(r.row+1);
-      b.textContent=r.type==="elevator"?"E":core.catalog[r.type].label;
-      b.title=describe(r);b.setAttribute("aria-label",describe(r)+(bad.has(r.id)?", disconnected":""));
-      if(r.id===1) b.disabled=true;
-      else b.addEventListener("click",()=>{
-        el("selected").value=String(r.id);
-        el("row").value=String(r.row+1);el("col").value=String(r.col+1);
-        el("level").value=String(r.level);
-        el("status").textContent=describe(r)+" selected.";
-      });
-      f.appendChild(b);
+    if (room.top < bounds.top + map.clientTop) {
+      map.scrollTop += room.top - bounds.top - map.clientTop;
+    } else if (room.bottom > bounds.top + map.clientTop + map.clientHeight) {
+      map.scrollTop += room.bottom - bounds.top - map.clientTop - map.clientHeight;
     }
-    grid.replaceChildren(f);
   }
-  function go(next,msg) {
-    history=[...history.slice(-39),plan];plan=next;render();el("status").textContent=msg;
+
+  function chooseRoom(id, reveal) {
+    const room = plan.rooms.find(item => item.id === id && item.id !== 1);
+    el("selected").value = room ? String(room.id) : "";
+    for (const action of Object.keys(roomActions)) el(action).disabled = !room;
+    for (const button of el("grid").querySelectorAll("[aria-pressed]")) {
+      const selected = !!room && button.dataset.planRoom === String(room.id);
+      button.setAttribute("aria-pressed", String(selected));
+      if (selected && reveal) revealRoom(button);
+    }
+    if (!room) return;
+    el("row").value = String(room.row + 1);
+    el("col").value = String(room.col + 1);
+    el("level").value = String(room.level);
+    if (reveal) el("status").textContent = describe(room) + " selected.";
   }
-  function attempt(fn) {try {fn();} catch(e) {el("status").textContent="Not applied: "+e.message;}}
-  const n=id=>el(id).value.trim()===""?NaN:Number(el(id).value);
-  for(const [type,r] of Object.entries(core.catalog)) if(type!=="entrance") el("type").add(option(r.label,type));
-  el("add").addEventListener("click",()=>attempt(()=>{
-    const level=n("level"), size=n("size"), type=el("type").value;
-    go(core.edit(plan,{action:"add",room:{type,row:n("row")-1,col:n("col")-1,size,level}}),"Room added to the draft plan.");
+
+  function render(selectedId, otherId, reveal) {
+    const disconnected = new Set(core.validate(plan).disconnected);
+    const rooms = [...plan.rooms].sort((a, b) => a.row - b.row || a.col - b.col);
+    for (const id of ["selected", "other"]) {
+      const select = el(id);
+      select.replaceChildren(option("Choose a room", ""));
+      for (const room of rooms) {
+        if (room.id !== 1) select.add(option(describe(room), String(room.id)));
+      }
+    }
+    if (rooms.some(room => room.id === otherId)) el("other").value = String(otherId);
+    el("summary").textContent = (rooms.length - 1) + " planned rooms or elevators; " + disconnected.size + " disconnected." +
+      (disconnected.size ? " Disconnected rooms must be linked to the entrance before a playable export could pass validation." : "");
+    el("undo").disabled = history.length === 0;
+
+    const fragment = document.createDocumentFragment();
+    for (const room of rooms) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "plan-room";
+      button.classList.toggle("plan-unlinked", disconnected.has(room.id));
+      button.style.gridColumn = (room.col + 1) + " / span " + core.width(room);
+      button.style.gridRow = String(room.row + 1);
+      button.textContent = room.type === "elevator" ? "E" : core.catalog[room.type].label;
+      button.title = describe(room);
+      button.setAttribute("aria-label", describe(room) + (disconnected.has(room.id) ? ", disconnected" : ""));
+      button.dataset.planRoom = String(room.id);
+      if (room.id === 1) {
+        button.disabled = true;
+      } else {
+        button.setAttribute("aria-pressed", "false");
+        button.addEventListener("click", () => chooseRoom(room.id, true));
+      }
+      fragment.appendChild(button);
+    }
+    el("grid").replaceChildren(fragment);
+    chooseRoom(selectedId, reveal);
+  }
+
+  function go(next, message, selectedId, otherId) {
+    history = [...history.slice(-39), plan];
+    plan = next;
+    render(selectedId, otherId, true);
+    el("status").textContent = message;
+  }
+
+  function attempt(edit) {
+    try {
+      edit();
+    } catch (error) {
+      el("status").textContent = "Not applied: " + error.message;
+    }
+  }
+
+  const n = id => el(id).value.trim() === "" ? NaN : Number(el(id).value);
+  for (const [type, room] of Object.entries(core.catalog)) {
+    if (type !== "entrance") el("type").add(option(room.label, type));
+  }
+  el("selected").addEventListener("change", () => chooseRoom(n("selected"), true));
+  el("add").addEventListener("click", () => attempt(() => {
+    const room = {type:el("type").value, row:n("row") - 1, col:n("col") - 1, size:n("size"), level:n("level")};
+    const next = core.edit(plan, {action:"add", room});
+    go(next, "Room added to the draft plan.", next.rooms[next.rooms.length - 1].id);
   }));
-  for(const [id,action] of [["move","move"],["remove","remove"],["apply-level","level"],["merge","merge"]]) {
-    el(id).addEventListener("click",()=>attempt(()=>go(core.edit(plan,{action,id:n("selected"),other:n("other"),row:n("row")-1,col:n("col")-1,level:n("level")}),"Draft plan updated.")));
+  for (const [control, action] of Object.entries(roomActions)) {
+    el(control).addEventListener("click", () => attempt(() => {
+      const id = n("selected");
+      const other = n("other");
+      const next = core.edit(plan, {action, id, other, row:n("row") - 1, col:n("col") - 1, level:n("level")});
+      go(next, "Draft plan updated.", id, other);
+    }));
   }
-  el("undo").addEventListener("click",()=>{
-    if(history.length){plan=history.pop();render();el("status").textContent="Previous plan restored.";}
+  el("undo").addEventListener("click", () => {
+    if (!history.length) return;
+    plan = history.pop();
+    render();
+    el("status").textContent = "Previous plan restored.";
   });
-  el("reset").addEventListener("click",()=>go(core.newPlan(),"Fresh draft started. Undo can recover the previous plan."));
-  el("download").addEventListener("click",()=>{
-    const blob=new Blob([JSON.stringify(plan,null,2)+"\n"],{type:"application/json"});
-    // FileSaver is already bundled; Android's native bridge patches the same entry point.
-    window.saveAs(blob,"vault-plan.json");
-    el("status").textContent="Plan export requested. This is not a game save.";
+  el("reset").addEventListener("click", () => go(core.newPlan(), "Fresh draft started. Undo can recover the previous plan."));
+  el("download").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(plan, null, 2) + "\n"], {type:"application/json"});
+    window.saveAs(blob, "vault-plan.json");
+    el("status").textContent = "Plan export requested. This is not a game save.";
   });
-  let importGeneration=0;
-  el("import").addEventListener("change",async event=>{
-    const file=event.target.files[0], generation=++importGeneration, before=plan;
-    event.target.value="";
-    if(!file)return;
-    try{
-      if(file.size>128*1024)throw new Error("Plan exceeds the 128 KiB limit.");
-      const next=core.decode(await file.text());
-      if(generation!==importGeneration)return;
-      if(plan!==before)throw new Error("The draft changed while the file was being read. Open the plan again.");
-      go(next,"Plan loaded. Undo can recover your previous draft.");
-    }catch(e){if(generation===importGeneration)el("status").textContent="Plan not loaded: "+e.message;}
+
+  async function openPlan(file) {
+    if (!file) return;
+    const generation = ++importGeneration;
+    const before = plan;
+    try {
+      if (file.size > 128 * 1024) throw new Error("Plan exceeds the 128 KiB limit.");
+      const next = core.decode(await file.text());
+      if (generation !== importGeneration) return;
+      if (plan !== before) throw new Error("The draft changed while the file was being read. Open the plan again.");
+      go(next, "Plan loaded. Undo can recover your previous draft.");
+    } catch (error) {
+      if (generation === importGeneration) el("status").textContent = "Plan not loaded: " + error.message;
+    }
+  }
+
+  el("import").addEventListener("change", event => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    openPlan(file);
   });
+  panel.addEventListener("dragover", event => {
+    if (!event.dataTransfer.types.includes("Files")) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = "copy";
+  }, true);
+  panel.addEventListener("drop", event => {
+    if (!event.dataTransfer.files.length) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.dataTransfer.files.length === 1) openPlan(event.dataTransfer.files[0]);
+    else el("status").textContent = "Plan not loaded: Drop one plan file at a time.";
+  }, true);
   render();
 }());
