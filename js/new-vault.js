@@ -85,7 +85,6 @@
       for (const room of additions) {
         const warn = message => issues.push({roomId:room.id, message});
         if (!Object.hasOwn(supported, room.type)) warn("Available in blueprints only.");
-        if (room.size !== 1 || room.level !== 1) warn("Must be size 1 and level 1 for playable export.");
         const width = planner.width(room);
         const crossed = new Set();
         for (let col = room.col; col < room.col + width; col++) {
@@ -100,14 +99,14 @@
         }
         if (room.type !== "elevator") {
           const right = placed.get(placementKey({type:room.type, row:room.row, col:room.col + width}));
-          if (right) {
+          if (right && room.level === right.level && room.size + right.size <= 3) {
             neighbors.add(room.id);
             neighbors.add(right.id);
           }
         }
       }
       for (const roomId of neighbors) {
-        issues.push({roomId, message:"Touches a room of the same type. Separate them before exporting."});
+        issues.push({roomId, message:"Can merge with an adjacent room of the same type and level. Merge them in the plan or separate them before exporting."});
       }
       additions.sort((a, b) => a.row - b.row || a.col - b.col);
       return {additions, disconnected, issues};
@@ -118,9 +117,9 @@
   function createRoom(room, id, resourceKeys) {
     const kind = supported[room.type];
     const record = {
-      emergencyDone:false, type:kind.type, class:kind.class, mergeLevel:1,
+      emergencyDone:false, type:kind.type, class:kind.class, mergeLevel:room.size,
       row:room.row, col:room.col, power:true, roomHealth:{damageValue:0, initialValue:0},
-      mrHandyList:[], rushTask:-1, level:1, dwellers:[], deadDwellers:[],
+      mrHandyList:[], rushTask:-1, level:room.level, dwellers:[], deadDwellers:[],
       currentStateName:"Idle", currentState:{}, deserializeID:id, assignedDecoration:"",
       roomVisibility:false, roomOutline:false
     };

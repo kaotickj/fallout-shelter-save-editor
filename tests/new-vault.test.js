@@ -65,13 +65,35 @@ assert.throws(() => normal(planner.newPlan()), /starter elevators/);
 assert.throws(() => normal(add(starterPlan, "power", 24, 0)), /Connect every room/);
 assert.throws(() => normal(add(starterPlan, "living", 0, 0)), /reserved terrain/);
 assert.throws(() => normal(add(starterPlan, "storage", 0, 10)), /blueprints only/);
-assert.throws(() => normal(add(starterPlan, "power", 0, 10, 2)), /size 1 and level 1/);
-assert.throws(() => normal(add(starterPlan, "power", 0, 10, 1, 2)), /size 1 and level 1/);
 assert.throws(() => normal(add(add(starterPlan, "power", 0, 10), "power", 0, 13)), /same type/);
 assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/i);
 assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
 assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
+
+for (const [draftType, nativeType] of Object.entries({
+  power:"Geothermal", living:"LivingQuarters", diner:"Cafeteria", water:"WaterPlant"
+})) {
+  for (const size of [1, 2, 3]) {
+    for (const level of [1, 2, 3]) {
+      const compiled = normal(add(starterPlan, draftType, 0, 10, size, level)).save;
+      assert.equal(compiled.vault.rooms.length, 6);
+      const added = compiled.vault.rooms[5];
+      assert.deepEqual([added.type,added.mergeLevel,added.level,added.deserializeID], [nativeType,size,level,6]);
+      assert.equal(compiled.constructMgr.roomDeserializeID, 6);
+      assert.deepEqual(compiled.vault.storage, starter.vault.storage);
+    }
+  }
+}
+
+const differentLevels = add(add(starterPlan, "power", 0, 10, 1, 3), "power", 0, 13, 2, 2);
+assert.equal(normal(differentLevels).save.vault.rooms.length, 7);
+const aboveMergeLimit = add(add(starterPlan, "living", 0, 10, 2, 2), "living", 0, 16, 2, 2);
+assert.equal(normal(aboveMergeLimit).save.vault.rooms.length, 7);
+const stillMergeable = add(add(starterPlan, "diner", 0, 10, 2, 3), "diner", 0, 16, 1, 3);
+assert.throws(() => normal(stillMergeable), /same type and level/);
+const fourthFloor = add(add(starterPlan, "elevator", 3, 9), "power", 3, 10, 2);
+assert.throws(() => normal(add(fourthFloor, "living", 3, 16, 3, 3)), /rock at floor 4, column 23/i);
 
 const rules = newVault.layoutRules(text);
 assert.equal(rules.terrain.filter(tile => tile.kind === "rock").length, starter.vault.rocks.length);

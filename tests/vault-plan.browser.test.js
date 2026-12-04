@@ -94,9 +94,9 @@ async function main(){
   await page.getByRole("button",{name:"Download playable vault"}).click();
   assert.match(await page.locator("#plan-playable-status").textContent(),/starter elevators/);
   const loadStarter = () => page.getByRole("button",{name:"Load starter layout"}).click();
-  const place = async (type, row, col, level = 1) => {
+  const place = async (type, row, col, level = 1, size = 1) => {
     await page.locator("#plan-type").selectOption(type);
-    for (const [field,value] of Object.entries({row,col,level,size:1})) {
+    for (const [field,value] of Object.entries({row,col,level,size})) {
       await page.locator("#plan-" + field).fill(String(value));
     }
     await page.getByRole("button",{name:"Place room"}).click();
@@ -127,7 +127,7 @@ async function main(){
   assert.match(await issues(8).textContent(),/rock at floor 4, column 4/i);
   assert.equal(await room(8).getAttribute("aria-describedby"),"plan-issue-8");
   await place("storage",5,24,2);
-  assert.match(await issues(9).textContent(),/Connect every room.*blueprints only.*level 1/i);
+  assert.match(await issues(9).textContent(),/Connect every room.*blueprints only/i);
   await place("power",1,11);
   await place("power",1,14);
   assert.match(await issues(10).textContent(),/same type/);
@@ -169,12 +169,19 @@ async function main(){
   await loadStarter();
   assert.equal(await page.locator("#plan-warning-list li").count(),0);
   assert.equal(await page.locator(".plan-room.plan-blocked").count(),0);
-  await page.locator("#plan-type").selectOption("power");
-  await page.locator("#plan-row").fill("1");
-  await page.locator("#plan-col").fill("11");
-  await page.locator("#plan-size").fill("1");
-  await page.locator("#plan-level").fill("1");
-  await page.getByRole("button",{name:"Place room"}).click();
+  await place("power",1,11);
+  await place("power",1,14);
+  assert.match(await issues(5).textContent(),/same type and level/);
+  await page.locator("#plan-selected").selectOption("5");
+  await page.locator("#plan-other").selectOption("6");
+  await page.getByRole("button",{name:"Merge selected rooms"}).click();
+  await page.locator("#plan-level").fill("3");
+  await page.getByRole("button",{name:"Set upgrade level"}).click();
+  await place("power",1,17,2);
+  await place("living",2,11,2,3);
+  await place("living",2,20,2,2);
+  await place("water",3,11,2);
+  assert.equal(await page.locator("#plan-warning-summary").textContent(),"No layout blockers.");
   await page.getByLabel("Vault number").fill("168");
   await page.getByLabel("Save slot").selectOption("3");
   const playable = page.waitForEvent("download");
@@ -186,14 +193,17 @@ async function main(){
     const save = decodeVault(sav);
     return {mode:save.vault.VaultMode, number:save.vault.VaultName, device:save.deviceName,
       queued:save.dwellerSpawner.dwellersWaiting.length, residents:save.dwellers.dwellers.length,
-      rooms:save.vault.rooms.map(room=>[room.type,room.row,room.col,room.deserializeID]),
+      rooms:save.vault.rooms.map(room=>[room.type,room.row,room.col,room.deserializeID,room.mergeLevel,room.level]),
       editorOpened:!!angular.element(document.body).scope().fileName};
   },ciphertext);
   assert.deepEqual(view,{mode:"Normal",number:"168",device:"",queued:7,residents:7,editorOpened:false,
-    rooms:[["Entrance",0,3,1],["FakeWasteland",0,0,2],["Elevator",0,9,3],["Elevator",1,9,4],["Elevator",2,9,5],["Geothermal",0,10,6]]});
+    rooms:[["Entrance",0,3,1,2,1],["FakeWasteland",0,0,2,1,1],
+      ["Elevator",0,9,3,1,1],["Elevator",1,9,4,1,1],["Elevator",2,9,5,1,1],
+      ["Geothermal",0,10,6,2,3],["Geothermal",0,16,7,1,2],
+      ["LivingQuarters",1,10,8,3,2],["LivingQuarters",1,19,9,2,2],["WaterPlant",2,10,10,1,2]]});
 
   assert.deepEqual(afterBoot,[]);
-  console.log("390px browser flow passed: terrain, room warnings, unrestricted blueprint round trip, and guarded offline playable downloads.");
+  console.log("390px browser flow passed: terrain, room warnings, unrestricted blueprint round trip, and guarded offline merged and upgraded playable downloads.");
  } finally {if(browser)await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

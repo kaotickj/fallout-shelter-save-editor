@@ -21,10 +21,12 @@ blueprint with warnings.
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at
    column 10 on floors 1–3.
-2. Add connected elevators, Living quarters, Power generators, Diners and
-   Water treatment rooms. Playable exports support size-one, level-one rooms.
-   On the same floor, separate neighboring rooms of the same type, except
-   elevators. Avoid rocks and the reserved area to the left of the entrance.
+2. Connect rooms to the entrance with elevators. Living Quarters, Power
+   Generators, Diners, and Water Treatment rooms support sizes and upgrade
+   levels 1–3. When neighboring rooms of the same type and level have a
+   combined size of three or less, merge them in the plan or separate them
+   before exporting. Avoid rocks and the reserved area to the left of the
+   entrance.
 3. Enter a three-digit vault number and select one of the Normal slots 1–3.
    **Download playable vault** produces the encrypted save for that slot.
    Back up the matching game slot and close the game before replacing it.
@@ -40,9 +42,9 @@ timestamps. It excludes serialized random state and profile companion files.
 
 Blueprint and playable vault downloads work offline after the editor has loaded. Export keeps
 the current editing session separate from the new save. The playable scope is
-Fallout Shelter 2.7.0 Normal mode. Survival, Experimental, larger or upgraded
-rooms, and editing the layout of an existing vault require separate
-qualification.
+Fallout Shelter 2.7.0 Normal mode. Storage remains available for blueprints.
+Survival, Experimental, and editing the layout of an existing vault require
+separate qualification.
 
 Offline Steam acceptance used build 25639016 through Proton. The actual browser
 download added a Power generator, Living quarters, a Diner, Water treatment and
@@ -51,3 +53,10 @@ An explicit save, clean exit, fresh-process reload, and second save retained
 every room placement and ID and all seven waiting dwellers. The isolated profile
 showed the same Season Concluded prompt with both the original control and the
 generated save. Dismissing it kept the reward unclaimed.
+
+Merged and upgraded layouts passed the same offline Steam save and restart
+checks in two generated Normal vaults. The browser downloads covered all nine
+size-and-level combinations across the four supported types. A double-width
+level-two Power Generator matched the game-built room record apart from its
+position and ID. Adjacent rooms with different levels or a combined size above
+three persisted as separate rooms.
