@@ -96,7 +96,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <link rel="stylesheet" href="css/bootstrap.min.css">
   <link rel="stylesheet" href="css/terminal-font.css?v=1">
   <link rel="stylesheet" href="css/style.css?v=6">
-  <link rel="stylesheet" href="css/pipboy.css?v=3">
+  <link rel="stylesheet" href="css/pipboy.css?v=4">
   <link rel="stylesheet" href="css/terminal-radio.css?v=1">
   <link rel="stylesheet" href="css/seasonal.css?v=1">
   <link rel="stylesheet" href="css/edit-session.css?v=1">
@@ -145,6 +145,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     <div class="command-bar" data-nosnippet>
       <div class="file-command">
         <label class="file-trigger" for="sav_file">Open save</label>
+        <a class="new-vault-link" href="?view=planner#plan-new-vault-heading" ng-click="section = 'planner'; $event.preventDefault()" data-new-vault-link>New Vault</a>
         <input class="form-control save-file-control" type="file" id="sav_file" name="sav_file" accept=".sav,.json,.bkp" ng-disabled="session.bundleLoading">
         <span class="file-status" role="status" aria-atomic="true" ng-cloak>{{ fileName || 'No save loaded' }}</span>
       </div>
@@ -1332,7 +1333,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/family-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
-  <script src="js/terminal-accessibility.js?v=1"></script>
+  <script src="js/terminal-accessibility.js?v=2"></script>
   <script src="js/terminal-about.js"></script>
   <script src="js/terminal-licenses.js"></script>
   <script src="js/terminal-radio.js?v=1"></script>

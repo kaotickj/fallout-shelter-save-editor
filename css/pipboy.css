@@ -100,6 +100,7 @@ h1 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); line-height: 1.25; }
 .command-bar { padding: 15px 0; gap: 12px 20px; }
 .file-command { gap: 9px 14px; flex: 1; }
 .file-trigger { color: var(--green); font-size: 1rem; }
+.new-vault-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 1rem; white-space: nowrap; }
 .save-file-control { max-width: 360px; font-size: 1rem; padding: 5px 8px; background: #0003; }
 .save-file-control::file-selector-button { background: var(--green); color: var(--reverse); padding: 6px 10px; }
 .file-status { font-size: .875rem; }
