@@ -1,8 +1,8 @@
-.handy-removal { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); min-width: 0; }
-.handy-removal h3, .handy-removal h4 { margin-top: 0; }
-.handy-removal p { max-width: 75ch; }
+:is(.handy-removal, .handy-floor) { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line); min-width: 0; }
+:is(.handy-removal, .handy-floor) :is(h3, h4) { margin-top: 0; }
+:is(.handy-removal, .handy-floor) p { max-width: 75ch; }
 .handy-removal .help-block { font-size: 17px; line-height: 1.5; }
-.handy-removal .btn { font-size: 18px; min-height: 44px; white-space: normal; }
+:is(.handy-removal, .handy-floor) .btn { font-size: 18px; min-height: 44px; white-space: normal; }
 .handy-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 18px 0; }
 .handy-summary > div { min-width: 0; }
 .handy-summary dt { color: var(--muted); font-size: 17px; font-weight: 400; margin-bottom: 5px; }
@@ -34,5 +34,5 @@
 }
 
 @media (forced-colors: active) {
-  .handy-removal, .handy-preview, .handy-cleanup th, .handy-cleanup td, .handy-blocked { border-color: CanvasText; }
+  .handy-removal, .handy-floor, .handy-preview, .handy-cleanup th, .handy-cleanup td, .handy-blocked { border-color: CanvasText; }
 }

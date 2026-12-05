@@ -922,6 +922,29 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             </div>
           </div>
         </form>
+        <section class="handy-floor" ng-if="other.characterType === 2 &amp;&amp; other.MrHandyVariantID === 'MrHandy'" aria-labelledby="handy-floor-heading" data-history-controls>
+          <h3 id="handy-floor-heading">Mr. Handy floor assignment</h3>
+          <button type="button" class="btn btn-default" ng-click="handy.toggleFloorMove()" ng-disabled="session.loading"
+            aria-controls="handy-floor-workspace" ng-attr-aria-expanded="{{handy.floorMove.open}}">{{handy.floorMove.open ? 'Close floor move' : 'Move to floor'}}</button>
+          <div id="handy-floor-workspace" ng-show="handy.floorMove.open">
+            <p ng-if="handy.inspection.room">Current floor {{handy.inspection.room.row + 1}}</p>
+            <p class="handy-blocked" role="status" ng-if="handy.floorMove.issue">{{handy.floorMove.issue}}</p>
+            <div class="form-group" ng-if="handy.floorMove.destinations.length">
+              <label for="handy-floor-destination">Destination floor</label>
+              <select id="handy-floor-destination" class="form-control" ng-model="handy.floorMove.roomId" ng-change="handy.changeFloor()" ng-disabled="session.loading"
+                ng-options="room.roomId as room.label for room in handy.floorMove.destinations">
+                <option value="">Choose a floor</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" ng-if="handy.floorMove.destinations.length" ng-click="handy.prepareFloorMove()"
+              ng-disabled="session.loading || session.error || handy.floorMove.roomId == null">Preview floor move</button>
+            <div id="handy-floor-preview" class="handy-preview" ng-if="handy.floorMove.preview" aria-labelledby="handy-floor-preview-heading">
+              <h4 id="handy-floor-preview-heading">{{handy.floorMove.preview.label}}</h4>
+              <p>{{handy.floorMove.preview.source.label}} → {{handy.floorMove.preview.destination.label}}</p>
+              <button type="button" class="btn btn-primary" ng-click="handy.applyFloorMove()" ng-disabled="!handy.canApplyFloorMove">Apply floor move</button>
+            </div>
+          </div>
+        </section>
         <section class="handy-removal" aria-labelledby="handy-removal-heading" data-history-controls>
           <h3 id="handy-removal-heading">Delete selected Mr. Handy</h3>
           <p class="help-block">For ordinary, living Mr. Handies assigned to one room with empty equipment. Game-tested in Experimental Vault4 on Steam build 25639016, version 2.7.0. <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mr-handy-tools.md">Supported states and validation scope</a>.</p>

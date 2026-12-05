@@ -1,4 +1,4 @@
-/* Selected standard Mr. Handy deletion. No expedition, queue or reward edits. */
+/* Exact operations on one standard, assigned Mr. Handy. */
 var handyOps = (function () {
   "use strict";
   var own = function (object, key) { return Object.prototype.hasOwnProperty.call(object, key); };
@@ -41,11 +41,11 @@ var handyOps = (function () {
       return {report:report};
     }
     if (typeof data.appVersion !== "string" || data.appVersion.trim() !== "2.7.0")
-      issue("unsupported-version", "Deletion currently supports saves reporting game version 2.7.0.", "/appVersion");
+      issue("unsupported-version", "Mr. Handy editing supports saves reporting game version 2.7.0.", "/appVersion");
     // The game can combine this legacy registry with dwellers.actors on load.
     // Do not infer identity uniqueness or remove records from a mixed registry.
     if (object(data.dwellers) && own(data.dwellers, "mrHandys"))
-      issue("legacy-actor-registry", "This save contains a legacy Mr. Handy registry. Resave a copy in the game and recheck deletion availability; do not remove the legacy field by hand.", "/dwellers/mrHandys");
+      issue("legacy-actor-registry", "This save contains a legacy Mr. Handy registry. Resave a copy in the game and check this robot again.", "/dwellers/mrHandys");
     var actors = data.dwellers && data.dwellers.actors;
     if (!Array.isArray(actors) || !Number.isSafeInteger(actorIndex) || actorIndex < 0 || actorIndex >= actors.length || !object(actors[actorIndex])) {
       issue("selection", "Select an existing actor record from this vault.", "/dwellers/actors");
@@ -62,16 +62,16 @@ var handyOps = (function () {
     actors.forEach(function (entry, index) {
       var path = pointer("/dwellers/actors", index);
       if (!object(entry) || !integer(entry, "serializeId", 0))
-        issue("actor-id", "Every actor ID must be an unambiguous canonical integer before deletion.", pointer(path, "serializeId"));
+        issue("actor-id", "Every actor ID must be an unambiguous canonical integer before editing a robot.", pointer(path, "serializeId"));
       else if (validId && index !== actorIndex && entry.serializeId === id)
-        issue("duplicate-actor-id", "Another actor has the selected ID. Deletion cannot identify one robot safely.", pointer(path, "serializeId"));
+        issue("duplicate-actor-id", "Another actor has the selected ID. This edit requires a unique robot ID.", pointer(path, "serializeId"));
     });
     if (actor.characterType !== 2 || actor.actorDataId !== null || actor.MrHandyVariantID !== "MrHandy")
-      issue("actor-type", "Deletion supports the standard Mr. Handy only; special actors and variants are read-only.", actorPath);
+      issue("actor-type", "Select a standard Mr. Handy. This action supports the ordinary variant.", actorPath);
     if (typeof actor.name !== "string" || typeof actor.canCollect !== "boolean")
       issue("actor-fields", "The selected robot has unsupported name or collection fields.", actorPath);
     if (typeof actor.health !== "number" || !Number.isFinite(actor.health) || actor.health <= 0 || actor.death !== false)
-      issue("actor-health", "Destroyed robots and unsupported health states cannot be deleted by this operation.", pointer(actorPath, "health"));
+      issue("actor-health", "Select a living robot with supported health.", pointer(actorPath, "health"));
     if (actor.willGoToWasteland !== false)
       issue("actor-transit", "The robot must not be transitioning to the wasteland.", pointer(actorPath, "willGoToWasteland"));
 
@@ -81,7 +81,7 @@ var handyOps = (function () {
     }
     var equipment = actor.equipment, equipmentPath = pointer(actorPath, "equipment");
     if (!keys(equipment, ["storage", "inventory", "dwellers", "mrHandyList", "questClues", "collectedThemes"])) {
-      issue("equipment-shape", "The robot has unrecognized equipment fields; deletion could discard unsupported contents.", equipmentPath);
+      issue("equipment-shape", "The robot's equipment contains unrecognized fields.", equipmentPath);
     } else {
       if (!keys(equipment.storage, ["resources", "bonus"]))
         issue("equipment-shape", "The robot's resource storage shape is unsupported.", pointer(equipmentPath, "storage"));
@@ -103,7 +103,7 @@ var handyOps = (function () {
     function referenceArray(list, path, kind, matched) {
       recognized.add(path);
       if (!Array.isArray(list)) {
-        issue("reference-shape", "A robot-reference list is missing or malformed; deletion is blocked.", path);
+        issue("reference-shape", "A robot-reference list is missing or malformed.", path);
         return;
       }
       list.forEach(function (value, index) {
@@ -124,7 +124,7 @@ var handyOps = (function () {
       });
     });
     if (roomReferences.length !== 1)
-      issue("room-reference-count", "Deletion requires exactly one room assignment. Unassigned or multiply referenced robots are unsupported.", "/vault/rooms");
+      issue("room-reference-count", "Select a robot with exactly one saved room assignment.", "/vault/rooms");
     else {
       var placement = roomReferences[0], room = rooms[placement.roomIndex], roomPath = pointer("/vault/rooms", placement.roomIndex);
       report.room = {index:placement.roomIndex, id:integer(room, "deserializeID", 0) ? room.deserializeID : null,
@@ -144,7 +144,7 @@ var handyOps = (function () {
       referenceArray(team.actors, pointer(path, "actors"), "expedition", function (itemPath) {
         inWasteland = true;
         reference("expedition", itemPath, "Robot is referenced by an expedition.");
-        issue("expedition-reference", "Return this robot and collect the expedition in game before deletion.", itemPath);
+        issue("expedition-reference", "Return this robot and collect the expedition in game before editing it.", itemPath);
       });
     });
     var queue = data.dwellerSpawner && data.dwellerSpawner.dwellersWaiting;
@@ -161,7 +161,7 @@ var handyOps = (function () {
       if (robot && validId && entry.serializeId === id) {
         waiting = true;
         reference("waiting", pointer(path, key), "Robot is referenced by the entrance queue.");
-        issue("queue-reference", "Accept and assign the waiting robot in game before deletion.", pointer(path, key));
+        issue("queue-reference", "Accept and assign the waiting robot in game before editing it.", pointer(path, key));
       }
     });
 
@@ -216,5 +216,153 @@ var handyOps = (function () {
         {kind:"room-reference", path:placement.path, description:"Remove its one room assignment reference."}],
       counts:{actors:1, roomReferences:1}};
   }
-  return {inspect:inspect, prepareDelete:prepareDelete};
+
+  // Section grid shapes and the one-per-row cap are from the Steam 2.7.0 assets.
+  const fixedMergeLevels = new Map([
+    ["Entrance", 2], ["Elevator", 1], ["BarberShop", 2], ["Overseer", 2],
+    ["DecorationFactory", 3], ["DesignFactory", 3], ["OutfitFactory", 3], ["WeaponFactory", 3],
+    ["UltraciteMining", 3], ["UltraciteWeaponFactory", 3]
+  ]);
+  const productionRooms = new Set([
+    "Cafeteria", "Energy2", "Geothermal", "Hydroponic", "MedBay", "NukaCola", "ScienceLab", "Water2", "WaterPlant"
+  ]);
+  const flexibleMergeRooms = new Set([...productionRooms, "Armory", "Bar", "Casino", "Classroom", "Dojo", "Gym",
+    "LivingQuarters", "Radio", "Storage", "SuperRoom2"]);
+  const maxRobotsPerFloor = 1;
+  const floorRows = 25, floorColumns = 26;
+
+  function roomGeometry(vault) {
+    const occupied = new Map(), entries = [], robotCounts = new Map(), ids = new Set();
+    const tile = (row, col) => row + ":" + col;
+    const terrain = new Set();
+    for (const kind of ["rocks", "ultracite"]) {
+      const cells = vault[kind];
+      if (cells === undefined) continue;
+      if (!Array.isArray(cells) || cells.some(cell => !integer(cell, "r", 0) || !integer(cell, "c", 0)))
+        throw Error("The vault contains unsupported terrain records.");
+      for (const cell of cells) terrain.add(tile(cell.r, cell.c));
+    }
+    for (const [index, room] of vault.rooms.entries()) {
+      const fixedMergeLevel = fixedMergeLevels.get(room.type);
+      if (!integer(room, "deserializeID", 0) || ids.has(room.deserializeID))
+        throw Error("The vault has an invalid or duplicate room ID.");
+      ids.add(room.deserializeID);
+      if (room.type === "FakeWasteland") continue;
+      const width = room.type === "Elevator" ? 1 : room.mergeLevel * 3;
+      if (!integer(room, "row", 0) || !integer(room, "col", 0) || !integer(room, "mergeLevel", 1) ||
+          (fixedMergeLevel === undefined ? !flexibleMergeRooms.has(room.type) || room.mergeLevel > 3 : room.mergeLevel !== fixedMergeLevel) ||
+          room.col >= floorColumns || room.col + width > floorColumns || room.row >= floorRows)
+        throw Error("The vault contains a room with unsupported geometry.");
+      const entry = {room, index, width};
+      entries.push(entry);
+      robotCounts.set(room.row, (robotCounts.get(room.row) || 0) + room.mrHandyList.length);
+      for (let col = room.col; col < room.col + width; col++) {
+        const key = tile(room.row, col);
+        if (occupied.has(key)) throw Error("The vault contains overlapping rooms.");
+        if (terrain.has(key)) throw Error("A room overlaps saved terrain.");
+        occupied.set(key, entry);
+      }
+    }
+    const entrances = entries.filter(entry => entry.room.type === "Entrance");
+    if (entrances.length !== 1) throw Error("The vault needs one identifiable entrance.");
+
+    // The game connects touching rooms horizontally and moves between floors
+    // only through aligned elevators. It excludes the exterior from patrols.
+    const ready = entry => !!entry && ["Idle", "Working"].includes(entry.room.currentStateName);
+    function adjacent(entry, vertical) {
+      const {row, col, type} = entry.room;
+      const neighbors = [occupied.get(tile(row, col - 1)), occupied.get(tile(row, col + entry.width))];
+      if (vertical && type === "Elevator") {
+        for (const otherRow of [row - 1, row + 1]) {
+          const elevator = occupied.get(tile(otherRow, col));
+          if (elevator?.room.type === "Elevator") neighbors.push(elevator);
+        }
+      }
+      return neighbors.filter(ready);
+    }
+    function connected(start, vertical) {
+      const reached = new Set(), next = ready(start) ? [start] : [];
+      while (next.length) {
+        const entry = next.pop();
+        if (reached.has(entry)) continue;
+        reached.add(entry);
+        next.push(...adjacent(entry, vertical));
+      }
+      return reached;
+    }
+    return {entries, robotCounts, reachable:connected(entrances[0], true), connected};
+  }
+
+  function describeFloor(room) {
+    return {row:room.row, roomId:room.deserializeID,
+      label:"Floor " + (room.row + 1) + " (column " + (room.col + 1) + ")"};
+  }
+
+  function checkFloorMove(save, actorIndex) {
+    const checked = analyze(save, actorIndex), {report, data} = checked;
+    const destinations = [];
+    if (!report.eligible) return {...checked, destinations};
+    const {vault} = data;
+    function refuse(code, message, path) {
+      report.eligible = false;
+      report.issues.push({code, message, path});
+      return {...checked, destinations};
+    }
+    if (vault.VaultMode !== "Normal" || ![data.seasonId, vault.seasonId].every(id => id == null || id === ""))
+      return refuse("vault-mode", "Floor reassignment supports Normal Fallout Shelter 2.7.0 vaults.", "/vault/VaultMode");
+    if (vault.emergencyData?.active !== false)
+      return refuse("vault-incident", "Resolve the vault incident in game before moving a robot.", "/vault/emergencyData");
+
+    let geometry;
+    try {
+      geometry = roomGeometry(vault);
+    } catch (error) {
+      return refuse("floor-geometry", error.message, "/vault/rooms");
+    }
+    const {entries, robotCounts, reachable, connected} = geometry;
+    const origin = entries.find(entry => entry.index === checked.placement.roomIndex);
+    if (!reachable.has(origin) || ["Entrance", "Elevator"].includes(origin.room.type) ||
+        robotCounts.get(origin.room.row) !== maxRobotsPerFloor)
+      return refuse("floor-source", "The robot needs one confirmed, reachable room on its current floor.", "/vault/rooms");
+
+    const byLocation = entries.slice().sort((a, b) => a.room.row - b.room.row || a.room.col - b.room.col);
+    const described = new Set();
+    for (const entry of byLocation) {
+      const {room} = entry;
+      if (room.row === origin.room.row || robotCounts.get(room.row) >= maxRobotsPerFloor || !reachable.has(entry) ||
+          !productionRooms.has(room.type) || room.power !== true || described.has(entry)) continue;
+      destinations.push(describeFloor(room));
+      for (const neighbor of connected(entry, false)) described.add(neighbor);
+    }
+    if (!destinations.length)
+      return refuse("floor-destination", "No reachable production room on another floor has a free Mr. Handy slot.", "/vault/rooms");
+    return {...checked, destinations, source:describeFloor(origin.room)};
+  }
+
+  function inspectFloorMove(save, actorIndex) {
+    const {report, destinations} = checkFloorMove(save, actorIndex);
+    return {report, destinations};
+  }
+
+  function prepareFloorMove(save, actorIndex, roomId) {
+    const checked = checkFloorMove(save, actorIndex);
+    const {report, placement, source, before, data} = checked;
+    if (!report.eligible) throw Error(report.issues.map(issue => issue.message).join(" "));
+    const destination = checked.destinations.find(entry => entry.roomId === roomId);
+    if (!destination) throw Error("Choose an available floor for this robot.");
+
+    const destinationIndex = data.vault.rooms.findIndex(room => room.deserializeID === roomId);
+    const actor = data.dwellers.actors[actorIndex];
+    data.vault.rooms[placement.roomIndex].mrHandyList.splice(placement.referenceIndex, 1);
+    data.vault.rooms[destinationIndex].mrHandyList.push(actor.serializeId);
+    actor.savedRoom = roomId;
+    const after = saveJSON.stringify(data), restored = saveJSON.parse(after);
+    restored.vault.rooms[destinationIndex].mrHandyList.pop();
+    restored.vault.rooms[placement.roomIndex].mrHandyList.splice(placement.referenceIndex, 0, actor.serializeId);
+    restored.dwellers.actors[actorIndex].savedRoom = source.roomId;
+    if (saveJSON.stringify(restored) !== before) throw Error("Floor reassignment changed data outside the selected robot and room rosters.");
+    return {before, after, actor:report.actor, source, destination};
+  }
+
+  return {inspect, prepareDelete, inspectFloorMove, prepareFloorMove};
 })();
