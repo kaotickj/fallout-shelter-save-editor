@@ -141,7 +141,7 @@ async function regression(page) {
     "all assignment controls fit a narrow screen");
 }
 
-module.exports = {exportFixture};
+module.exports = {addRoom, exportFixture};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {

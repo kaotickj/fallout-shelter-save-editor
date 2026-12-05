@@ -18,8 +18,16 @@
     purification: {type:"Water2", class:"Production"},
     bottler: {type:"NukaCola", class:"Production"},
     medbay: {type:"MedBay", class:"Consumable"},
-    science: {type:"ScienceLab", class:"Consumable"}
+    science: {type:"ScienceLab", class:"Consumable"},
+    weight: {type:"Gym", class:"Training"},
+    armory: {type:"Armory", class:"Training"},
+    fitness: {type:"SuperRoom2", class:"Training"},
+    lounge: {type:"Bar", class:"Training"},
+    classroom: {type:"Classroom", class:"Training"},
+    athletics: {type:"Dojo", class:"Training"},
+    game: {type:"Casino", class:"Training"}
   };
+  const roomLabels = new Map(Object.entries(supported).map(([key, {type}]) => [type, planner.catalog[key].label]));
   const starterTypes = {Entrance:"entrance", Elevator:"elevator"};
   const epochTicks = 621355968000000000n;
   const location = room => "floor " + (room.row + 1) + ", column " + (room.col + 1);
@@ -135,6 +143,9 @@
       record.storage = {resources:empty(), bonus:empty()};
       record.numberOfProductionCycle = 0;
       record.ExperienceRewardIsDirty = false;
+    } else if (kind.class === "Training") {
+      record.slots = [];
+      record.dwellerWithPendingCompleteTraining = [];
     } else if (room.type === "living") {
       record.partners = [];
       record.children = [];
@@ -204,6 +215,7 @@
     assignmentOptions,
     compile,
     createRoom,
+    roomLabel: type => roomLabels.get(type),
     buildTypes: Object.freeze(Object.keys(supported))
   });
 }));

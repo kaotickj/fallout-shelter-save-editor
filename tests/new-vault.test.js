@@ -12,6 +12,10 @@ const newVault = require("../js/new-vault.js")(planner, codec);
 const text = read("presets/PlannerStarter.json");
 const starter = codec.parse(text);
 const starterPlan = newVault.starterPlan(text);
+const trainingRooms = [
+  ["weight", "Gym"], ["armory", "Armory"], ["fitness", "SuperRoom2"], ["lounge", "Bar"],
+  ["classroom", "Classroom"], ["athletics", "Dojo"], ["game", "Casino"]
+];
 const date = new Date("2026-12-04T16:48:00.000Z");
 const options = {vaultNumber:"123", slot:3, date};
 const add = (plan, type, row, col, size = 1, level = 1) =>
@@ -72,7 +76,8 @@ assert.throws(() => normal(starterPlan, {assignments:null}), /assignments are in
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
 assert.deepEqual(newVault.buildTypes, [
   "elevator", "living", "power", "diner", "water", "storage",
-  "reactor", "garden", "purification", "bottler", "medbay", "science"
+  "reactor", "garden", "purification", "bottler", "medbay", "science",
+  ...trainingRooms.map(([draftType]) => draftType)
 ]);
 
 for (const [draftType, nativeType] of Object.entries({
@@ -120,6 +125,31 @@ for (const [draftType, type, roomClass] of workRooms) {
   }
 }
 
+for (const [draftType, type] of trainingRooms) {
+  for (const size of [1, 2, 3]) {
+    for (const level of [1, 2, 3]) {
+      const layout = add(starterPlan, draftType, 0, 10, size, level);
+      const compiled = normal(planner.decode(JSON.stringify(layout))).save;
+      const expected = normal(add(starterPlan, "storage", 0, 10, size, level)).save;
+      Object.assign(expected.vault.rooms[5], {
+        type, class:"Training", slots:[], dwellerWithPendingCompleteTraining:[]
+      });
+      assert.equal(codec.stringify(compiled), codec.stringify(expected),
+        `${draftType} exports an idle native training room at size ${size} and level ${level}`);
+    }
+  }
+}
+
+const adjacentTraining = add(add(starterPlan, "weight", 0, 10, 1, 2), "weight", 0, 13, 2, 2);
+assert.throws(() => normal(adjacentTraining), /same type and level/);
+const [first, second] = adjacentTraining.rooms.filter(room => room.type === "weight");
+const mergedTraining = planner.edit(adjacentTraining, {action:"merge", id:first.id, other:second.id});
+assert.equal(normal(mergedTraining).save.vault.rooms[5].mergeLevel, 3);
+assert.throws(() => normal(add(starterPlan, "fitness", 24, 0)), /Connect every room/);
+assert.throws(() => normal(add(starterPlan, "athletics", 0, 0)), /reserved terrain/);
+assert.throws(() => add(starterPlan, "game", 0, 10, 4), /room size or upgrade level/);
+assert.throws(() => add(starterPlan, "armory", 0, 10, 1, 4), /room size or upgrade level/);
+
 const differentLevels = add(add(starterPlan, "power", 0, 10, 1, 3), "power", 0, 13, 2, 2);
 assert.equal(normal(differentLevels).save.vault.rooms.length, 7);
 const aboveMergeLimit = add(add(starterPlan, "living", 0, 10, 2, 2), "living", 0, 16, 2, 2);
@@ -142,4 +172,4 @@ const coversElevator = add(moved, "living", 1, 7);
 const warnings = rules.review(coversElevator).issues;
 assert(warnings.some(issue => issue.roomId === null && /floor 2/.test(issue.message)));
 assert(warnings.some(issue => issue.roomId === 3 && /covers a required starter elevator/i.test(issue.message)));
-console.log("PASS: exact new-vault export, native room shapes and IDs, starter state, layout and slot guards");
+console.log("PASS: exact new-vault export, native room shapes and IDs including SPECIAL training, starter state and placement guards");

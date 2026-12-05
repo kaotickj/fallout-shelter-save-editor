@@ -27,8 +27,8 @@
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
-    const {label, maxSize, maxLevel} = planner.catalog[type];
-    return Object.freeze({type, label, maxSize, maxLevel});
+    const {maxSize, maxLevel} = planner.catalog[type];
+    return Object.freeze({type, label:planner.optionLabel(type), maxSize, maxLevel});
   }));
   const roomFields = [
     "emergencyDone", "type", "class", "mergeLevel", "row", "col", "power", "roomHealth", "mrHandyList",
@@ -229,7 +229,7 @@
 
   function describe(room, width, reason) {
     return {id:room.deserializeID, row:room.row, col:room.col, width, type:room.type,
-      label:labels.get(room.type) || room.type, movable:!reason, reason,
+      label:labels.get(room.type) || roomFactory?.roomLabel?.(room.type) || room.type, movable:!reason, reason,
       level:room.level, size:["Entrance", "Elevator"].includes(room.type) ? 1 : room.mergeLevel};
   }
 

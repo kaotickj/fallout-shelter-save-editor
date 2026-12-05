@@ -19,10 +19,21 @@
     bottler: Object.freeze({label:"Nuka-Cola bottler", tiles:3, maxSize:3, maxLevel:3}),
     medbay: Object.freeze({label:"Medbay", tiles:3, maxSize:3, maxLevel:3}),
     science: Object.freeze({label:"Science lab", tiles:3, maxSize:3, maxLevel:3}),
-    storage: Object.freeze({label:"Storage room", tiles:3, maxSize:3, maxLevel:3})
+    storage: Object.freeze({label:"Storage room", tiles:3, maxSize:3, maxLevel:3}),
+    weight: Object.freeze({label:"Weight room", trainingStat:"Strength", tiles:3, maxSize:3, maxLevel:3}),
+    armory: Object.freeze({label:"Armory", trainingStat:"Perception", tiles:3, maxSize:3, maxLevel:3}),
+    fitness: Object.freeze({label:"Fitness room", trainingStat:"Endurance", tiles:3, maxSize:3, maxLevel:3}),
+    lounge: Object.freeze({label:"Lounge", trainingStat:"Charisma", tiles:3, maxSize:3, maxLevel:3}),
+    classroom: Object.freeze({label:"Classroom", trainingStat:"Intelligence", tiles:3, maxSize:3, maxLevel:3}),
+    athletics: Object.freeze({label:"Athletics room", trainingStat:"Agility", tiles:3, maxSize:3, maxLevel:3}),
+    game: Object.freeze({label:"Game room", trainingStat:"Luck", tiles:3, maxSize:3, maxLevel:3})
   });
   const entrance = Object.freeze({id:1, type:"entrance", row:0, col:3, size:1, level:1});
   const width = room => catalog[room.type].tiles * room.size;
+  function optionLabel(type) {
+    const {label, trainingStat} = catalog[type];
+    return trainingStat ? label + " (" + trainingStat + ")" : label;
+  }
   const newPlan = () => ({schema, rooms:[{...entrance}]});
   function check(condition, message) { if (!condition) throw new Error(message); }
   function strictKeys(value, keys) {
@@ -106,5 +117,5 @@
     validate(plan);
     return plan;
   }
-  return Object.freeze({cols,rows,catalog,newPlan,validate,edit,decode,width});
+  return Object.freeze({cols,rows,catalog,optionLabel,newPlan,validate,edit,decode,width});
 }));

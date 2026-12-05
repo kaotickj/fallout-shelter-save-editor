@@ -74,4 +74,9 @@ const medicalSave = normal([{dwellerId:5, roomId:medicalOptions.rooms[0].id}, {d
 assert.deepEqual(roomNamed(medicalSave, "MedBay").dwellers, [5]);
 assert.deepEqual(roomNamed(medicalSave, "ScienceLab").dwellers, [7]);
 
+const training = add(plan, "weight", 1, 13, 2, 2);
+const trainingId = training.rooms.find(room => room.type === "weight").id;
+assert.deepEqual(newVault.assignmentOptions(starterText, training).rooms, view.rooms);
+assert.throws(() => normal([{dwellerId:1, roomId:trainingId}], training), /eligible production room/);
+
 console.log("PASS: optional starting crew, draft-to-save IDs, production and consumable assignments, exact queue and worker limits");
