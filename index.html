@@ -465,18 +465,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
 
           <div class="form-group row quick-actions">
-            <div class="col-sm-4">
+            <div class="col-sm-6">
               <strong class="action-label">Clear room emergencies</strong><br>
               <button type="button" class="btn btn-primary" ng-click="clearemergency()">Clear emergencies on reload</button>
               <p class="help-block">Save vault, then load the exported save in Fallout Shelter to apply emergency clearing.</p>
             </div>
 
-            <div class="col-sm-4">
-              <strong class="action-label">Waiting dwellers</strong><br>
-              <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Accept eligible dwellers on reload</button>
-            </div>
-
-            <div class="col-sm-4">
+            <div class="col-sm-6">
               <strong class="action-label">Theme recipes</strong><br>
               <button type="button" class="btn btn-primary" ng-click="unlockthemes()">Complete saved theme recipes</button>
               <p class="help-block">Completes the parts for recipes already saved. Craft the themes in Fallout Shelter.</p>
@@ -484,6 +479,69 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
 
         </form>
+
+        <section ng-controller="dwellerAdmissionController" aria-labelledby="dweller-placement-heading">
+          <h3 class="section-heading" id="dweller-placement-heading">Dweller placement</h3>
+          <div class="batch-actions">
+            <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Accept eligible dwellers on reload</button>
+            <button type="button" class="btn btn-default" ng-click="admission.toggle()" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; !admission.moving}}">Admit to room</button>
+            <button type="button" class="btn btn-default" ng-click="admission.toggle(true)" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; admission.moving}}">Move dwellers between rooms</button>
+          </div>
+          <div id="admission" class="batch-panel" ng-show="admission.open">
+            <p class="batch-error" ng-if="admission.unavailable" role="alert">{{admission.unavailable}}</p>
+            <div ng-if="admission.report">
+              <p ng-if="!admission.moving">Vault population {{admission.report.population}} / {{admission.report.capacity}} · {{admission.report.remaining}} open places</p>
+              <p ng-if="!admission.report.people.length">{{admission.moving ? 'No eligible dwellers are assigned to production rooms.' : 'No eligible dwellers are waiting at the entrance.'}}</p>
+              <div ng-if="admission.report.people.length">
+                <div class="batch-fields">
+                  <div ng-if="!admission.moving">
+                    <label for="admission-mode">Room assignment</label>
+                    <select class="form-control" id="admission-mode" ng-model="admission.mode" ng-change="admission.changed()" ng-disabled="session.loading">
+                      <option value="room">Choose a room</option>
+                      <option value="special">Match by SPECIAL</option>
+                    </select>
+                  </div>
+                  <div ng-if="admission.mode === 'room'">
+                    <label for="admission-room">Destination room</label>
+                    <select class="form-control" id="admission-room" ng-model="admission.roomId" ng-change="admission.changed()" ng-disabled="session.loading || !admission.report.rooms.length"
+                      ng-options="room.id as room.label for room in admission.report.rooms">
+                      <option value="">Choose a room</option>
+                    </select>
+                  </div>
+                  <p class="help-block" ng-if="admission.mode === 'special'">Finds the best combined base SPECIAL fit across rooms with open slots.</p>
+                </div>
+                <p ng-if="!admission.report.rooms.length">No supported destination rooms are available.</p>
+                <fieldset class="admission-roster">
+                  <legend>{{admission.moving ? 'Choose dwellers to move' : 'Choose waiting dwellers'}}</legend>
+                  <div class="form-group" ng-if="admission.moving">
+                    <label for="room-move-search">Find a dweller by name</label>
+                    <input type="search" class="form-control" id="room-move-search" ng-model="admission.nameQuery" data-history-controls>
+                  </div>
+                  <div ng-class="{'room-move-roster': admission.moving}">
+                    <label class="batch-choice" ng-repeat="person in admission.report.people | filter:{name:admission.nameQuery} as visibleDwellers track by person.id">
+                      <input type="checkbox" ng-attr-data-admission-dweller="{{person.id}}" ng-checked="admission.isSelected(person.id)" ng-click="admission.select(person.id)" ng-disabled="session.loading">
+                      <span>{{person.name}} <small>· #{{person.id}}<span ng-if="person.sourceLabel"> · {{person.sourceLabel}}</span><span ng-repeat="stat in admission.report.stats"> · {{stat.charAt(0)}} {{person.stats[stat]}}</span><span ng-if="person.hasRoomHappiness"> · Same SPECIAL rooms only</span></small></span>
+                    </label>
+                    <p ng-if="admission.nameQuery &amp;&amp; !visibleDwellers.length" class="help-block">No dwellers match this name.</p>
+                  </div>
+                </fieldset>
+                <p role="status">{{admission.count}} selected</p>
+                <div class="batch-actions">
+                  <button type="button" class="btn btn-primary" ng-click="admission.review()" ng-disabled="session.loading || !admission.count || !admission.report.rooms.length || (admission.mode === 'room' &amp;&amp; admission.roomId == null)">{{admission.moving ? 'Preview move' : 'Preview admission'}}</button>
+                </div>
+              </div>
+            </div>
+            <p class="batch-error" role="alert" ng-if="admission.error">{{admission.error}}</p>
+            <div class="batch-preview" id="admission-preview" ng-if="admission.preview" aria-labelledby="admission-preview-heading">
+              <h4 id="admission-preview-heading" tabindex="-1">Proposed room assignments</h4>
+              <ul class="batch-preview-rows">
+                <li ng-repeat="assignment in admission.preview track by assignment.id">{{assignment.name}}<span ng-if="assignment.sourceLabel"> · {{assignment.sourceLabel}}</span> → {{assignment.roomLabel}} · {{assignment.stat}} {{assignment.score}}</li>
+              </ul>
+              <button type="button" class="btn btn-primary" ng-click="admission.apply()" ng-disabled="session.loading">{{admission.moving ? 'Apply move' : 'Apply admission'}}</button>
+            </div>
+            <p id="admission-status" role="status" tabindex="-1" ng-if="admission.status">{{admission.status}}</p>
+          </div>
+        </section>
 
       </div>
     </div>
@@ -1054,7 +1112,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
     <div class="row box" ng-show="section == 'management'">
       <div class="panel-heading"><span class="eyebrow">08 / OVERSEER MANAGEMENT</span><h2>Personnel &amp; records</h2><p>Game data {{overseerCatalog.version}}. Changes are local until export.</p></div>
-      <h3 class="section-heading">Add dwellers at vault entrance</h3><p>Entrance queue: {{save.dwellerSpawner.dwellersWaiting.length}} / 10. Admit arrivals in-game to free space.</p>
+      <h3 class="section-heading">Add dwellers at vault entrance</h3><p>Entrance queue: {{save.dwellerSpawner.dwellersWaiting.length}} / 10. Manage arrivals under Vault → Dweller placement.</p>
       <div class="form-group row"><div class="col-sm-12"><label for="unique-resident">Named character (optional)</label><select id="unique-resident" class="form-control" ng-model="management.uniqueId" ng-options="p.id as (p.name+' '+p.lastName+' ['+p.id+']') for p in overseerCatalog.unique"><option value="">Custom resident</option></select></div></div>
       <div class="form-group row" ng-show="!management.uniqueId">
         <div class="col-sm-3"><label for="new-first">First name</label><input id="new-first" class="form-control" ng-model="management.name"></div>
@@ -1434,6 +1492,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/save-json.js"></script>
   <script src="js/family-ops.js"></script>
   <script src="js/dweller-batch.js"></script>
+  <script src="js/dweller-admission.js"></script>
   <script src="js/dweller-batch-catalog.js"></script>
   <script src="js/dweller-loadouts.js"></script>
   <script src="js/backup-files.js"></script>
@@ -1452,6 +1511,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/handy-controller.js"></script>
   <script src="js/family-controller.js"></script>
   <script src="js/dweller-batch-controller.js"></script>
+  <script src="js/dweller-admission-controller.js"></script>
   <script src="js/dweller-loadouts-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>

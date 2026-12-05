@@ -23,7 +23,7 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 | --- | --- | --- | --- |
 | 1 | Editing-session foundation | **Implemented** | One-click saving, precision-preserving optional undo/redo and change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
 | 2 | Selected actors, pets and carried inventory | **In progress** | Selected ordinary Mr. Handy deletion is implemented with controlled Experimental-vault game acceptance. Pet names, bonus values and dweller-carried inventory remain planned. |
-| 3 | Room planning and assignments | Planned | A visual layout with build, move, merge and removal previews; bounds, overlap, connectivity and capacity checks; staffing and Mr. Handy assignment tools. |
+| 3 | Room planning and assignments | **In progress** | The planner exports playable new Normal vaults. Dweller placement handles waiting recruits and eligible residents in existing production rooms. Existing-vault geometry and Mr. Handy reassignment remain planned. |
 | 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
 | 5 | Objectives and quest workflows | Planned | Objective replacement and progress controls, prerequisite visualization, and more complete quest workflows. Active quests, loot delivery and event changes require their own qualified operations. |
 | 6 | Relationship and editing tools | **In progress** | Family Tree inspection, batch editing and reusable gear loadouts are implemented. Equipment favorites, localization and an advanced JSON view remain planned. |
@@ -56,6 +56,8 @@ Any expansion of deletion support must continue to:
 The same workstream should distinguish stored pets, equipped pets and dweller-carried items; preserve instance metadata; and constrain pet bonus edits to supported effects and values. Existing pet creation and transfer tools should remain available.
 
 ### 3. Room layout and assignments
+
+Affected room rosters and destination capacity are checked before selected residents move between powered production rooms. Waiting recruits can also be admitted directly to those rooms or matched by SPECIAL. [Dweller placement](management-suite.md#admit-waiting-dwellers-to-a-room)
 
 A layout editor must understand more than room coordinates. Build, move, merge, remove and upgrade actions need consistent room identity, occupied cells, entrances and elevators, connectivity, merge rules, capacity, resident assignments and robot assignments. Planning and diagnostics can ship before mutations. Every mutation needs a clear preview and an undoable operation.
 
