@@ -73,6 +73,32 @@ retained the selected room ID. An empty Diner was removed. Each case preserved
 the other room placements, the seven dweller records and the six-entry waiting
 queue.
 
+## Upgrade a room in an existing vault
+
+Open **Vault planner → Edit existing vault** and choose **Upgrade room**.
+Select a room on the map or from the list. **Preview room upgrade** shows
+the room's footprint and its current and next levels. **Apply room upgrade**
+raises it one level as a single Undo step. Choose **Save vault** to export
+the encrypted save.
+
+Upgrades support eligible production rooms, Storage and Living Quarters in
+Normal Fallout Shelter 2.7.0 saves. Single and merged rooms can advance up to
+level 3. The planner blocks upgrades during active incidents or in unsupported
+room and worker states. It also blocks upgrades that would automatically merge
+the room with a neighbor.
+
+The export changes only the selected room's level. It preserves the room ID,
+size, location, assignments and saved production task, as well as Caps and
+objectives. The game uses the new level to calculate capacity and production.
+
+Offline Steam testing on build 25639016 verified three encrypted browser
+exports through in-game saves and fresh-process reloads. A staffed double-width
+Power Generator and a double-width Living Quarters advanced from level 1 to
+level 2. A double-width Storage room advanced from level 2 to level 3. The
+Power Generator kept its worker and continued producing Energy. Inventory
+capacity rose from 45 to 65 slots and population capacity rose from 18 to 22.
+Each test preserved the room IDs, layout, dweller roster and inventory contents.
+
 ## Download a playable Normal vault
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at

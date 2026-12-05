@@ -16,6 +16,8 @@
     ...production, ["Entrance", planner.catalog.entrance.label], ["Elevator", planner.catalog.elevator.label],
     ["LivingQuarters", planner.catalog.living.label], ["Storage", planner.catalog.storage.label]
   ]);
+  const consumableTypes = new Set(["MedBay", "ScienceLab"]);
+  const upgradeableFacilities = new Set(["LivingQuarters", "Storage"]);
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
@@ -95,12 +97,12 @@
     return {residents, assignments, unavailable};
   }
 
-  function workerAvailable(id, {residents, assignments, unavailable}) {
+  function workerAvailable(id, {residents, assignments, unavailable}, allowedSavedRoom = -1) {
     const dweller = residents.get(id);
     return assignments.get(id) === 1 && !unavailable.has(id) &&
       integer(dweller.experience, "currentLevel", 1, 50) && Number.isFinite(dweller.health?.healthValue) &&
       dweller.health.healthValue > 0 && (dweller.health.permaDeath === false || dweller.health.permaDeath === undefined) &&
-      (!own(dweller, "savedRoom") || integer(dweller, "savedRoom", -1, -1)) &&
+      (!own(dweller, "savedRoom") || integer(dweller, "savedRoom", -1) && [-1, allowedSavedRoom].includes(dweller.savedRoom)) &&
       !own(dweller, "dwellerRoom") && !own(dweller, "dwellerPosition") && !own(dweller, "equippedPet") &&
       unavailableFlags.every(flag => !own(dweller, flag) || dweller[flag] === false);
   }
@@ -133,7 +135,7 @@
 
   function reasonFor(room, vault, grid, entry, workers, tasks) {
     if (!production.has(room.type)) return "Moves support ordinary production rooms.";
-    const supportedClass = ["MedBay", "ScienceLab"].includes(room.type) ? "Consumable" : "Production";
+    const supportedClass = consumableTypes.has(room.type) ? "Consumable" : "Production";
     if (room.class !== supportedClass || !integer(room, "level", 1, 3) || room.roomOutline !== false)
       return "This room has an unsupported production or upgrade record.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before moving rooms.";
@@ -141,9 +143,13 @@
       return "The room must be connected, powered, and idle or working.";
     if (grid.robotCounts.has(room.row) && grid.robotCounts.get(room.row) > 0)
       return "Move the robot off this floor in the game before changing its patrol layout.";
-    if (!integer(room, "rushTask", -1, -1)) return "Finish the room's rush timer in the game before moving it.";
+    return roomStateReason(room, vault, workers, tasks);
+  }
+
+  function roomStateReason(room, vault, workers, tasks, allowedSavedRoom) {
+    if (!integer(room, "rushTask", -1, -1)) return "Finish the room's rush timer in the game before editing it.";
     if (room.deadDwellers.length || room.dwellers.length > room.mergeLevel * 2 ||
-        !room.dwellers.every(id => workerAvailable(id, workers)))
+        !room.dwellers.every(id => workerAvailable(id, workers, allowedSavedRoom)))
       return "This room has a deceased or unsupported worker assignment.";
     if (room.currentStateName === "Working") {
       const id = room.currentState.taskId;
@@ -175,7 +181,7 @@
     const rooms = grid.entries.map(entry =>
       describe(entry.room, entry.width, reasonFor(entry.room, vault, grid, entry, workers, tasks))
     ).sort((a, b) => a.row - b.row || a.col - b.col);
-    return {rooms, terrain, grid};
+    return {rooms, terrain, grid, workers, tasks};
   }
 
   function describe(room, width, reason) {
@@ -260,18 +266,46 @@
       size:source.size + other.size, level:Math.max(source.level, other.level)};
   }
 
+  function upgradeReason(entry, destination, vault, current) {
+    const {room} = entry;
+    const facility = upgradeableFacilities.has(room.type);
+    if (facility ? room.class !== "Facility" : room.class !== "Production" ||
+        !production.has(room.type) || consumableTypes.has(room.type))
+      return "Upgrades support ordinary production rooms, Storage and Living Quarters.";
+    if (!integer(room, "level", 1, 3) || room.roomOutline !== false || room.roomVisibility !== false)
+      return "This room has an unsupported upgrade record.";
+    if (room.level === 3) return "This room is already at the maximum upgrade level.";
+    if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before upgrading rooms.";
+    if (!current.grid.reachable.has(entry) || room.power !== true || !ready(room) || !record(room.currentState))
+      return "The room must be connected, powered, and idle or working.";
+    if (facility && room.currentStateName !== "Idle") return "The facility must be idle before upgrading it.";
+    if (room.type === "LivingQuarters" && (room.dwellers.length > 1 || !Array.isArray(room.partners) ||
+        room.partners.some(partner => !["Idle", "RaisingBaby", "Ended"].includes(partner?.s))))
+      return "Finish active pairing in the Living Quarters before upgrading it.";
+    if (typeof room.assignedDecoration !== "string" || !/^\.*$/.test(room.assignedDecoration))
+      return "Clear assigned decorations before upgrading this room.";
+    const stateReason = roomStateReason(room, vault, current.workers, current.tasks, room.deserializeID);
+    if (stateReason) return stateReason;
+    if (mergeNeighbor(destination, current.rooms, new Set([destination.id])))
+      return "The upgrade would merge with an adjacent room at the new level.";
+    return "";
+  }
+
   function inspect(save) {
-    const {rooms, terrain, grid} = layout(save);
+    const current = layout(save);
+    const {rooms, terrain, grid} = current;
     const references = referencedRooms(save);
-    const records = new Map(grid.entries.map(({room}) => [room.deserializeID, room]));
-    const reasons = new Map(rooms.map(room => [room.id, editReason(records.get(room.id), room, references)]));
+    const entries = new Map(grid.entries.map(entry => [entry.room.deserializeID, entry]));
+    const reasons = new Map(rooms.map(room => [room.id, editReason(entries.get(room.id).room, room, references)]));
     const roomEdits = Object.fromEntries(rooms.map(room => {
       const reason = reasons.get(room.id);
       const mergeTargets = reason ? [] : rooms.filter(other =>
         !reasons.get(other.id) && other.type === room.type && room.size + other.size <= 3 &&
         touching(room, other) && !mergeNeighbor(mergedRoom(room, other), rooms, new Set([room.id, other.id]))
       ).map(other => other.id);
-      return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!reason, editReason:reason, mergeTargets}];
+      const blockedUpgrade = upgradeReason(entries.get(room.id), {...room, level:room.level + 1}, save.vault, current);
+      return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!reason, editReason:reason, mergeTargets,
+        canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
     }));
     return {rooms, terrain, buildOptions, roomEdits};
   }
@@ -391,5 +425,21 @@
     return {before, after:codec.stringify(next), source};
   }
 
-  return Object.freeze({inspect, prepare, prepareBuild, prepareMerge, prepareRemove});
+  function prepareUpgrade(save, roomId) {
+    const current = layout(save);
+    const source = current.rooms.find(room => room.id === roomId);
+    requireValid(source, "Select a room in the current vault.");
+    const entry = current.grid.entries.find(({room}) => room.deserializeID === roomId);
+    const destination = {...source, level:source.level + 1};
+    const reason = upgradeReason(entry, destination, save.vault, current);
+    requireValid(!reason, reason);
+
+    // Loading the saved level rebuilds capacity and production stats. The room's ID, task and roster still apply.
+    const before = codec.stringify(save);
+    const next = codec.parse(before);
+    next.vault.rooms[entry.index].level = destination.level;
+    return {before, after:codec.stringify(next), source, destination};
+  }
+
+  return Object.freeze({inspect, prepare, prepareBuild, prepareMerge, prepareRemove, prepareUpgrade});
 }));

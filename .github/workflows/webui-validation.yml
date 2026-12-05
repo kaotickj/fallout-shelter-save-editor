@@ -36,6 +36,7 @@ jobs:
           node tests/vault-plan.test.js
           node tests/vault-room-move.test.js
           node tests/vault-room-edits.test.js
+          node tests/vault-room-upgrades.test.js
           node tests/new-vault.test.js
           node tests/handy-controller.test.js
           node tests/family-ops.test.js
@@ -62,6 +63,7 @@ jobs:
           node tests/vault-plan.browser.test.js
           node tests/vault-room-move.browser.test.js
           node tests/vault-room-edits.browser.test.js
+          node tests/vault-room-upgrades.browser.test.js
           node tests/family.browser.test.js
           node tests/batch.browser.test.js
           node tests/admission.browser.test.js

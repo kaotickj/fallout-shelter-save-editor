@@ -6,6 +6,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   const actionLabels = {
     move: {verb:"Move", name:"move"},
     build: {verb:"Build", name:"build"},
+    upgrade: {verb:"Upgrade", name:"upgrade"},
     merge: {verb:"Merge", name:"merge"},
     remove: {verb:"Remove", name:"removal"}
   };
@@ -67,6 +68,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   state.canPreview = function () {
     const permissions = state.report?.roomEdits?.[state.roomId];
     if (state.action === "build") return !!state.buildRoom;
+    if (state.action === "upgrade") return !!permissions?.canUpgrade;
     if (state.action === "merge") return !!permissions?.canMerge && state.otherId !== null;
     if (state.action === "remove") return !!permissions?.canRemove;
     return !!state.selected?.movable;
@@ -74,6 +76,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   state.eligibilityMessage = function () {
     if (state.action === "move") return state.selected?.reason;
     const permissions = state.report?.roomEdits?.[state.roomId];
+    if (state.action === "upgrade") return permissions?.upgradeReason;
     if (state.action === "merge" && permissions?.canRemove && !state.mergeRooms.length)
       return "Select a room with an eligible adjacent merge partner.";
     if (state.action === "merge" || state.action === "remove") return permissions?.editReason;
@@ -130,6 +133,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     if (state.action === "build") {
       return vaultRoomMove.prepareBuild(save, {type:state.type, row, col, size:state.size, level:state.level});
     }
+    if (state.action === "upgrade") return vaultRoomMove.prepareUpgrade(save, state.roomId);
     if (state.action === "merge") return vaultRoomMove.prepareMerge(save, state.roomId, state.otherId);
     if (state.action === "remove") return vaultRoomMove.prepareRemove(save, state.roomId);
     return vaultRoomMove.prepare(save, state.roomId, row, col);
@@ -138,6 +142,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   function previewText({source, destination, other}) {
     const describe = room => state.position(room) + " · level " + room.level + " / size " + room.size;
     if (state.action === "build") return describe(destination);
+    if (state.action === "upgrade") return state.position(source) + " · level " + source.level + " → " + destination.level;
     if (state.action === "remove") return describe(source);
     if (state.action === "merge") return state.position(source) + " and " + state.position(other) +
       " → " + describe(destination) + " · retains room #" + destination.id;
