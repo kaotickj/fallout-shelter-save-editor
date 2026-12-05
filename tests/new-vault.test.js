@@ -16,6 +16,9 @@ const trainingRooms = [
   ["weight", "Gym"], ["armory", "Armory"], ["fitness", "SuperRoom2"], ["lounge", "Bar"],
   ["classroom", "Classroom"], ["athletics", "Dojo"], ["game", "Casino"]
 ];
+const workshops = [
+  ["weapon", "WeaponFactory"], ["outfit", "OutfitFactory"], ["theme", "DesignFactory"]
+];
 const date = new Date("2026-12-04T16:48:00.000Z");
 const options = {vaultNumber:"123", slot:3, date};
 const add = (plan, type, row, col, size = 1, level = 1) =>
@@ -77,7 +80,8 @@ assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts
 assert.deepEqual(newVault.buildTypes, [
   "elevator", "living", "power", "diner", "water", "storage",
   "reactor", "garden", "purification", "bottler", "medbay", "science",
-  ...trainingRooms.map(([draftType]) => draftType)
+  ...trainingRooms.map(([draftType]) => draftType),
+  ...workshops.map(([draftType]) => draftType)
 ]);
 
 for (const [draftType, nativeType] of Object.entries({
@@ -140,6 +144,22 @@ for (const [draftType, type] of trainingRooms) {
   }
 }
 
+for (const [draftType, type] of workshops) {
+  for (const level of [1, 2, 3]) {
+    const layout = add(starterPlan, draftType, 0, 10, 3, level);
+    const compiled = normal(planner.decode(JSON.stringify(layout))).save;
+    const expected = normal(add(starterPlan, "storage", 0, 10, 3, level)).save;
+    Object.assign(expected.vault.rooms[5], {
+      type, class:"Crafting", IngredientItemIds:[], CraftingItemId:null, CompletedTime:0
+    });
+    assert.equal(codec.stringify(compiled), codec.stringify(expected),
+      `${draftType} exports exactly one empty native workshop at level ${level}`);
+  }
+  assert.throws(() => add(starterPlan, draftType, 0, 10, 2), /room size or upgrade level/);
+  assert.throws(() => add(starterPlan, draftType, 0, 10, 3, 4), /room size or upgrade level/);
+  assert.throws(() => add(starterPlan, draftType, 0, 18, 3), /extend beyond the planning grid/);
+}
+
 const adjacentTraining = add(add(starterPlan, "weight", 0, 10, 1, 2), "weight", 0, 13, 2, 2);
 assert.throws(() => normal(adjacentTraining), /same type and level/);
 const [first, second] = adjacentTraining.rooms.filter(room => room.type === "weight");
@@ -172,4 +192,4 @@ const coversElevator = add(moved, "living", 1, 7);
 const warnings = rules.review(coversElevator).issues;
 assert(warnings.some(issue => issue.roomId === null && /floor 2/.test(issue.message)));
 assert(warnings.some(issue => issue.roomId === 3 && /covers a required starter elevator/i.test(issue.message)));
-console.log("PASS: exact new-vault export, native room shapes and IDs including SPECIAL training, starter state and placement guards");
+console.log("PASS: exact new-vault exports, native training and workshop records, starter state and placement guards");

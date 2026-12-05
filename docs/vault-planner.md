@@ -50,12 +50,13 @@ Open **Vault planner → Edit existing vault** and choose an **Action**. The
 preview marks the affected footprint. Apply the edit to record one Undo step,
 then select **Save vault** to download the encrypted save.
 
-- **Build room** places any of the 19 types supported by New Vault. Choose
+- **Build room** places any of the 22 types supported by New Vault. Choose
   Elevator, Living Quarters, Storage, Power Generator, Diner, Water Treatment,
   Nuclear Reactor, Garden, Water Purification, Nuka-Cola Bottler, Medbay,
-  Science Lab or one of the seven [SPECIAL training rooms](#special-training-rooms).
-  Choose a location and the size and level supported by the room type. Each
-  new room receives a new room ID.
+  Science Lab, one of the seven [SPECIAL training rooms](#special-training-rooms),
+  or a [crafting workshop](#crafting-workshops). Choose a location and the
+  size and level supported by the room type. Each new room receives a new
+  room ID.
 - **Merge rooms** combines two adjacent, empty rooms of the same supported
   type and at most three units in total. The merged room uses the higher
   upgrade level and keeps the selected room's ID, which is shown in the preview.
@@ -175,6 +176,8 @@ through the reload.
    upgrade levels 1–3 for Living Quarters, Storage, Power Generators, Diners,
    Water Treatment, Nuclear Reactors, Gardens, Water Purification, Nuka-Cola
    Bottlers, Medbays, Science Labs and all seven [SPECIAL training rooms](#special-training-rooms).
+   [Crafting workshops](#crafting-workshops) also support levels 1–3 and have
+   a fixed size of three.
    When neighbors of the same type and level have a combined size of three or
    less, merge them in the plan or separate them before exporting. Avoid rocks
    and the reserved area to the left of the entrance.
@@ -298,3 +301,31 @@ Two more Chromium downloads moved or upgraded a staffed Fitness Room from a
 native save with active Endurance training. Both kept the original trainee,
 training slot and task ID through the same save and reload checks. Endurance
 training progress increased in both cases.
+
+## Crafting workshops
+
+In **New Vault**, add workshops to the draft and choose **Download playable
+vault**. For a loaded Normal vault, choose **Edit existing vault → Build room**,
+then preview and apply the workshop before exporting with **Save vault**.
+Weapon, Outfit, and Theme Workshops each span nine grid columns. The room
+picker sets their size to three, and you can choose a build level from 1 to 3.
+
+Workshops start idle with no queued craft or reserved ingredients. Assign
+dwellers and choose recipes in Fallout Shelter after loading the export. The
+Ultracite Weapon Workshop is available in supported seasonal vaults in the game.
+
+Four Chromium downloads passed in-game saves, clean exits and fresh-process
+reloads in offline Steam build 25639016. Both **New Vault** and **Edit existing
+vault** were tested with the same two layouts.
+
+| Test layout | Weapon Workshop | Outfit Workshop | Theme Workshop |
+| --- | ---: | ---: | ---: |
+| First | Level 3 | Level 2 | Level 1 |
+| Second | Level 1 | Level 2 | Level 3 |
+
+Every workshop kept its ID, class, position, width and level. The game saved
+each workshop idle with an empty recipe ID, an empty ingredient list and zero
+crafting progress. The original room assignments, six waiting dwellers,
+terrain and inventory persisted. Workshop power declined as the disposable
+vaults ran low on Energy. The browser exports preserved Caps, and the second
+pair of game runs recorded a 300-Cap season reward after loading.

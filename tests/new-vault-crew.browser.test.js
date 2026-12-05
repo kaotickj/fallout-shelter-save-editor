@@ -31,7 +31,9 @@ const fixtures = {
 async function addRoom(page, room) {
   await control(page, "type").selectOption(room.type);
   for (const [field, value] of [["row", room.row + 1], ["col", room.col + 1], ["size", room.size], ["level", room.level]]) {
-    await control(page, field).fill(String(value));
+    const input = control(page, field);
+    if (await input.isEnabled()) await input.fill(String(value));
+    else assert.equal(await input.inputValue(), String(value), "the fixed plan field has the expected value");
   }
   await control(page, "add").click();
   return Number(await control(page, "selected").inputValue());

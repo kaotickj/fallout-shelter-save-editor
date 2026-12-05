@@ -106,7 +106,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   state.changeBuildType = function () {
     state.changed();
     selectBuildRoom();
-    state.size = 1;
+    state.size = state.buildRoom?.minSize ?? 1;
     state.level = 1;
   };
 

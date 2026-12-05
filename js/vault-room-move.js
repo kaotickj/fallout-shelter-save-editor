@@ -28,8 +28,8 @@
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
-    const {maxSize, maxLevel} = planner.catalog[type];
-    return Object.freeze({type, label:planner.optionLabel(type), maxSize, maxLevel});
+    const {minSize = 1, maxSize, maxLevel} = planner.catalog[type];
+    return Object.freeze({type, label:planner.optionLabel(type), minSize, maxSize, maxLevel});
   }));
   const roomFields = [
     "emergencyDone", "type", "class", "mergeLevel", "row", "col", "power", "roomHealth", "mrHandyList",
@@ -519,7 +519,7 @@
     const option = buildOptions.find(item => item.type === plan?.type);
     requireValid(option, "Select a supported room type to build.");
     const {type, row, col, size, level} = plan;
-    requireValid(Number.isInteger(size) && size >= 1 && size <= option.maxSize &&
+    requireValid(Number.isInteger(size) && size >= option.minSize && size <= option.maxSize &&
       Number.isInteger(level) && level >= 1 && level <= option.maxLevel,
       "Choose a supported room size and upgrade level.");
     requireValid(save.vault.emergencyData?.active === false, "Resolve the vault incident in the game before building rooms.");

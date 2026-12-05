@@ -298,8 +298,9 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
                 ng-change="roomMove.changed()" ng-disabled="!roomMove.canPreview() || session.loading">
             </label>
             <label for="existing-room-size" ng-if="roomMove.action === 'build'">Room size
-              <input type="number" class="form-control" id="existing-room-size" min="1" ng-attr-max="{{roomMove.buildRoom.maxSize}}" step="1"
-                ng-model="roomMove.size" ng-change="roomMove.changed()" ng-disabled="!roomMove.buildRoom || roomMove.buildRoom.maxSize === 1 || session.loading">
+              <input type="number" class="form-control" id="existing-room-size" ng-attr-min="{{roomMove.buildRoom.minSize}}"
+                ng-attr-max="{{roomMove.buildRoom.maxSize}}" step="1" ng-model="roomMove.size" ng-change="roomMove.changed()"
+                ng-disabled="!roomMove.buildRoom || roomMove.buildRoom.minSize === roomMove.buildRoom.maxSize || session.loading">
             </label>
             <label for="existing-room-level" ng-if="roomMove.action === 'build'">Upgrade level
               <input type="number" class="form-control" id="existing-room-level" min="1" ng-attr-max="{{roomMove.buildRoom.maxLevel}}" step="1"

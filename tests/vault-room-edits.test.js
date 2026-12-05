@@ -23,6 +23,10 @@ const trainingRooms = [
   ["classroom", "Classroom", "Classroom", "Intelligence"], ["athletics", "Dojo", "Athletics room", "Agility"],
   ["game", "Casino", "Game room", "Luck"]
 ];
+const workshops = [
+  ["weapon", "WeaponFactory", "Weapon workshop"], ["outfit", "OutfitFactory", "Outfit workshop"],
+  ["theme", "DesignFactory", "Theme workshop"]
+];
 
 function fixture(extra = []) {
   const rooms = [
@@ -51,7 +55,8 @@ function room(save, id) {
   const inspected = edits.inspect(save);
   assert.deepEqual(inspected.buildOptions.map(item => item.type).sort(),
     ["bottler", "diner", "elevator", "garden", "living", "medbay", "power", "purification",
-      "reactor", "science", "storage", "water", ...trainingRooms.map(([type]) => type)].sort());
+      "reactor", "science", "storage", "water", ...trainingRooms.map(([type]) => type),
+      ...workshops.map(([type]) => type)].sort());
   assert.ok(inspected.roomEdits[8].canRemove);
   assert.ok(!inspected.roomEdits[3].canRemove);
   assert.deepEqual(inspected.roomEdits[9].mergeTargets, [10]);
@@ -142,7 +147,7 @@ function room(save, id) {
   const {buildOptions} = edits.inspect(save);
   for (const [type, nativeType, label, stat] of trainingRooms) {
     assert.deepEqual(buildOptions.find(item => item.type === type),
-      {type, label:`${label} (${stat})`, maxSize:3, maxLevel:3});
+      {type, label:`${label} (${stat})`, minSize:1, maxSize:3, maxLevel:3});
     for (const size of [1, 2, 3]) {
       for (const level of [1, 2, 3]) {
         const expected = codec.parse(before);
@@ -162,6 +167,36 @@ function room(save, id) {
     }
   }
   assert.equal(codec.stringify(save), before, "training room previews preserve the original vault");
+}
+
+{
+  const save = fixture();
+  const before = codec.stringify(save);
+  const {buildOptions} = edits.inspect(save);
+  for (const [type, nativeType, label] of workshops) {
+    assert.deepEqual(buildOptions.find(item => item.type === type), {type, label, minSize:3, maxSize:3, maxLevel:3});
+    for (const level of [1, 2, 3]) {
+      const expected = codec.parse(before);
+      expected.constructMgr.roomDeserializeID = 11;
+      expected.vault.rooms.push({
+        emergencyDone:false, type:nativeType, class:"Crafting", mergeLevel:3, row:1, col:10, power:true,
+        roomHealth:{damageValue:0, initialValue:0}, mrHandyList:[], rushTask:-1, level, dwellers:[],
+        deadDwellers:[], currentStateName:"Idle", currentState:{}, deserializeID:11, assignedDecoration:"",
+        roomVisibility:false, roomOutline:false, IngredientItemIds:[], CraftingItemId:null, CompletedTime:0
+      });
+      const built = edits.prepareBuild(save, {...build, type, size:3, level});
+      assert.equal(built.before, before);
+      assert.equal(built.after, codec.stringify(expected), `${type} adds exactly one empty workshop and advances its allocator`);
+      assert.deepEqual([built.destination.type, built.destination.label, built.destination.width, built.destination.level],
+        [nativeType, label, 9, level]);
+
+      const inspected = edits.inspect(codec.parse(built.after));
+      assert.equal(inspected.rooms.find(item => item.id === 11).movable, false);
+      const {canMerge, canUpgrade, canRemove} = inspected.roomEdits[11];
+      assert.deepEqual([canMerge, canUpgrade, canRemove], [false, false, false]);
+    }
+  }
+  assert.equal(codec.stringify(save), before, "workshop previews preserve the original vault");
 }
 
 function specialtyPair(type) {
@@ -322,6 +357,13 @@ refuses(buildAt({type:"fitness", row:1, col:24, size:1}), /beyond the vault grid
 refuses(buildAt({type:"classroom", row:2, col:18, size:1}), /Connect the destination/);
 refuses(buildAt({type:"game", size:4}), /supported room size/);
 refuses(buildAt({type:"armory", level:4}), /supported room size/);
+for (const [type] of workshops) {
+  refuses(buildAt({type, level:1}), /supported room size/);
+  refuses(buildAt({type, size:3, level:4}), /supported room size/);
+}
+refuses(buildAt({type:"weapon", col:18, size:3}), /beyond the vault grid/);
+refuses(buildAt({type:"outfit", col:8, size:3}), /overlaps another room/);
+refuses(buildAt({type:"weapon", size:3}), /rocks or reserved terrain/, save => save.vault.rocks.push({r:1,c:18}));
 refuses(buildAt({}), /destination floor with no assigned robot/, save => room(save, 8).mrHandyList.push(55));
 refuses(buildAt({}), /Resolve the vault incident/, save => { save.vault.emergencyData.active = true; });
 refuses(buildAt({}), /room ID counter/, save => { save.constructMgr.roomDeserializeID = 8; });
@@ -497,4 +539,4 @@ for (const corrupt of [
   assert.equal(codec.stringify(save), before, "blocked edits leave the malformed training save intact");
 }
 
-console.log("PASS: loaded-vault room builds and edits, exact training room saves, and layout, worker and destructive edit guards");
+console.log("PASS: loaded-vault room builds and edits, exact training and workshop saves, and layout, worker and destructive edit guards");
