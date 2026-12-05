@@ -23,7 +23,8 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Rename individual stored or equipped pets and adjust their bonus within the game's legal range. [Pet customization](docs/pet-compatibility.md#customize-an-existing-pet)
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Preview and move an eligible Mr. Handy to another connected floor. [Mr. Handy floor assignment](docs/mr-handy-tools.md#move-a-mr-handy-to-another-floor)
-- Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load. The [Vault Planner](docs/vault-planner.md) supports layouts for new vaults.
+- Design playable new Normal vaults with production, medical and support rooms. Assign starting dwellers to work rooms or leave them waiting at the entrance. [Vault Planner guide](docs/vault-planner.md#download-a-playable-normal-vault)
+- Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load.
 - Build and upgrade supported rooms. Move, merge or remove eligible production rooms, Storage, and Living Quarters in an existing vault. [Existing vault room edits](docs/vault-planner.md#build-merge-or-remove-rooms-in-an-existing-vault)
 - Edit supported daily objective counters, follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
 - Check saved resident, room, actor, task and expedition references in **Management → Save health**. [Save health checks](docs/management-suite.md)

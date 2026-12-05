@@ -236,7 +236,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <p class="plan-status" id="plan-status" role="status" aria-live="polite"></p>
       <form id="plan-new-vault" aria-labelledby="plan-new-vault-heading">
         <h3 id="plan-new-vault-heading">New Vault</h3>
-        <p>Create a Normal-mode save with seven dwellers waiting outside. Keep the starter elevators and connect every room to the entrance. Supported rooms can be merged and upgraded.</p>
+        <p>Create a Normal-mode save with seven starting dwellers. Assign them to work rooms or leave them waiting at the entrance. Keep the starter elevators and connect every room to the entrance.</p>
         <div class="plan-controls">
           <button type="button" id="plan-load-starter" class="btn btn-default" disabled>Load starter layout</button>
           <label>Vault number <input class="form-control" id="plan-vault-number" inputmode="numeric" value="001" maxlength="3" required></label>
@@ -245,6 +245,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <option value="2">Slot 2</option>
             <option value="3">Slot 3</option>
           </select></label>
+        </div>
+        <fieldset id="plan-crew" class="plan-crew" hidden>
+          <legend>Starting dweller assignments</legend>
+          <p id="plan-crew-summary" role="status" aria-atomic="true"></p>
+          <div id="plan-crew-roster" class="plan-crew-roster"></div>
+        </fieldset>
+        <div class="plan-controls">
           <button type="submit" id="plan-playable" class="btn btn-primary" disabled>Download playable vault</button>
         </div>
         <p class="plan-status" id="plan-playable-status" role="status" aria-live="polite"></p>
@@ -1836,6 +1843,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/dweller-carry-controller.js"></script>
   <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>
+  <script src="js/new-vault-assignments.js"></script>
   <script src="js/new-vault.js"></script>
   <script src="js/vault-room-move.js"></script>
   <script src="js/vault-plan-ui.js"></script>

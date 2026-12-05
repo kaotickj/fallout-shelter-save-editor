@@ -2,17 +2,26 @@
 (function (root, factory) {
   "use strict";
   if (typeof module === "object" && module.exports) module.exports = factory;
-  else root.newVault = factory(root.vaultPlan, root.saveJSON);
-}(typeof globalThis === "object" ? globalThis : this, function (planner, codec) {
+  else root.newVault = factory(root.vaultPlan, root.saveJSON, root.newVaultAssignments);
+}(typeof globalThis === "object" ? globalThis : this, function (planner, codec, crew) {
   "use strict";
 
-  const supported = {
+  const existingBuildRooms = {
     elevator: {type:"Elevator", class:"Utility"},
     living: {type:"LivingQuarters", class:"Facility"},
     power: {type:"Geothermal", class:"Production"},
     diner: {type:"Cafeteria", class:"Production"},
     water: {type:"WaterPlant", class:"Production"},
     storage: {type:"Storage", class:"Facility"}
+  };
+  const supported = {
+    ...existingBuildRooms,
+    reactor: {type:"Energy2", class:"Production"},
+    garden: {type:"Hydroponic", class:"Production"},
+    purification: {type:"Water2", class:"Production"},
+    bottler: {type:"NukaCola", class:"Production"},
+    medbay: {type:"MedBay", class:"Consumable"},
+    science: {type:"ScienceLab", class:"Consumable"}
   };
   const starterTypes = {Entrance:"entrance", Elevator:"elevator"};
   const epochTicks = 621355968000000000n;
@@ -124,7 +133,7 @@
       currentStateName:"Idle", currentState:{}, deserializeID:id, assignedDecoration:"",
       roomVisibility:false, roomOutline:false
     };
-    if (kind.class === "Production") {
+    if (kind.class === "Production" || kind.class === "Consumable") {
       const empty = () => Object.fromEntries(resourceKeys.map(key => [key, 0]));
       record.storage = {resources:empty(), bonus:empty()};
       record.numberOfProductionCycle = 0;
@@ -152,9 +161,7 @@
     }
   }
 
-  function compile(text, plan, {vaultNumber, slot, date = new Date()}) {
-    requireValid(typeof vaultNumber === "string" && /^[0-9]{3}$/.test(vaultNumber), "Enter a three-digit vault number.");
-    requireValid(/^[123]$/.test(String(slot)), "Choose a Normal vault slot from 1 to 3.");
+  function prepare(text, plan) {
     const save = starter(text);
     const {additions, issues} = layoutRules(save).review(plan);
     if (issues.length) {
@@ -164,9 +171,30 @@
       throw new Error(label + message);
     }
     const resources = Object.keys(save.vault.storage.resources);
+    const roomsByPlanId = new Map();
     for (const room of additions) {
       const id = ++save.constructMgr.roomDeserializeID;
-      save.vault.rooms.push(createRoom(room, id, resources));
+      const record = createRoom(room, id, resources);
+      roomsByPlanId.set(room.id, record);
+      save.vault.rooms.push(record);
+    }
+    return {save, roomsByPlanId};
+  }
+
+  function assignmentOptions(text, plan) {
+    requireValid(crew, "Starting dweller assignments are unavailable.");
+    const {save, roomsByPlanId} = prepare(text, plan);
+    return crew.inspect(save, roomsByPlanId);
+  }
+
+  function compile(text, plan, {vaultNumber, slot, date = new Date(), assignments = []}) {
+    requireValid(typeof vaultNumber === "string" && /^[0-9]{3}$/.test(vaultNumber), "Enter a three-digit vault number.");
+    requireValid(/^[123]$/.test(String(slot)), "Choose a Normal vault slot from 1 to 3.");
+    requireValid(Array.isArray(assignments), "Starting dweller assignments are invalid.");
+    const {save, roomsByPlanId} = prepare(text, plan);
+    if (assignments.length) {
+      requireValid(crew, "Starting dweller assignments are unavailable.");
+      crew.apply(save, roomsByPlanId, assignments);
     }
     save.vault.VaultName = vaultNumber;
     rebaseClock(save, date);
@@ -176,8 +204,9 @@
   return Object.freeze({
     starterPlan: text => planFromStarter(starter(text)),
     layoutRules: text => layoutRules(starter(text)),
+    assignmentOptions,
     compile,
     createRoom,
-    buildTypes: Object.freeze(Object.keys(supported))
+    buildTypes: Object.freeze(Object.keys(existingBuildRooms))
   });
 }));

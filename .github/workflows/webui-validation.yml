@@ -40,6 +40,7 @@ jobs:
           node tests/vault-room-capacity.test.js
           node tests/vault-facility-edits.test.js
           node tests/new-vault.test.js
+          node tests/new-vault-assignments.test.js
           node tests/handy-controller.test.js
           node tests/family-ops.test.js
           node tests/dweller-batch.test.js
@@ -68,6 +69,7 @@ jobs:
           node tests/handy.browser.test.js
           node tests/handy-floor.browser.test.js
           node tests/vault-plan.browser.test.js
+          node tests/new-vault-crew.browser.test.js
           node tests/vault-room-move.browser.test.js
           node tests/vault-room-edits.browser.test.js
           node tests/vault-room-upgrades.browser.test.js

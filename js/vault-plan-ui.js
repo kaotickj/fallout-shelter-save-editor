@@ -10,6 +10,7 @@
   const playableStatus = el("playable-status");
   const roomActions = {move:"move", remove:"remove", "apply-level":"level", merge:"merge"};
   let plan = core.newPlan();
+  let assignments = [];
   let history = [];
   let importGeneration = 0;
   let starterText;
@@ -152,6 +153,72 @@
       fragment.appendChild(button);
     }
     el("grid").replaceChildren(fragment);
+    return review.issues;
+  }
+
+  function setAssignment(dwellerId, select) {
+    const roomId = Number(select.value);
+    const current = assignments.find(entry => entry.dwellerId === dwellerId);
+    if (roomId === (current?.roomId ?? 0)) return;
+    const next = assignments.filter(entry => entry.dwellerId !== dwellerId);
+    if (roomId) next.push({dwellerId, roomId});
+    go(plan, "Starting assignments updated.", undefined, undefined, next);
+    document.getElementById(select.id)?.focus();
+  }
+
+  function drawCrew(layoutIssues) {
+    if (!starterText) return;
+    el("crew").hidden = false;
+    const roster = el("crew-roster");
+    const summary = el("crew-summary");
+    roster.replaceChildren();
+    if (layoutIssues?.length) {
+      summary.textContent = "Resolve the layout warnings to choose starting assignments.";
+      return;
+    }
+
+    let report;
+    try {
+      report = newVault.assignmentOptions(starterText, plan);
+    } catch (error) {
+      summary.textContent = error.message;
+      return;
+    }
+    const drafts = new Map(plan.rooms.map(room => [room.id, room]));
+    const selected = new Map(assignments.map(entry => [entry.dwellerId, entry.roomId]));
+    const counts = new Map();
+    for (const roomId of selected.values()) counts.set(roomId, (counts.get(roomId) || 0) + 1);
+    const countText = selected.size + " assigned · " + (report.people.length - selected.size) +
+      " waiting at the entrance · " + report.capacity + " vault capacity.";
+    if (!report.rooms.length) summary.textContent = countText + " Place a work room to assign dwellers.";
+    else if (selected.size > report.remaining) summary.textContent = countText + " Add Living Quarters or leave more dwellers waiting.";
+    else if (!report.remaining) summary.textContent = countText + " Add Living Quarters to start dwellers inside.";
+    else summary.textContent = countText;
+
+    for (const person of report.people) {
+      const roomId = selected.get(person.id);
+      const label = document.createElement("label");
+      label.textContent = person.name;
+      const select = document.createElement("select");
+      select.className = "form-control";
+      select.id = "plan-starting-dweller-" + person.id;
+      select.dataset.startingDweller = person.id;
+      select.setAttribute("aria-describedby", summary.id);
+      select.add(option("Wait at entrance", ""));
+      for (const room of report.rooms) {
+        const assigned = counts.get(room.id) || 0;
+        const skill = person.stats?.[room.stat];
+        const detail = " · " + assigned + "/" + room.capacity + " assigned" +
+          (skill === undefined ? "" : " · " + room.stat + " " + skill);
+        const choice = option(describe(drafts.get(room.id)) + detail, String(room.id));
+        choice.disabled = room.id !== roomId && (assigned >= room.capacity || (!roomId && selected.size >= report.remaining));
+        select.add(choice);
+      }
+      select.value = roomId ? String(roomId) : "";
+      select.addEventListener("change", () => setAssignment(person.id, select));
+      label.appendChild(select);
+      roster.appendChild(label);
+    }
   }
 
   function render(selectedId, otherId, reveal) {
@@ -166,14 +233,22 @@
     if (rooms.some(room => room.id === otherId)) el("other").value = String(otherId);
     el("undo").disabled = history.length === 0;
     playableStatus.textContent = "";
-    drawMap(rooms, selectedId);
+    const issues = drawMap(rooms, selectedId);
     chooseRoom(selectedId, reveal);
+    drawCrew(issues);
   }
 
-  function go(next, message, selectedId, otherId) {
-    history = [...history.slice(-39), plan];
+  function go(next, message, selectedId, otherId, nextAssignments = assignments) {
+    const layoutChanged = next !== plan;
+    history = [...history.slice(-39), {plan, assignments}];
     plan = next;
-    render(selectedId, otherId, true);
+    assignments = nextAssignments;
+    if (layoutChanged) render(selectedId, otherId, true);
+    else {
+      el("undo").disabled = false;
+      playableStatus.textContent = "";
+      drawCrew();
+    }
     el("status").textContent = message;
   }
 
@@ -200,16 +275,20 @@
       const id = n("selected");
       const other = n("other");
       const next = core.edit(plan, {action, id, other, row:n("row") - 1, col:n("col") - 1, level:n("level")});
-      go(next, "Draft plan updated.", id, other);
+      let crew = assignments;
+      if (action === "remove") crew = crew.filter(entry => entry.roomId !== id);
+      if (action === "merge") crew = crew.map(entry => entry.roomId === other ? {...entry, roomId:id} : entry);
+      const reassigned = action === "remove" && crew.length < assignments.length;
+      go(next, reassigned ? "Room removed. Its starting dwellers will wait at the entrance." : "Draft plan updated.", id, other, crew);
     }));
   }
   el("undo").addEventListener("click", () => {
     if (!history.length) return;
-    plan = history.pop();
+    ({plan, assignments} = history.pop());
     render();
     el("status").textContent = "Previous plan restored.";
   });
-  el("reset").addEventListener("click", () => go(core.newPlan(), "Fresh draft started. Undo can recover the previous plan."));
+  el("reset").addEventListener("click", () => go(core.newPlan(), "Fresh draft started. Undo can recover the previous plan.", undefined, undefined, []));
   el("download").addEventListener("click", () => {
     const blob = new Blob([JSON.stringify(plan, null, 2) + "\n"], {type:"application/json"});
     window.saveAs(blob, "vault-plan.json");
@@ -220,12 +299,14 @@
     if (!file) return;
     const generation = ++importGeneration;
     const before = plan;
+    const beforeAssignments = assignments;
     try {
       if (file.size > 128 * 1024) throw new Error("Plan exceeds the 128 KiB limit.");
       const next = core.decode(await file.text());
       if (generation !== importGeneration) return;
-      if (plan !== before) throw new Error("The draft changed while the file was being read. Open the plan again.");
-      go(next, "Plan loaded. Undo can recover your previous draft.");
+      if (plan !== before || assignments !== beforeAssignments)
+        throw new Error("The draft changed while the file was being read. Open the plan again.");
+      go(next, "Plan loaded. Undo can recover your previous draft.", undefined, undefined, []);
     } catch (error) {
       if (generation === importGeneration) el("status").textContent = "Plan not loaded: " + error.message;
     }
@@ -261,7 +342,7 @@
       starterText = text;
       el("legend").hidden = false;
       el("warnings").hidden = false;
-      drawMap(roomsInMapOrder(), n("selected"));
+      drawCrew(drawMap(roomsInMapOrder(), n("selected")));
       el("load-starter").disabled = false;
       el("playable").disabled = false;
     } catch (error) {
@@ -269,7 +350,7 @@
     }
   }
   el("load-starter").addEventListener("click", () => attempt(() => {
-    go(newVault.starterPlan(starterText), "Starter layout loaded. Undo can recover your previous draft.");
+    go(newVault.starterPlan(starterText), "Starter layout loaded. Undo can recover your previous draft.", undefined, undefined, []);
   }));
   el("new-vault").addEventListener("submit", event => {
     event.preventDefault();
@@ -277,7 +358,8 @@
     try {
       const {filename, save} = newVault.compile(starterText, plan, {
         vaultNumber:el("vault-number").value,
-        slot:el("vault-slot").value
+        slot:el("vault-slot").value,
+        assignments
       });
       window.validateVault(save);
       window.encrypt(filename, save);
