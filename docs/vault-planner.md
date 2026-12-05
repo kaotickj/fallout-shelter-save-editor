@@ -25,11 +25,11 @@ and choose **Preview room move**. The map shows the proposed footprint.
 **Save vault** to export the playable file. **Blueprint** switches back to the
 layout draft.
 
-Existing-vault moves support eligible powered production rooms, Storage and
-Living Quarters in Normal Fallout Shelter 2.7.0, including merged and upgraded
-rooms. The planner checks the destination for bounds, rocks, reserved terrain,
-overlaps and adjacent rooms that could merge. It verifies that the moved room
-and other previously connected rooms still have a route to the entrance.
+Existing-vault moves support eligible powered production rooms, Medbay,
+Science Lab, Storage and Living Quarters in Normal Fallout Shelter 2.7.0,
+including merged and upgraded rooms. The planner checks bounds, rocks, reserved
+terrain, overlaps and adjacent rooms that could merge. The moved room and any
+previously connected rooms must still have a route to the entrance.
 Active incidents, robot patrols on affected floors and unsupported worker or
 task records can block a move.
 
@@ -62,10 +62,9 @@ then select **Save vault** to download the encrypted save.
 
 These actions support Normal Fallout Shelter 2.7.0 saves and preserve Caps,
 unlock records and objectives in the export. The planner checks terrain,
-overlaps, connectivity and unintended merges. Merge and removal support
-eligible idle production rooms, Storage and Living Quarters. These rooms must
-be vacant and free of active references, uncollected production and nursery or
-partnership records.
+overlaps, connectivity and unintended merges. Merge and removal cover the
+same room types as moving. The rooms must be idle, vacant and free of active
+references, uncollected production and nursery or partnership records.
 Resolve any vault incident and move robot patrols off the affected floor before
 editing.
 
@@ -119,9 +118,9 @@ the room's footprint and its current and next levels. **Apply room upgrade**
 raises it one level as a single Undo step. Choose **Save vault** to export
 the encrypted save.
 
-Upgrades support eligible production rooms, Storage and Living Quarters in
-Normal Fallout Shelter 2.7.0 saves. Single and merged rooms can advance up to
-level 3. The planner blocks upgrades during active incidents or in unsupported
+Upgrades cover the same room types as moving in Normal Fallout Shelter 2.7.0
+saves. Single and merged rooms can advance to level 3.
+The planner blocks upgrades during active incidents or in unsupported
 room and worker states. It also blocks upgrades that would automatically merge
 the room with a neighbor.
 
@@ -136,6 +135,34 @@ level 2. A double-width Storage room advanced from level 2 to level 3. The
 Power Generator kept its worker and continued producing Energy. Inventory
 capacity rose from 45 to 65 slots and population capacity rose from 18 to 22.
 Each test preserved the room IDs, layout, dweller roster and inventory contents.
+
+### Additional production and medical rooms
+
+The editor uses the same layout and save-state checks for Nuclear Reactors,
+Gardens, Water Purification rooms, Nuka-Cola Bottlers, Medbays and Science Labs.
+Browser tests verify all six types for each action, including exact encrypted
+exports, Undo and Redo, and reimport. A working Science Lab retains its dweller,
+task and stored production when moved or upgraded. Removal requires a vacant
+room with no uncollected production.
+
+The game calculates Stimpak and RadAway storage capacity from room width.
+Normal 2.7.0 vaults start with room for five of each. Each unit of Medbay or
+Science Lab width adds ten of its respective supply.
+
+Four Chromium downloads from the same game-saved Normal vault passed in-game
+saves and fresh-process reloads in offline Steam build 25639016. Each export
+applied one action to all six room types.
+
+| Edit | Rooms after reload | Verified result |
+| --- | ---: | --- |
+| Move | 22 | All six destination footprints persisted with their original room IDs, widths and levels. |
+| Merge | 16 | Each combined room retained the selected ID, the higher level and the combined width. |
+| Upgrade | 22 | All six rooms advanced from level 2 to level 3 and kept their IDs and footprints. |
+| Remove | 16 | All six selected rooms stayed absent. The vault kept its 24 Stimpaks and 19 RadAway with storage capacity reduced to 15 each. |
+
+The browser exports preserved Caps. The game applied a 300-Cap season reward
+on the first launch of each isolated test, and the resulting balance persisted
+through the reload.
 
 ## Download a playable Normal vault
 

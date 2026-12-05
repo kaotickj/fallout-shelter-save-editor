@@ -13,7 +13,7 @@ const newVault = require("../js/new-vault.js")(planner, codec);
 const starter = read("presets/PlannerStarter.json");
 const button = (page, name) => page.getByRole("button", {name, exact:true});
 const review = page => page.locator("#existing-room-preview");
-const actionName = {move:"move", build:"build", merge:"merge", remove:"removal"};
+const actionName = {move:"move", build:"build", merge:"merge", upgrade:"upgrade", remove:"removal"};
 
 function fixture() {
   let layout = newVault.starterPlan(starter);
@@ -44,9 +44,8 @@ function fixture() {
   };
 }
 
-function expectedEdit(input, edit) {
-  const save = codec.parse(decrypt(input.bytes));
-  const before = codec.stringify(save);
+function expectedEdit(json, edit) {
+  const save = codec.parse(json);
   const rooms = save.vault.rooms;
   if (edit.action === "build") {
     assert.equal(edit.type, "storage", "the independently specified fixture builds a Storage room");
@@ -57,7 +56,7 @@ function expectedEdit(input, edit) {
       dwellers:[], deadDwellers:[], currentStateName:"Idle", currentState:{}, deserializeID:id,
       assignedDecoration:"", roomVisibility:false, roomOutline:false
     });
-    return {before, after:codec.stringify(save), roomId:id};
+    return {after:codec.stringify(save), roomId:id};
   }
   const sourceIndex = rooms.findIndex(room => room.deserializeID === edit.id);
   assert.ok(sourceIndex >= 0, "the test's source room exists");
@@ -65,6 +64,8 @@ function expectedEdit(input, edit) {
     rooms.splice(sourceIndex, 1);
   } else if (edit.action === "move") {
     Object.assign(rooms[sourceIndex], {row:edit.row, col:edit.col});
+  } else if (edit.action === "upgrade") {
+    rooms[sourceIndex].level += 1;
   } else {
     assert.equal(edit.action, "merge");
     const source = rooms[sourceIndex];
@@ -76,7 +77,7 @@ function expectedEdit(input, edit) {
     source.level = Math.max(source.level, other.level);
     rooms.splice(otherIndex, 1);
   }
-  return {before, after:codec.stringify(save), roomId:edit.id};
+  return {after:codec.stringify(save), roomId:edit.id};
 }
 
 async function openRoomEdits(page, input) {
@@ -135,15 +136,22 @@ async function download(page, name, filename) {
   return fs.readFileSync(await file.path());
 }
 
-async function applyRoomEditAndDownload(page, input, edit) {
-  await openRoomEdits(page, input);
-  const expected = expectedEdit(input, edit);
+async function applyRoomEdit(page, edit) {
   const before = await snapshot(page);
-  assert.ok(before.json === expected.before, "the uploaded save is read without mutation");
+  const expected = expectedEdit(before.json, edit);
   await setEdit(page, edit);
   const name = actionName[edit.action];
-  await button(page, "Preview room " + name).click();
+  const preview = button(page, "Preview room " + name);
+  if (!(await preview.isEnabled())) {
+    const reason = await page.locator("#existing-room-workspace .help-block").innerText();
+    assert.fail("The selected room should support " + name + ". " + reason);
+  }
+  await preview.click();
   await review(page).waitFor();
+  if (edit.name) {
+    const verb = edit.action.charAt(0).toUpperCase() + edit.action.slice(1);
+    assert.equal(await page.locator("#existing-room-preview-heading").innerText(), verb + " " + edit.name);
+  }
   if (edit.capacity) assert.equal(await page.locator("#existing-room-capacity").innerText(), edit.capacity);
   const previewed = await snapshot(page);
   assert.ok(previewed.json === before.json && previewed.index === before.index && previewed.count === before.count,
@@ -152,6 +160,14 @@ async function applyRoomEditAndDownload(page, input, edit) {
   const after = await snapshot(page);
   assert.equal(after.count, before.count + 1, "the room edit is one history step");
   assert.ok(after.json === expected.after, "only the independently identified room fields change");
+  return expected;
+}
+
+async function applyRoomEditAndDownload(page, input, edit) {
+  await openRoomEdits(page, input);
+  const before = await snapshot(page);
+  assert.ok(before.json === codec.stringify(codec.parse(decrypt(input.bytes))), "the uploaded save is read without mutation");
+  const expected = await applyRoomEdit(page, edit);
   const bytes = await download(page, "Save vault", input.filename);
   assert.ok(decrypt(bytes) === expected.after, "the encrypted download matches the exact expected save");
   return {bytes, roomId:expected.roomId};
@@ -174,6 +190,7 @@ async function assertBlocked(page, input, edit, reason) {
   assert.equal(await button(page, "Apply room " + action).isVisible(), false);
   const after = await snapshot(page);
   assert.equal(after.index, before.index, "a blocked room edit adds no history step");
+  assert.equal(after.count, before.count, "a blocked room edit leaves the entire history unchanged");
   assert.ok(after.json === codec.stringify(codec.parse(decrypt(input.bytes))),
     "a blocked room edit preserves the entire vault");
 }
@@ -234,7 +251,7 @@ async function regression(page) {
     "building, merging and removing live rooms leave the separate blueprint intact");
 }
 
-module.exports = {applyRoomEditAndDownload, assertBlocked, download, openRoomEdits, setEdit, snapshot};
+module.exports = {applyRoomEdit, applyRoomEditAndDownload, assertBlocked, download, openRoomEdits, setEdit, snapshot};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {
