@@ -37,6 +37,7 @@
 .admission-roster { min-width: 0; margin-bottom: 12px; }
 .admission-roster legend { margin-bottom: 0; color: var(--bright); font-size: 1rem; }
 .room-move-roster { max-height: min(24rem, 50vh); overflow: auto; }
+.pet-customization-fields { margin-top: 12px; }
 @media (max-width: 767px) {
   .batch-panel { padding-top: 20px; }
 }

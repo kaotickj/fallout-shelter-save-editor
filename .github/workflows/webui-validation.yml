@@ -20,6 +20,7 @@ jobs:
           node tests/refresh-recipe-catalog.test.js
           node tests/unlock-recipes.test.js
           node tests/pet-instances.test.js
+          node tests/pet-customization.test.js
           node tests/management-suite.test.js
           node tests/mission-ops.test.js
           node tests/save-compatibility.test.js
@@ -57,6 +58,7 @@ jobs:
           node tests/batch.browser.test.js
           node tests/admission.browser.test.js
           node tests/room-move.browser.test.js
+          node tests/pet-customization.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4
