@@ -77,9 +77,9 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     if (state.action === "move") return state.selected?.reason;
     const permissions = state.report?.roomEdits?.[state.roomId];
     if (state.action === "upgrade") return permissions?.upgradeReason;
-    if (state.action === "merge" && permissions?.canRemove && !state.mergeRooms.length)
-      return "Select a room with an eligible adjacent merge partner.";
-    if (state.action === "merge" || state.action === "remove") return permissions?.editReason;
+    if (state.action === "merge" && permissions && !state.mergeRooms.length)
+      return permissions.editReason || permissions.mergeReason || "Select a room with an eligible adjacent merge partner.";
+    if (state.action === "remove") return permissions?.editReason || permissions?.removeReason;
   };
 
   function ensureReady() {
@@ -149,6 +149,13 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     return state.position(source) + " → " + state.position(destination);
   }
 
+  function capacityText(capacity) {
+    if (!capacity) return "";
+    const {before, after, used, unit} = capacity;
+    const change = before === after ? String(after) : before + " → " + after;
+    return "Capacity " + change + " " + unit + " · " + used + " used";
+  }
+
   state.review = function () {
     clearPreview();
     state.error = "";
@@ -158,7 +165,8 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
       const result = makePlan();
       const title = actionLabels[state.action].verb + " " + (result.source || result.destination).label;
       prepared = {before:result.before, after:result.after, draft:draftKey(), title, destinationId:result.destination?.id};
-      state.preview = {title, detail:previewText(result), footprint:result.destination || result.source};
+      state.preview = {title, detail:previewText(result), footprint:result.destination || result.source,
+        capacity:capacityText(result.capacity)};
     } catch (error) {
       state.error = error.message;
     }

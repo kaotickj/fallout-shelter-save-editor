@@ -13,7 +13,7 @@ const newVault = require("../js/new-vault.js")(planner, codec);
 const starter = read("presets/PlannerStarter.json");
 const button = (page, name) => page.getByRole("button", {name, exact:true});
 const review = page => page.locator("#existing-room-preview");
-const actionName = {build:"build", merge:"merge", remove:"removal"};
+const actionName = {move:"move", build:"build", merge:"merge", remove:"removal"};
 
 function fixture() {
   let layout = newVault.starterPlan(starter);
@@ -63,6 +63,8 @@ function expectedEdit(input, edit) {
   assert.ok(sourceIndex >= 0, "the test's source room exists");
   if (edit.action === "remove") {
     rooms.splice(sourceIndex, 1);
+  } else if (edit.action === "move") {
+    Object.assign(rooms[sourceIndex], {row:edit.row, col:edit.col});
   } else {
     assert.equal(edit.action, "merge");
     const source = rooms[sourceIndex];
@@ -110,6 +112,10 @@ async function setEdit(page, edit) {
   } else {
     await choose(draft(page, "selected"), edit.id);
     if (edit.action === "merge") await choose(draft(page, "other"), edit.other);
+    if (edit.action === "move") {
+      await amount(draft(page, "floor"), edit.row + 1);
+      await amount(draft(page, "column"), edit.col + 1);
+    }
   }
 }
 
@@ -138,6 +144,7 @@ async function applyRoomEditAndDownload(page, input, edit) {
   const name = actionName[edit.action];
   await button(page, "Preview room " + name).click();
   await review(page).waitFor();
+  if (edit.capacity) assert.equal(await page.locator("#existing-room-capacity").innerText(), edit.capacity);
   const previewed = await snapshot(page);
   assert.ok(previewed.json === before.json && previewed.index === before.index && previewed.count === before.count,
     "preparing a room edit leaves the entire working vault and its history unchanged");
@@ -227,7 +234,7 @@ async function regression(page) {
     "building, merging and removing live rooms leave the separate blueprint intact");
 }
 
-module.exports = {applyRoomEditAndDownload};
+module.exports = {applyRoomEditAndDownload, assertBlocked, download, openRoomEdits, setEdit};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {

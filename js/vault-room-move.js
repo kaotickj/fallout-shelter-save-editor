@@ -1,9 +1,13 @@
 /* Prepare exact layout edits for a loaded Normal vault. */
 (function (root, factory) {
   "use strict";
-  if (typeof module === "object" && module.exports) module.exports = factory;
-  else root.vaultRoomMove = factory(root.vaultPlan, root.saveJSON, root.handyOps, root.newVault);
-}(typeof globalThis === "object" ? globalThis : this, function (planner, codec, geometry, roomFactory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = (planner, codec, geometry, roomFactory) =>
+      factory(planner, codec, geometry, roomFactory, require("./vault-room-capacity.js")(codec));
+  } else {
+    root.vaultRoomMove = factory(root.vaultPlan, root.saveJSON, root.handyOps, root.newVault, root.vaultRoomCapacity);
+  }
+}(typeof globalThis === "object" ? globalThis : this, function (planner, codec, geometry, roomFactory, capacityModel) {
   "use strict";
 
   const production = new Map([
@@ -17,18 +21,21 @@
     ["LivingQuarters", planner.catalog.living.label], ["Storage", planner.catalog.storage.label]
   ]);
   const consumableTypes = new Set(["MedBay", "ScienceLab"]);
-  const upgradeableFacilities = new Set(["LivingQuarters", "Storage"]);
+  const facilityTypes = new Set(["LivingQuarters", "Storage"]);
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
     const {label, maxSize, maxLevel} = planner.catalog[type];
     return Object.freeze({type, label, maxSize, maxLevel});
   }));
-  const productionFields = new Set([
+  const roomFields = [
     "emergencyDone", "type", "class", "mergeLevel", "row", "col", "power", "roomHealth", "mrHandyList",
     "rushTask", "level", "dwellers", "deadDwellers", "currentStateName", "currentState", "deserializeID",
-    "assignedDecoration", "roomVisibility", "roomOutline", "storage", "numberOfProductionCycle",
-    "ExperienceRewardIsDirty"
+    "assignedDecoration", "roomVisibility", "roomOutline"
+  ];
+  const productionFields = new Set([...roomFields, "storage", "numberOfProductionCycle", "ExperienceRewardIsDirty"]);
+  const facilityFields = new Map([
+    ["Storage", new Set(roomFields)], ["LivingQuarters", new Set([...roomFields, "children", "partners"])]
   ]);
   const record = value => !!value && typeof value === "object" && !Array.isArray(value);
   const own = (owner, key) => Object.hasOwn(owner, key);
@@ -134,16 +141,44 @@
   }
 
   function reasonFor(room, vault, grid, entry, workers, tasks) {
-    if (!production.has(room.type)) return "Moves support ordinary production rooms.";
-    const supportedClass = consumableTypes.has(room.type) ? "Consumable" : "Production";
+    const facility = facilityTypes.has(room.type);
+    if (!facility && !production.has(room.type)) return "Moves support ordinary production rooms, Storage and Living Quarters.";
+    const supportedClass = facility ? "Facility" : consumableTypes.has(room.type) ? "Consumable" : "Production";
     if (room.class !== supportedClass || !integer(room, "level", 1, 3) || room.roomOutline !== false)
-      return "This room has an unsupported production or upgrade record.";
+      return "This room has an unsupported room or upgrade record.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before moving rooms.";
     if (!grid.reachable.has(entry) || room.power !== true || !ready(room) || !record(room.currentState))
       return "The room must be connected, powered, and idle or working.";
     if (grid.robotCounts.has(room.row) && grid.robotCounts.get(room.row) > 0)
       return "Move the robot off this floor in the game before changing its patrol layout.";
+    if (facility) {
+      const reason = facilityStateReason(room);
+      if (reason) return reason;
+      return roomStateReason(room, vault, workers, tasks, room.deserializeID);
+    }
     return roomStateReason(room, vault, workers, tasks);
+  }
+
+  function facilityStateReason(room) {
+    if (room.currentStateName !== "Idle") return "The facility must be idle before moving or editing it.";
+    const fields = facilityFields.get(room.type);
+    if (Object.keys(room).some(key => !fields.has(key)) || room.roomVisibility !== false ||
+        typeof room.assignedDecoration !== "string" || !knownHealth(room.roomHealth) ||
+        Object.keys(room.currentState).some(key => key !== "taskId"))
+      return "This facility has unsupported saved state.";
+    if (room.type === "LivingQuarters" && !inactivePartnerships(room))
+      return "Finish active pairing in the Living Quarters before editing it.";
+    return "";
+  }
+
+  function inactivePartnerships(room) {
+    return Array.isArray(room.partners) && room.partners.every(partner =>
+      ["Idle", "RaisingBaby", "Ended"].includes(partner?.s));
+  }
+
+  function knownHealth(health) {
+    return record(health) && Number.isFinite(health.initialValue) && Number.isFinite(health.damageValue) &&
+      Object.keys(health).every(key => ["damageValue", "initialValue"].includes(key));
   }
 
   function roomStateReason(room, vault, workers, tasks, allowedSavedRoom) {
@@ -222,16 +257,22 @@
   }
 
   function editReason(room, source, references) {
-    if (!production.has(room.type) || room.class !== "Production")
-      return "Merging and removing support ordinary production rooms.";
+    const facility = facilityTypes.has(room.type);
+    if (!facility && (!production.has(room.type) || room.class !== "Production"))
+      return "Merging and removing support ordinary production rooms, Storage and Living Quarters.";
     if (source.reason) return source.reason;
     if (room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length)
       return "Vacate the room and finish production in the game before merging or removing it.";
     if (references.has(source.id)) return "A dweller, happiness event, or objective still references this room.";
-    if (room.assignedDecoration !== "")
+    if (facility ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
       return "Clear assigned decorations in the game before editing this room.";
     if (!zero(room.roomHealth, "damageValue"))
       return "Repair the room in the game before merging or removing it.";
+    if (facility) {
+      if (room.type === "LivingQuarters" && (room.children.length || room.partners.length))
+        return "This Living Quarters still has a child or partnership record.";
+      return "";
+    }
     if (!emptyResources(room.storage?.resources) || !emptyResources(room.storage?.bonus))
       return "Collect the room's stored production and bonus resources in the game first.";
     // Cycle counts and rush flags belong to the room. Pending rush XP is serialized on the dweller.
@@ -243,8 +284,7 @@
     if (Object.keys(room).some(key => !productionFields.has(key)) ||
         room.roomVisibility !== false ||
         Object.keys(room.currentState).some(key => key !== "taskId") ||
-        !record(room.roomHealth) || !Number.isFinite(room.roomHealth.initialValue) ||
-        Object.keys(room.roomHealth).some(key => !["damageValue", "initialValue"].includes(key)) ||
+        !knownHealth(room.roomHealth) ||
         Object.keys(room.storage).some(key => !["resources", "bonus"].includes(key)))
       return "This room has unsupported saved state.";
     return "";
@@ -266,9 +306,36 @@
       size:source.size + other.size, level:Math.max(source.level, other.level)};
   }
 
+  function capacityRoom(destination) {
+    return destination && {type:destination.type, level:destination.level, mergeLevel:destination.size};
+  }
+
+  function inspectCapacity(save) {
+    const byType = new Map();
+    return function (affected, destination) {
+      const {type} = affected[0];
+      if (!facilityTypes.has(type)) return "";
+      if (!byType.has(type)) {
+        try { byType.set(type, capacityModel.read(save, type)); }
+        catch (error) { byType.set(type, error.message); }
+      }
+      const project = byType.get(type);
+      if (typeof project === "string") return project;
+      try { project(affected, capacityRoom(destination)); }
+      catch (error) { return error.message; }
+      return "";
+    };
+  }
+
+  function withRoomCapacity(result, save, affected) {
+    const {type} = affected[0];
+    if (facilityTypes.has(type)) result.capacity = capacityModel.project(save, type, affected, capacityRoom(result.destination));
+    return result;
+  }
+
   function upgradeReason(entry, destination, vault, current) {
     const {room} = entry;
-    const facility = upgradeableFacilities.has(room.type);
+    const facility = facilityTypes.has(room.type);
     if (facility ? room.class !== "Facility" : room.class !== "Production" ||
         !production.has(room.type) || consumableTypes.has(room.type))
       return "Upgrades support ordinary production rooms, Storage and Living Quarters.";
@@ -279,8 +346,7 @@
     if (!current.grid.reachable.has(entry) || room.power !== true || !ready(room) || !record(room.currentState))
       return "The room must be connected, powered, and idle or working.";
     if (facility && room.currentStateName !== "Idle") return "The facility must be idle before upgrading it.";
-    if (room.type === "LivingQuarters" && (room.dwellers.length > 1 || !Array.isArray(room.partners) ||
-        room.partners.some(partner => !["Idle", "RaisingBaby", "Ended"].includes(partner?.s))))
+    if (room.type === "LivingQuarters" && (room.dwellers.length > 1 || !inactivePartnerships(room)))
       return "Finish active pairing in the Living Quarters before upgrading it.";
     if (typeof room.assignedDecoration !== "string" || !/^\.*$/.test(room.assignedDecoration))
       return "Clear assigned decorations before upgrading this room.";
@@ -297,15 +363,27 @@
     const references = referencedRooms(save);
     const entries = new Map(grid.entries.map(entry => [entry.room.deserializeID, entry]));
     const reasons = new Map(rooms.map(room => [room.id, editReason(entries.get(room.id).room, room, references)]));
+    const capacityReason = inspectCapacity(save);
     const roomEdits = Object.fromEntries(rooms.map(room => {
       const reason = reasons.get(room.id);
-      const mergeTargets = reason ? [] : rooms.filter(other =>
-        !reasons.get(other.id) && other.type === room.type && room.size + other.size <= 3 &&
-        touching(room, other) && !mergeNeighbor(mergedRoom(room, other), rooms, new Set([room.id, other.id]))
-      ).map(other => other.id);
-      const blockedUpgrade = upgradeReason(entries.get(room.id), {...room, level:room.level + 1}, save.vault, current);
-      return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!reason, editReason:reason, mergeTargets,
-        canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
+      const entry = entries.get(room.id);
+      const removeReason = reason || capacityReason([entry.room]);
+      const mergeTargets = [];
+      let blockedMerge = "";
+      if (!reason) {
+        for (const other of rooms) {
+          if (reasons.get(other.id) || other.type !== room.type || room.size + other.size > 3 || !touching(room, other)) continue;
+          const destination = mergedRoom(room, other);
+          if (mergeNeighbor(destination, rooms, new Set([room.id, other.id]))) continue;
+          const blocked = capacityReason([entry.room, entries.get(other.id).room], destination);
+          if (blocked) blockedMerge ||= blocked;
+          else mergeTargets.push(other.id);
+        }
+      }
+      const mergeReason = reason || (mergeTargets.length ? "" : blockedMerge);
+      const blockedUpgrade = upgradeReason(entry, {...room, level:room.level + 1}, save.vault, current);
+      return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!removeReason, editReason:reason,
+        mergeTargets, removeReason, mergeReason, canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
     }));
     return {rooms, terrain, buildOptions, roomEdits};
   }
@@ -352,7 +430,7 @@
     Object.assign(next.vault.rooms[placement.index], {row, col});
     checkReachable(next.vault, grid, roomId, null,
       "This move would disconnect another room from the vault entrance.");
-    return {before, after:codec.stringify(next), source, destination};
+    return withRoomCapacity({before, after:codec.stringify(next), source, destination}, save, [placement.room]);
   }
 
   function prepareBuild(save, plan) {
@@ -371,7 +449,8 @@
     const resources = save.vault.storage?.resources;
     requireValid(record(resources) && Object.keys(resources).length > 0, "The vault resource ledger is unavailable.");
     const room = roomFactory.createRoom({type, row, col, size, level}, counter + 1, Object.keys(resources));
-    const destination = describe(room, planner.width(plan), production.has(room.type) ? "" : "Moves support ordinary production rooms.");
+    const movable = production.has(room.type) || facilityTypes.has(room.type);
+    const destination = describe(room, planner.width(plan), movable ? "" : "Moves support ordinary production rooms, Storage and Living Quarters.");
     const excluded = new Set();
     checkPlacement(destination, terrain, grid);
     checkOverlap(destination, rooms, excluded);
@@ -412,7 +491,7 @@
     Object.assign(next.vault.rooms[entry.index], {col:destination.col, mergeLevel:destination.size, level:destination.level});
     next.vault.rooms.splice(partner.index, 1);
     checkReachable(next.vault, current.grid, roomId, otherId, "This merge would disconnect another room from the vault entrance.");
-    return {before, after:codec.stringify(next), source, destination, other};
+    return withRoomCapacity({before, after:codec.stringify(next), source, destination, other}, save, [entry.room, partner.room]);
   }
 
   function prepareRemove(save, roomId) {
@@ -422,7 +501,7 @@
     const next = codec.parse(before);
     next.vault.rooms.splice(entry.index, 1);
     checkReachable(next.vault, current.grid, null, roomId, "This removal would disconnect another room from the vault entrance.");
-    return {before, after:codec.stringify(next), source};
+    return withRoomCapacity({before, after:codec.stringify(next), source}, save, [entry.room]);
   }
 
   function prepareUpgrade(save, roomId) {
