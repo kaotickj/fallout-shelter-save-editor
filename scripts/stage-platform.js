@@ -12,6 +12,7 @@ for(const name of ["index.html","SaveDecrypt.html","disclaimer.html","favicon.ic
 // These assets are also needed when the terminal runs without a network in a
 // native wrapper. Fail staging rather than ship a partially themed interface.
 const terminalAssets=["css/vault-plan.css","js/vault-plan.js","js/new-vault.js","js/vault-plan-ui.js","presets/PlannerStarter.json","css/pipboy.css","js/pipboy-interface.js","js/pipboy-audio.js","js/terminal-licenses.js",
+ "js/vault-room-move.js","js/vault-room-move-controller.js",
  "css/terminal-radio.css","js/terminal-radio.js",
  "css/seasonal.css","js/season-catalog.js","js/season-ops.js","js/season-controller.js",
  "css/edit-session.css","js/backup-files.js","js/edit-history.js","js/edit-session.js",
