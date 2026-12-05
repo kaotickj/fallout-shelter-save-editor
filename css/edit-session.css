@@ -27,6 +27,7 @@
 .session-card label { display: block; margin-top: 16px; }
 .session-card input[type="file"] { height: auto; width: 100%; max-width: 100%; padding: 10px; font: inherit; }
 .session-card input::file-selector-button { background: var(--green); color: #071009; border: 0; padding: 9px 12px; font: inherit; cursor: pointer; margin-right: 10px; }
+#vault-json-draft { width: 100%; max-width: 100%; min-height: 12rem; resize: vertical; font-family: ui-monospace, monospace; tab-size: 2; }
 @media (max-width: 800px) {
   .session-grid { grid-template-columns: minmax(0, 1fr); }
   .session-card { padding: 16px; }

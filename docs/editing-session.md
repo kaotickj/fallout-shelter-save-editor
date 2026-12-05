@@ -52,6 +52,16 @@ Individual imports and the complete recovery bundle have a 30 MB limit. Encoding
 
 An exact original download preserves the imported file bytes. This differs from restoring the vault in memory and exporting it again: a new export goes through the editor's supported serialization and encryption path, whose compatibility limits still apply.
 
+## Advanced JSON editing
+
+With a vault open, choose **Tools → Edit vault JSON**. The draft starts with the current working vault, including edits already made in other tabs. **Preview JSON changes** validates the draft using the same vault structure checks as file import and lists up to 500 changed paths with their current and draft values. The comparison uses saved field values and exact numeric tokens. Unknown fields carry through to the preview and export.
+
+Choose **Apply JSON changes** to copy the draft to the working vault as one undoable edit. **Save vault** always exports the working vault. If the vault changes elsewhere, use **Reset JSON draft** to start from the new state. **Discard and close** clears the draft, and importing another vault closes the editor.
+
+The draft uses the 30 MB input limit and the same Undo retention limits as other bulk edits. The preview checks the editor's import format. Game-specific rules and dependencies remain the responsibility of the person editing raw fields.
+
+Browser tests verified invalid-draft handling, exact encrypted downloads, stale previews and Undo/Redo. A browser download with a single Caps edit from 1,030 to 12,345 loaded in a disposable offline Normal vault on Steam 2.7.0 build 25639016. The new balance persisted through Save & Exit, a fresh launch and a second save. The seven residents and the room layout and rosters matched the baseline.
+
 ## Seasonal preparation stays separate
 
 The [Seasonal workflow](seasonal-tools.md) continues to read immutable companion inputs and prepare a separate, narrowly validated output. It has its own prepare, inspect, download and discard steps.

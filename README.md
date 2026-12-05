@@ -10,6 +10,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 
 - Save the current vault in one click, optionally undo/redo edits or inspect exact changes, download untouched original files, and restore originals from a recovery bundle. See [editing sessions and backups](docs/editing-session.md).
 - Preserve supported original numeric values and unknown fields through editing, history and export. Encrypted-output verification checks the serialized current vault; see the [save serialization limits](COMPATIBILITY.md#serialization).
+- Edit vault JSON in a local draft, preview exact field changes, and apply them as one undoable edit. See [advanced JSON editing](docs/editing-session.md#advanced-json-editing).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
 - Preview and apply one undoable batch of surname, level, outfit and weapon changes to selected dwellers. See [batch editing and supported saves](docs/management-suite.md#selected-dweller-batch-editing).
