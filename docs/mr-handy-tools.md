@@ -1,8 +1,16 @@
-# Selected Mr. Handy deletion
+# Mr. Handy tools
 
 **Status: implemented, with controlled game acceptance for the tested ordinary robot in Experimental Vault4.** The actual browser download from commit `2b92241fcc8488d83146564ad9729df2a9e0ca1e` passed load, explicit save, clean exit and fresh-process persistence on Steam build 25639016, game 2.7.0, season `Enclave_26_10`, using Proton 11.0. Browser and native CI results are tracked in [PR #23](https://github.com/kaotickj/fallout-shelter-save-editor/pull/23/checks).
 
 The operation targets one existing ordinary Mr. Handy in the **Others** section. Unopened Mr. Handy boxes remain a separate supply count. Deleting an actor must not consume a box, grant a replacement, refund resources, or change another actor.
+
+## Move a Mr. Handy to another floor
+
+Open **Others**, select a standard Mr. Handy, and choose **Move to floor**. The destination list shows reachable floors with an eligible room and a free robot slot. **Preview floor move** shows the current and destination floors. **Apply floor move** records a single Undo step. Choose **Save vault** to export.
+
+The move supports living, assigned, empty standard Mr. Handies in Normal Fallout Shelter 2.7.0 vaults. The game permits one robot per floor. Eligible destinations must have a route through existing elevators and connected rooms. The editor updates the robot's saved room and the two room rosters. It keeps other saved actor values, resources, and tasks.
+
+An encrypted browser export from a game-saved Normal vault moved a standard Mr. Handy from Power on floor 1 to Diner on floor 2. The assignment persisted through two offline launches, explicit saves and clean exits on Steam build 25639016. The robot's health, collection setting and equipment stayed intact, along with the room layout, resident assignments and six waiting dwellers.
 
 ## Supported candidate
 

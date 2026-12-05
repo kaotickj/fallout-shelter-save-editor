@@ -22,8 +22,8 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 | Priority | Workstream | Status | Intended result |
 | --- | --- | --- | --- |
 | 1 | Editing-session foundation | **Implemented** | One-click saving, precision-preserving optional undo/redo and change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
-| 2 | Selected actors, pets and carried inventory | **In progress** | Selected ordinary Mr. Handy deletion is implemented with controlled Experimental-vault game acceptance. Pet names, bonus values and dweller-carried inventory remain planned. |
-| 3 | Room planning and assignments | **In progress** | The planner exports playable new Normal vaults. Dweller placement handles waiting recruits and eligible residents in existing production rooms. Existing-vault geometry and Mr. Handy reassignment remain planned. |
+| 2 | Selected actors, pets and carried inventory | **In progress** | Standard Mr. Handy deletion and floor reassignment have controlled game acceptance. Stored and equipped pet customization is implemented. Dweller-carried inventory remains planned. |
+| 3 | Room planning and assignments | **In progress** | The planner exports playable new Normal vaults. Dweller placement handles waiting recruits and eligible residents in existing production rooms. Existing-vault geometry editing remains planned. |
 | 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
 | 5 | Objectives and quest workflows | Planned | Objective replacement and progress controls, prerequisite visualization, and more complete quest workflows. Active quests, loot delivery and event changes require their own qualified operations. |
 | 6 | Relationship and editing tools | **In progress** | Family Tree inspection, batch editing and reusable gear loadouts are implemented. Equipment favorites, localization and an advanced JSON view remain planned. |
@@ -43,6 +43,8 @@ Completion requires actual file-input and download coverage, preservation of pre
 **Selected Mr. Handy deletion is implemented and game-qualified for the tested ordinary assigned robot in Experimental Vault4.** The operation accepts a living, empty standard Mr. Handy in the supported 2.7.0 actor registry. Preview, one-step Undo/Redo, exact encrypted export, game load, explicit save and fresh-process reload passed. See [the deletion guide](mr-handy-tools.md) for the checks and precise scope. Other actor states and conventional Normal/Survival vaults require separate qualification.
 
 The operation targets selected existing Mr. Handy actors. Unopened Mr. Handy boxes remain a separate supply count in the interface and data model.
+
+The actor inspector also supports moving a standard assigned Mr. Handy to another connected floor in a Normal 2.7.0 vault. [Floor reassignment and game validation](mr-handy-tools.md#move-a-mr-handy-to-another-floor)
 
 Any expansion of deletion support must continue to:
 
