@@ -11,6 +11,10 @@
 #vault-planner .plan-room:focus-visible { outline:3px solid currentColor; outline-offset:-4px; }
 #vault-planner .plan-unlinked { border-style:dashed; }
 #vault-planner .plan-status { min-height:1.5em; }
+#vault-planner .plan-crew { margin:1rem 0; min-width:0; }
+#vault-planner .plan-crew-roster { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap:.75rem; }
+#vault-planner .plan-crew-roster label { display:block; min-width:0; margin:0; }
+#vault-planner .plan-crew-roster select { width:100%; }
 #vault-planner .plan-legend:not([hidden]) {
   display: flex;
   flex-wrap: wrap;

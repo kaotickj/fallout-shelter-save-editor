@@ -11,8 +11,14 @@
     elevator: Object.freeze({label:"Elevator", tiles:1, maxSize:1, maxLevel:1}),
     living: Object.freeze({label:"Living quarters", tiles:3, maxSize:3, maxLevel:3}),
     power: Object.freeze({label:"Power generator", tiles:3, maxSize:3, maxLevel:3}),
+    reactor: Object.freeze({label:"Nuclear reactor", tiles:3, maxSize:3, maxLevel:3}),
     water: Object.freeze({label:"Water treatment", tiles:3, maxSize:3, maxLevel:3}),
+    purification: Object.freeze({label:"Water purification", tiles:3, maxSize:3, maxLevel:3}),
     diner: Object.freeze({label:"Diner", tiles:3, maxSize:3, maxLevel:3}),
+    garden: Object.freeze({label:"Garden", tiles:3, maxSize:3, maxLevel:3}),
+    bottler: Object.freeze({label:"Nuka-Cola bottler", tiles:3, maxSize:3, maxLevel:3}),
+    medbay: Object.freeze({label:"Medbay", tiles:3, maxSize:3, maxLevel:3}),
+    science: Object.freeze({label:"Science lab", tiles:3, maxSize:3, maxLevel:3}),
     storage: Object.freeze({label:"Storage room", tiles:3, maxSize:3, maxLevel:3})
   });
   const entrance = Object.freeze({id:1, type:"entrance", row:0, col:3, size:1, level:1});

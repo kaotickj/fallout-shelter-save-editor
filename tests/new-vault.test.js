@@ -68,7 +68,9 @@ assert.throws(() => normal(add(add(starterPlan, "power", 0, 10), "power", 0, 13)
 assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/i);
 assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
 assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
+assert.throws(() => normal(starterPlan, {assignments:null}), /assignments are invalid/);
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
+assert.deepEqual(newVault.buildTypes, ["elevator", "living", "power", "diner", "water", "storage"]);
 
 for (const [draftType, nativeType] of Object.entries({
   power:"Geothermal", living:"LivingQuarters", diner:"Cafeteria", water:"WaterPlant", storage:"Storage"
@@ -90,6 +92,27 @@ for (const [draftType, nativeType] of Object.entries({
         assert.deepEqual(compiled.vault.inventory, starter.vault.inventory);
         assert.deepEqual(compiled.unlockableMgr, starter.unlockableMgr);
       }
+    }
+  }
+}
+
+const workRooms = [
+  ["reactor", "Energy2", "Production"], ["garden", "Hydroponic", "Production"],
+  ["purification", "Water2", "Production"], ["bottler", "NukaCola", "Production"],
+  ["medbay", "MedBay", "Consumable"], ["science", "ScienceLab", "Consumable"]
+];
+for (const [draftType, type, roomClass] of workRooms) {
+  for (const size of [1, 2, 3]) {
+    for (const level of [1, 2, 3]) {
+      const layout = add(starterPlan, draftType, 0, 10, size, level);
+      const blueprint = JSON.stringify(layout);
+      assert.equal(JSON.stringify(planner.decode(blueprint)), blueprint, "added type round-trips in a blueprint");
+
+      const compiled = normal(layout).save;
+      const expected = normal(add(starterPlan, "power", 0, 10, size, level)).save;
+      Object.assign(expected.vault.rooms[5], {type, class:roomClass});
+      assert.equal(codec.stringify(compiled), codec.stringify(expected),
+        "the native work room differs only by room type and class");
     }
   }
 }

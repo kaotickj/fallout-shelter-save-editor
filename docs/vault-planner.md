@@ -129,24 +129,36 @@ Each test preserved the room IDs, layout, dweller roster and inventory contents.
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at
    column 10 on floors 1–3.
-2. Connect rooms to the entrance with elevators. Living Quarters, Power
-   Generators, Diners, Water Treatment and Storage rooms support sizes and
-   upgrade levels 1–3. When neighboring rooms of the same type and level have a
+2. Connect rooms to the entrance with elevators. New Vault supports sizes and
+   upgrade levels 1–3 for Living Quarters, Storage, Power Generators, Diners,
+   Water Treatment, Nuclear Reactors, Gardens, Water Purification, Nuka-Cola
+   Bottlers, Medbay and Science Lab. When neighbors of the same type and level have a
    combined size of three or less, merge them in the plan or separate them
    before exporting. Avoid rocks and the reserved area to the left of the
    entrance.
-3. Enter a three-digit vault number and select one of the Normal slots 1–3.
+3. Under **Starting dweller assignments**, choose a production or consumable
+   room for each dweller you want to admit. Each room shows its occupied worker
+   slots and the dweller's relevant SPECIAL stat. Living Quarters provide the
+   vault capacity required for admission.
+4. Enter a three-digit vault number and select one of the Normal slots 1–3.
    **Download playable vault** produces the encrypted save for that slot.
    Back up the matching game slot and close the game before replacing it.
 
 A generated save starts with the main tutorial finished, seven synthetic
-dwellers waiting at the entrance, and the starter resources. The game computes
-room and inventory capacity when it loads the vault. Rooms are prebuilt
+dwellers and the starter resources. Unassigned dwellers wait at the entrance.
+The game computes room and inventory capacity and starts work when it loads
+the vault. Rooms are prebuilt
 without adding quest rewards or progress. The generator preserves
 starter terrain, uses game room IDs independent of blueprint IDs, and parses
 the sanitized bundled template anew with the exact save codec on each export.
 The starter contains synthetic names, blank device metadata, and rebased
 timestamps. It excludes serialized random state and profile companion files.
+
+Starting assignments follow moved rooms and transfer to the retained room
+when two rooms merge. Removing a room returns its assigned dwellers to the
+entrance. **Undo plan edit** restores the previous layout and assignments.
+Blueprint JSON contains the layout. Loading a blueprint or starting a fresh
+plan clears the assignment draft.
 
 Blueprint and playable vault downloads work offline after the editor has loaded. Export keeps
 the current editing session separate from the new save. The playable scope for
@@ -174,3 +186,11 @@ combinations. The game reported 135 and 275 inventory slots, compared with
 10 in the starter control. Each total and every Storage room's placement,
 ID, size and level persisted through saving, quitting, restarting and saving
 again.
+
+Two more encrypted browser exports passed the same save and cold-reload
+checks on offline Steam build 25639016. One vault retained five assigned
+dwellers and two waiting, and the other retained four assigned and three
+waiting. Nuclear Reactor produced Energy, Garden produced Food, Water
+Purification produced Water, and Nuka-Cola Bottler produced Food and Water.
+Medbay produced Stimpaks and Science Lab produced RadAway. Some rooms lost
+power as the starter reserves fell. Their assignments persisted.
