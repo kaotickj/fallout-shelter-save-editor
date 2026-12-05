@@ -16,6 +16,10 @@ async function main(){
       const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
       await page.goto("http://127.0.0.1:"+server.address().port);
       const fixture=JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
+      fixture.appVersion="2.7.0";
+      fixture.objectiveMgr.slotArray[2].objective={objectiveID:"Power1",incrementLevel:1,completed:false,requirements:[
+        {requirementID:"r2",satisfied:false,gainedRes:{Energy:38.5,Nuka:0,Food:0}}
+      ]};
       const first="SecretAgentQuestline_01_Quest_01",second="SecretAgentQuestline_01_Quest_02";
       fixture.completedQuestDataManager={completedQuests:[first,second],foundClues:[]};
       const now=Date.now();fixture.timeMgr.timeGameBegin=Number(621355968000000000n+BigInt(now-86400000)*10000n);fixture.timeMgr.timeSaveDate=Number(621355968000000000n+BigInt(now+86400000)*10000n);
@@ -23,6 +27,26 @@ async function main(){
       await page.locator("#sav_file").setInputFiles({name:"Mission.sav",mimeType:"text/plain",buffer:Buffer.from(encoded)});
       await page.getByRole("button",{name:"Missions",exact:true}).click();
       await page.getByRole("heading",{name:"Objectives and quest records"}).waitFor();
+      const openProgress=()=>page.getByRole("button",{name:"Edit progress for objective 3",exact:true}).click();
+      const progressInput=page.locator("#mission-progress");
+      const reviewProgress=page.getByRole("button",{name:"Preview objective progress",exact:true});
+      const applyProgress=page.getByRole("button",{name:"Apply objective progress",exact:true});
+      await page.getByText("In progress · 38 / 210",{exact:true}).waitFor();
+      await openProgress();
+      await progressInput.fill("180");
+      await reviewProgress.click();
+      await page.getByText("38 → 180 of 210",{exact:true}).waitFor();
+      await progressInput.fill("211");
+      assert.equal(await reviewProgress.isDisabled(),true);
+      assert.equal(await applyProgress.count(),0,"changing progress discards the preview");
+      await progressInput.fill("180");
+      await reviewProgress.click();
+      await applyProgress.click();
+      await page.getByText("In progress · 180 / 210",{exact:true}).waitFor();
+      await page.locator("#session-undo").click();
+      await page.getByText("In progress · 38 / 210",{exact:true}).waitFor();
+      await page.locator("#session-redo").click();
+      await page.getByText("In progress · 180 / 210",{exact:true}).waitFor();
       await page.getByRole("button",{name:"Complete objective 1",exact:true}).click();
       await page.getByText("Complete",{exact:true}).filter({visible:true}).first().waitFor();
       await page.getByRole("button",{name:"Reset objective 1",exact:true}).click();
@@ -47,6 +71,9 @@ async function main(){
       assert.deepEqual(result.completedQuestDataManager.completedQuests,[first]);
       assert.equal(result.objectiveMgr.slotArray[0].objective.completed,false);assert.deepEqual(result.objectiveMgr.slotArray[0].objective.requirements,[]);
       assert.equal(result.objectiveMgr.slotArray[1].objective.completed,true);
+      const expected={...fixture.objectiveMgr.slotArray[2],objective:{...fixture.objectiveMgr.slotArray[2].objective,
+        requirements:[{requirementID:"r2",satisfied:false,gainedRes:{Energy:180,Nuka:0,Food:0}}]}};
+      assert.deepEqual(result.objectiveMgr.slotArray[2],expected,"encrypted export has exact progress without reward or escalation edits");
       assert.equal(result.timeMgr.timeGameBegin,fixture.timeMgr.timeGameBegin);assert.equal(result.timeMgr.time,fixture.timeMgr.time);assert.deepEqual(result.taskMgr,fixture.taskMgr);
       assert.deepEqual(errors,[]);console.log("PASS "+width+"px missions + encrypted export");
       await page.close();

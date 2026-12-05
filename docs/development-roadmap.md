@@ -22,11 +22,11 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 | Priority | Workstream | Status | Intended result |
 | --- | --- | --- | --- |
 | 1 | Editing-session foundation | **Implemented** | One-click saving, precision-preserving optional undo/redo and change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
-| 2 | Selected actors, pets and carried inventory | **In progress** | Standard Mr. Handy deletion and floor reassignment have controlled game acceptance. Stored and equipped pet customization is implemented. Dweller-carried inventory remains planned. |
+| 2 | Selected actors, pets and carried inventory | **In progress** | Standard Mr. Handy deletion and floor reassignment have controlled game acceptance. Pet customization and selected inventory operations are implemented, including carried loot for eligible solo explorers. |
 | 3 | Room planning and assignments | **In progress** | The planner exports playable new Normal vaults and supports building and upgrading rooms in existing vaults. Eligible production rooms, Storage, and Living Quarters can be moved, merged or removed. Dweller placement handles waiting recruits and eligible residents. |
-| 4 | Targeted diagnosis, repairs and timers | Planned | Repair individually understood broken references and counters; inspect and adjust supported production, training, crafting, pregnancy, travel and daily-reward timers with their dependencies. |
-| 5 | Objectives and quest workflows | Planned | Objective replacement and progress controls, prerequisite visualization, and more complete quest workflows. Active quests, loot delivery and event changes require their own qualified operations. |
-| 6 | Relationship and editing tools | **In progress** | Family Tree inspection, batch editing, reusable gear loadouts and advanced JSON editing are implemented. Equipment favorites and localization remain planned. |
+| 4 | Targeted diagnosis, repairs and timers | **In progress** | Save health checks saved references and assignments. Broader bounded repairs and training, crafting, pregnancy, travel and daily-reward timer tools remain planned. |
+| 5 | Objectives and quest workflows | **In progress** | Supported daily objective counters can be edited and Quest paths shows known prerequisites and follow-up steps. Objective replacement, active quests, loot delivery and event changes remain planned. |
+| 6 | Relationship and editing tools | **In progress** | Family Tree inspection, location filters, batch editing, reusable gear loadouts and advanced JSON editing are implemented. Equipment favorites and localization remain planned. |
 | 7 | Broader seasonal coverage | Planned | Additional season catalogs and read-only diagnostics first; then separately validated progress operations and any supported claim, rank, reward or event workflows. |
 | Ongoing | Catalogs, native releases and usability | Ongoing | Current game-data coverage, explicit platform/build support, reproducible native releases, accessible controls, clear errors and regression coverage. |
 

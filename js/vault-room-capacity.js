@@ -86,8 +86,7 @@
     return countPopulation(roster, queued, away);
   }
 
-  function usedInventorySlots(save) {
-    const items = save.vault.inventory?.items;
+  function countInventorySlots(items) {
     check(Array.isArray(items), "The vault inventory could not be read.");
     let slots = 0;
     for (const item of items) {
@@ -105,7 +104,7 @@
     check(Array.isArray(rooms) && rooms.every(record), "The vault's rooms could not be read.");
     const inventory = type === "Storage";
     const limit = inventory ? Infinity : populationMaximum;
-    const used = inventory ? usedInventorySlots(save) : usedDwellerPlaces(save);
+    const used = inventory ? countInventorySlots(save.vault.inventory?.items) : usedDwellerPlaces(save);
     const total = totalCapacity(rooms, type);
     const before = Math.min(limit, total);
     const unit = inventory ? "inventory slots" : "dweller places";
@@ -125,5 +124,5 @@
     return read(save, type)(removedRooms, replacementRoom);
   }
 
-  return Object.freeze({countPopulation, livingCapacity, project, read});
+  return Object.freeze({countInventorySlots, countPopulation, livingCapacity, project, read});
 }));

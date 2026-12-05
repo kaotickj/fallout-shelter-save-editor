@@ -30,6 +30,62 @@ var missionOps = (function () {
     o.requirements = [];
     o.completed = false;
   }
+  function progressState(save, index) {
+    check(typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" && save.vault?.VaultMode === "Normal" &&
+      [save.seasonId, save.vault.seasonId].every(id => id == null || id === ""),
+      "Objective progress editing supports Normal Fallout Shelter 2.7.0 vaults.");
+    var o = objective(save, index), def = missionObjectiveCatalog.get(o.objectiveID);
+    check(def, "This objective has no verified progress counter.");
+    check(slots(save).filter(slot => slot?.objective?.objectiveID === o.objectiveID).length === 1,
+      "This objective is assigned to more than one slot.");
+    check(Number.isSafeInteger(o.incrementLevel) && o.incrementLevel >= 0 && o.incrementLevel <= 2147483647,
+      "The objective has an unsupported escalation level.");
+    var requirement = o.requirements[0];
+    check(o.requirements.length === 1 && requirement.requirementID === def.requirement &&
+      Object.keys(requirement).every(key => key === "requirementID" || key === "satisfied" ||
+        key === def.counter || key === def.flag || key === "$$hashKey") && (!def.flag || requirement[def.flag] === false),
+      "This objective has unsupported or failed requirement state.");
+    var counter = def.resource ? requirement[def.counter] : requirement;
+    var field = def.resource || def.counter;
+    check(counter && typeof counter === "object" && !Array.isArray(counter) && Object.hasOwn(counter, field),
+      "This objective's progress counter is missing.");
+    if (def.resource) check(Object.keys(counter).every(key => key === field || key === "$$hashKey" || counter[key] === 0),
+      "This objective has multiple resource progress counters.");
+    var current = counter[field];
+    var goal = def.base + def.step * Math.min(o.incrementLevel, def.cap);
+    var fractional = def.resource || def.counter === "nukaCount";
+    check(Number.isFinite(current) && current >= 0 && current <= 2147483647 &&
+      (fractional || Number.isSafeInteger(current)), "This objective has an invalid progress count.");
+    return {o, requirement, counter, field, current:fractional ? Math.fround(current) : current,
+      goal, label:def.label};
+  }
+  function objectiveProgress(save, index) {
+    try {
+      var state = progressState(save, index);
+      return {label:state.label, current:Math.floor(state.current), goal:state.goal,
+        editable:!state.o.completed && !state.requirement.satisfied && state.current < state.goal};
+    } catch (error) {
+      return null;
+    }
+  }
+  function prepareObjectiveProgress(save, index, amount) {
+    var state = progressState(save, index);
+    check(!state.o.completed && !state.requirement.satisfied && state.current < state.goal,
+      "Reset this objective before changing progress after completion.");
+    check(Number.isSafeInteger(amount) && amount >= 0 && amount <= state.goal,
+      "Enter a whole number from 0 to " + state.goal + ".");
+    check(amount !== state.current, "Enter a different progress value.");
+
+    var before = saveJSON.stringify(save), next = saveJSON.parse(before);
+    var result = progressState(next, index);
+    result.counter[result.field] = amount;
+    if (amount === state.goal) {
+      result.requirement.satisfied = true;
+      result.o.completed = true;
+    }
+    return {before, after:saveJSON.stringify(next), from:Math.floor(state.current), to:amount,
+      goal:state.goal, completes:amount === state.goal, label:state.label};
+  }
   function ledger(save) {
     var m = save && save.completedQuestDataManager;
     if (!m || !Array.isArray(m.completedQuests) || !m.completedQuests.every(function (x) { return typeof x === "string" && x.length; })) return null;
@@ -106,5 +162,6 @@ var missionOps = (function () {
     // Replace only the last-save token with an exact integer, not a rounded Number.
     saveJSON.setInteger(save.timeMgr,"timeSaveDate",621355968000000000n+BigInt(now)*10000n);
   }
-  return {slots:slots,completeObjective:completeObjective,resetObjective:resetObjective,ledger:ledger,replayPlan:replayPlan,replay:replay,clockStatus:clockStatus,repairClock:repairClock};
+  return {slots:slots,completeObjective:completeObjective,resetObjective:resetObjective,objectiveProgress:objectiveProgress,
+    prepareObjectiveProgress:prepareObjectiveProgress,ledger:ledger,replayPlan:replayPlan,replay:replay,clockStatus:clockStatus,repairClock:repairClock};
 })();

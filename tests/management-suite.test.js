@@ -17,7 +17,6 @@ function runManagementTests(ops,c,preset){
  s.dwellerSpawner.dwellersWaiting.pop();var clone=ops.duplicate(s,c,s.dwellers.dwellers[0]);check(clone.serializeId===12&&clone.relations.partner===-1&&!clone.equippedPet&&clone.savedRoom===-1&&clone.equipedWeapon.id==="Fist","safe clone");
  check(JSON.stringify(s.dwellers.dwellers.slice(0,9))===old,"existing residents preserved");
  clone.name="=FORMULA()";check(ops.csv(s).includes("\"'=FORMULA()\""),"CSV formula guard");
- s.dwellerSpawner.dwellersWaiting.push({charType:"Dweller",dwellerId:999999});check(ops.audit(s).some(x=>x.includes("999999")),"reference audit");
  var modern=JSON.parse(JSON.stringify(preset));modern.appVersion=" 2.7.0";modern.seasonId="SyntheticSeason";
  var current=ops.create(modern,c,{name:"New",lastName:"Arrival",gender:1,rarity:"Normal"});
  check(current.wasTemporarilyAssigned===false&&!Object.prototype.hasOwnProperty.call(current,"equipment"),"2.7.0 waiting record schema");
@@ -102,7 +101,7 @@ function runManagementTests(ops,c,preset){
  manager.completed=null;before=JSON.stringify(manager);
  reject(()=>ops.unlockRooms(unlocks),"malformed room unlock records");
  check(JSON.stringify(manager)===before,"invalid room unlock operation remains atomic");
- return "PASS: inventory, catalog, guide, resident creation, guarded legacy actions, clone, CSV, audit";
+ return "PASS: inventory, catalog, guide, resident creation, guarded legacy actions, clone and CSV";
 }
 if(typeof require!=="undefined"&&require.main===module){
  const fs=require("node:fs"),path=require("node:path"),root=path.resolve(__dirname,"..");

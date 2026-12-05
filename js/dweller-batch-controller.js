@@ -10,6 +10,15 @@ app.controller("dwellerBatchController", function ($scope, $element, $filter, $t
   const selected = new Set();
   let rows = new Map();
   let prepared = null;
+  let locations = new Map();
+  const matchesNameAndRarity = $scope.residentMatches;
+  $scope.residentLocationOptions = dwellerLocation.groups;
+  $scope.residentLocation = resident => locations.get(resident.serializeId);
+  $scope.residentMatches = resident => matchesNameAndRarity(resident) &&
+    (!$scope.management.locationFilter || $scope.residentLocation(resident)?.status === $scope.management.locationFilter);
+  $scope.$watchGroup(["save", "session.revision", "section"], function () {
+    if ($scope.section === "dwellers") locations = dwellerLocation.inspect($scope.save);
+  });
   const state = $scope.batch = {
     open: false, fields: {}, count: 0, preview: null, status: "", error: "", rosterError: "",
     outfits, weapons: catalog.weapons, supportedVersion: false
