@@ -46,6 +46,11 @@ jobs:
           node tests/dweller-admission.test.js
           node tests/dweller-room-move.test.js
           node tests/dweller-loadouts.test.js
+          node tests/inventory-batch.test.js
+          node tests/quest-paths.test.js
+          node tests/save-health.test.js
+          node tests/dweller-carry.test.js
+          node tests/dweller-location.test.js
       - name: Install pinned browser test dependency
         run: |
           npm install --no-save --no-package-lock playwright@1.56.1 axe-core@4.10.3
@@ -72,6 +77,11 @@ jobs:
           node tests/admission.browser.test.js
           node tests/room-move.browser.test.js
           node tests/pet-customization.browser.test.js
+          node tests/inventory-batch.browser.test.js
+          node tests/quest-paths.browser.test.js
+          node tests/save-health.browser.test.js
+          node tests/dweller-carry.browser.test.js
+          node tests/dweller-location.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4

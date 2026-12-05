@@ -13,17 +13,20 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Edit vault JSON in a local draft, preview exact field changes, and apply them as one undoable edit. See [advanced JSON editing](docs/editing-session.md#advanced-json-editing).
 - Modify vault resources such as caps, food, water and power.
 - Edit dweller identity, health, happiness and S.P.E.C.I.A.L. attributes.
+- Find dwellers by saved location, including room assignments, entrance arrivals and expedition states.
 - Preview and apply one undoable batch of surname, level, outfit and weapon changes to selected dwellers. See [batch editing and supported saves](docs/management-suite.md#selected-dweller-batch-editing).
 - Save and reuse named outfit and weapon combinations in the batch editor. [Gear loadouts](docs/management-suite.md#gear-loadouts)
 - Preview room assignments for waiting recruits or move eligible residents between existing production rooms. [Dweller placement](docs/management-suite.md#admit-waiting-dwellers-to-a-room)
 - Open the read-only **Family tree** to follow recorded parents, grandparents, children and partners, with missing or ambiguous links marked in place.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
+- Preview removal of selected inventory instances and edit supported solo explorers' carried gear and junk as undoable actions. [Inventory tools](docs/management-suite.md)
 - Rename individual stored or equipped pets and adjust their bonus within the game's legal range. [Pet customization](docs/pet-compatibility.md#customize-an-existing-pet)
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Preview and move an eligible Mr. Handy to another connected floor. [Mr. Handy floor assignment](docs/mr-handy-tools.md#move-a-mr-handy-to-another-floor)
 - Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load. The [Vault Planner](docs/vault-planner.md) supports layouts for new vaults.
 - Build and upgrade supported rooms. Move, merge or remove eligible production rooms, Storage, and Living Quarters in an existing vault. [Existing vault room edits](docs/vault-planner.md#build-merge-or-remove-rooms-in-an-existing-vault)
-- Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
+- Edit supported daily objective counters, follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
+- Check saved resident, room, actor, task and expedition references in **Management → Save health**. [Save health checks](docs/management-suite.md)
 - Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.

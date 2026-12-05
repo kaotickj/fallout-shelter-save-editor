@@ -65,7 +65,6 @@ function applyVault(scope, fileName, save, resetFilename) {
   isLoaded = !!save;
   scope.closeDweller(); scope.closeOther(); scope.closeTeam(); scope.actor = {};
   if (scope.petDraft) scope.petDraft.stored = null;
-  if (scope.management) { scope.management.audit = []; scope.management.auditRan = false; }
   if (resetFilename) {
     document.getElementById("presetSaveName").value = fileName || "Vault1.sav";
     scope.$broadcast("vault:imported");
@@ -460,7 +459,7 @@ app.controller('dwellerController', function ($scope) {
 
   // Management actions use the editor's existing scope and local save.
   $scope.overseerCatalog = typeof overseerCatalog !== "undefined" ? overseerCatalog : null;
-  $scope.management = {type:"Weapon",id:"",quantity:1,search:"",query:"",rarityFilter:"",sort:"serializeId",name:"Vault",lastName:"Dweller",gender:2,rarity:"Normal",uniqueId:"",guide:"weapons",audit:[]};
+  $scope.management = {type:"Weapon",id:"",quantity:1,search:"",query:"",rarityFilter:"",sort:"serializeId",name:"Vault",lastName:"Dweller",gender:2,rarity:"Normal",uniqueId:"",guide:"weapons"};
   function manage(fn){try{if(!$scope.overseerCatalog||typeof overseerOps==="undefined")throw Error("Management catalog unavailable.");fn();}catch(e){alert(e.message);}}
   $scope.inventoryChoices=function(){return $scope.overseerCatalog?overseerOps.choices($scope.overseerCatalog,$scope.management.type).filter(x=>x.id!=="Fist"):[];};
   $scope.inventoryRows=function(){var s=$scope.save;return s&&s.vault&&s.vault.inventory&&Array.isArray(s.vault.inventory.items)?s.vault.inventory.items:[];};
@@ -474,7 +473,6 @@ app.controller('dwellerController', function ($scope) {
   $scope.clearFaceMask=function(){delete $scope.dweller.faceMask;};
   $scope.collectGuide=function(){manage(()=>overseerOps.collect($scope.save,$scope.overseerCatalog,$scope.management.guide));};
   $scope.exportStatistics=function(){manage(()=>saveAs(new Blob([overseerOps.csv($scope.save)],{type:"text/csv;charset=utf-8"}),"vault-dwellers.csv"));};
-  $scope.auditDependencies=function(){manage(()=>{$scope.management.audit=overseerOps.audit($scope.save);$scope.management.auditRan=true;});};
 
   $scope.setDwellerEquipment = function (type) {
     var weapon = type === "Weapon", draft = weapon ? "weaponId" : "outfitId";
@@ -579,6 +577,18 @@ app.controller('dwellerController', function ($scope) {
 
   $scope.closeTeam = function () {
     $scope.team = {};
+  };
+
+  $scope.dwellerExpedition = function () {
+    var matching = $scope.wastelandTeams.filter(function (team) { return team.dweller === $scope.dweller; });
+    return matching.length === 1 ? matching[0] : null;
+  };
+
+  $scope.openDwellerExpedition = function () {
+    var current = $scope.dwellerExpedition();
+    if (!current) return;
+    $scope.editTeam(current);
+    $scope.section = "wastelandD";
   };
 
   $scope.closeOther = function () {

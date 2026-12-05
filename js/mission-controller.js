@@ -2,8 +2,10 @@
 app.controller("missionController", function ($scope) {
   "use strict";
   var catalog = new Map(missionCatalog.map(function(q){return [q.id,q];}));
-  $scope.mission = {search:"",status:"[READY] Mission archive ready.",clock:{ok:false,message:"Load a vault to inspect its clock."}};
+  $scope.mission = {search:"",status:"[READY] Mission archive ready.",clock:{ok:false,message:"Load a vault to inspect its clock."},progress:null};
+  var preparedProgress = null, progressApplied = null;
   $scope.missionSlots=function(){return missionOps.slots($scope.save);};
+  $scope.missionObjectiveProgress=function(index){return missionOps.objectiveProgress($scope.save,index);};
   $scope.hasQuestLedger=function(){return missionOps.ledger($scope.save)!==null;};
   var questRows=[];
   $scope.$watchCollection(function(){return missionOps.ledger($scope.save);},function(list){
@@ -17,11 +19,48 @@ app.controller("missionController", function ($scope) {
     try { action(); $scope.mission.status="[OK] "+success; }
     catch(e){ $scope.mission.status="[BLOCKED] "+e.message; }
   }
+  $scope.closeMissionProgress=function(){
+    preparedProgress = null;
+    $scope.mission.progress = null;
+  };
+  $scope.editMissionProgress=function(index){
+    var progress = $scope.missionObjectiveProgress(index);
+    if (!progress?.editable || $scope.session.loading) return;
+    $scope.closeMissionProgress();
+    $scope.mission.progress = {index:index,label:progress.label,amount:progress.current,goal:progress.goal,preview:null};
+  };
+  $scope.changeMissionProgress=function(){
+    preparedProgress = null;
+    $scope.mission.progress.preview = null;
+  };
+  $scope.previewMissionProgress=function(){
+    run(function(){
+      if ($scope.session.loading) throw Error("Wait for the selected file to finish loading.");
+      $scope.changeMissionProgress();
+      var draft = $scope.mission.progress;
+      preparedProgress = missionOps.prepareObjectiveProgress($scope.save,draft.index,draft.amount);
+      draft.preview = {from:preparedProgress.from,to:preparedProgress.to,completes:preparedProgress.completes};
+    },"Objective progress preview ready.");
+  };
+  $scope.applyMissionProgress=function(){
+    run(function(){
+      var draft = $scope.mission.progress;
+      if (!preparedProgress || !draft || draft.amount !== preparedProgress.to)
+        throw Error("Preview the current progress draft first.");
+      var change = preparedProgress;
+      $scope.changeMissionProgress();
+      $scope.sessionApplyTransaction(change.before,change.after,"Set objective progress for " + change.label);
+      progressApplied = $scope.save;
+      $scope.closeMissionProgress();
+    },"Objective progress applied. Undo restores the previous count.");
+  };
   $scope.completeMissionObjective=function(index){
+    $scope.closeMissionProgress();
     run(function(){missionOps.completeObjective($scope.save,index);},"Objective marked complete. Collect rewards in game after loading the exported save.");
   };
   $scope.resetMissionObjective=function(index){
     if(!window.confirm("Reset this objective's progress? Previously collected rewards will not be removed."))return;
+    $scope.closeMissionProgress();
     run(function(){missionOps.resetObjective($scope.save,index);},"Objective progress reset.");
   };
   $scope.replayMissionQuest=function(id){
@@ -38,5 +77,12 @@ app.controller("missionController", function ($scope) {
     if(!window.confirm("Correct only the future last-save timestamp to the current device time? Back up the original save first."))return;
     run(function(){missionOps.repairClock($scope.save,Date.now());$scope.inspectMissionClock();},"Future last-save timestamp corrected.");
   };
-  $scope.$watch("save",function(){ $scope.mission.search="";$scope.mission.status="[READY] Mission archive ready.";$scope.inspectMissionClock(); });
+  $scope.$on("session:input-start",$scope.closeMissionProgress);
+  $scope.$watch("save",function(save){
+    $scope.closeMissionProgress();
+    $scope.mission.search="";
+    if (save !== progressApplied) $scope.mission.status="[READY] Mission archive ready.";
+    progressApplied = null;
+    $scope.inspectMissionClock();
+  });
 });

@@ -24,6 +24,12 @@ const terminalAssets=["css/vault-plan.css","js/vault-plan.js","js/new-vault.js",
  "js/legacy-number.js",
  "js/dweller-loadouts.js","js/dweller-loadouts-controller.js",
  "js/pet-customization.js","js/pet-customization-controller.js",
+ "js/inventory-batch.js","js/inventory-batch-controller.js",
+ "js/quest-paths.js","js/quest-paths-controller.js",
+ "js/save-health.js","js/save-health-controller.js",
+ "js/dweller-carry.js","js/dweller-carry-controller.js",
+ "js/dweller-location.js",
+ "js/objective-catalog.js",
  "assets/images/wasteland-vault.webp","assets/images/vault-technician.webp",
  ...["power","select","error","save","rotary","tab"].map(name=>"assets/audio/"+name+".wav")];
 for(const name of terminalAssets){

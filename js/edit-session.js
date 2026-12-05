@@ -10,7 +10,7 @@ var editingSession = (function () {
     var pending = null, focusTarget = null, focusSequence = 0;
     var sourceLoading = {vault: false, profile: false, flags: false};
     var state = scope.session = {
-      files: [], canUndo: false, canRedo: false, dirty: false, count: 0,
+      files: [], canUndo: false, canRedo: false, dirty: false, count: 0, revision: 0,
       loading: false, bundleLoading: false, error: "", saveError: "", review: null, reviewCurrent: false,
       status: "[READY] Open a save to start an editing session."
     };
@@ -47,7 +47,11 @@ var editingSession = (function () {
       try {
         var value = snapshot();
         state.error = "";
-        if (history.record(value, pending || {label: "Vault edit"})) invalidate();
+        if (history.record(value, pending || {label: "Vault edit"})) {
+          // The revision also advances when history coalesces consecutive field edits.
+          state.revision++;
+          invalidate();
+        }
         pending = null; sync();
         return value;
       } catch (error) {

@@ -644,10 +644,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <p class="empty-records" ng-show="!(save.dwellers.dwellers.length)">No records found.</p>
         <label for="resident-search">Find resident</label><input id="resident-search" class="form-control" ng-model="management.query" placeholder="Name or ID">
         <label for="resident-rarity">Rarity</label><select id="resident-rarity" class="form-control" ng-model="management.rarityFilter"><option value="">All</option><option>Normal</option><option>Common</option><option>Rare</option><option>Legendary</option></select>
+        <label for="resident-location">Location</label><select id="resident-location" class="form-control" ng-model="management.locationFilter" ng-options="location for location in residentLocationOptions"><option value="">All locations</option></select>
         <label for="resident-sort">Sort by</label><select id="resident-sort" class="form-control" ng-model="management.sort"><option value="name">Name</option><option value="-experience.currentLevel">Level (highest)</option><option value="serializeId">ID</option></select>
         <div ng-if="!batch.open">
           <button type="button" ng-repeat="d in save.dwellers.dwellers | filter:residentMatches | orderBy:management.sort" ng-click="editDweller(d);" ng-class="{ 'active': dweller == d }" ng-attr-aria-pressed="{{dweller == d ? 'true' : 'false'}}"
-            class="list-group-item">{{ d.name }} {{ d.lastName }}</button>
+            class="list-group-item" ng-attr-aria-label="{{d.name}} {{d.lastName}}" ng-attr-aria-describedby="{{'resident-location-' + $index}}">
+            {{d.name}} {{d.lastName}} <small ng-attr-id="{{'resident-location-' + $index}}" ng-if="residentLocation(d)">· {{residentLocation(d).status}}<span ng-if="residentLocation(d).detail"> · {{residentLocation(d).detail}}</span></small>
+          </button>
         </div>
         <div ng-if="batch.open" class="batch-roster">
           <div class="batch-actions">
@@ -750,6 +753,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div class="dweller_info col-sm-8" ng-hide="!dweller.name || batch.open">
         <button type="button" class="btn btn-default back_button" ng-click="closeDweller()"><span class="glyphicon glyphicon-chevron-left" aria-hidden="true"></span> Back to records</button>
         <h3 class="record-title">{{ dweller.name }} {{ dweller.lastName }}</h3>
+        <button type="button" class="btn btn-default" ng-if="dwellerExpedition()" ng-click="openDwellerExpedition()">View expedition inventory</button>
         <form name="dwellerForm">
           <div class="form-group row">
             <div class="col-sm-4">
@@ -1061,7 +1065,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       </div>
     </div>
 
-    <div class="row box" ng-show="section == 'inventory'">
+    <div class="row box" ng-show="section == 'inventory'" ng-controller="inventoryBatchController" data-history-controls>
       <div class="panel-heading"><span class="eyebrow">07 / SUPPLY DEPOT</span><h2>Vault inventory</h2><p>{{inventoryRows().length}} stored instances. Back up before removing items.</p></div>
       <div class="form-group row">
         <div class="col-sm-3"><label for="inv-type">Category</label><select id="inv-type" class="form-control" ng-model="management.type" ng-change="management.id=''"><option>Weapon</option><option>Outfit</option><option>Junk</option></select></div>
@@ -1118,21 +1122,62 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       </section>
       <h3 class="section-heading">Stored items</h3>
       <label for="inv-search">Filter stored items</label><input id="inv-search" class="form-control" ng-model="management.search" placeholder="Item ID or type">
-      <div class="inventory-scroll" role="region" aria-label="Stored inventory table" tabindex="0"><table class="terminal-table"><thead><tr><th scope="col">Item ID</th><th scope="col">Type</th><th scope="col">Pet name / bonus</th><th scope="col">Action</th></tr></thead><tbody><tr ng-repeat="item in inventoryRows() | filter:management.search track by $index"><td>{{item.id}}</td><td>{{item.type}}</td><td>{{item.extraData.uniqueName}} {{item.extraData.bonusValue}}</td><td><button type="button" class="btn btn-default" ng-attr-aria-label="Remove {{item.id}}" ng-click="removeInventory(item)">Remove</button></td></tr></tbody></table></div>
+      <div class="batch-actions">
+        <button type="button" class="btn btn-default" ng-click="storedItems.selectShown(management.search)" ng-disabled="session.loading || !storedItems.shown(management.search).length">Select shown items</button>
+        <button type="button" class="btn btn-default" ng-click="storedItems.clearSelection()" ng-disabled="!storedItems.count">Clear selection</button>
+        <button type="button" class="btn btn-primary" ng-click="storedItems.review()" ng-disabled="session.loading || !storedItems.count">Preview inventory removal</button>
+        <span aria-live="polite">{{storedItems.count}} selected</span>
+      </div>
+      <p class="batch-error" role="alert" ng-if="storedItems.error">{{storedItems.error}}</p>
+      <p id="stored-removal-status" role="status" ng-if="storedItems.status">{{storedItems.status}}</p>
+      <div class="batch-preview" id="stored-removal-preview" ng-if="storedItems.preview" aria-labelledby="stored-removal-title">
+        <h4 id="stored-removal-title">Remove {{storedItems.preview.count}} stored {{storedItems.preview.count === 1 ? 'item' : 'items'}}</h4>
+        <ul><li ng-repeat="group in storedItems.preview.groups track by $index">{{group.count}} × {{group.label}} ({{group.type}})</li></ul>
+        <p ng-if="storedItems.preview.extra">{{storedItems.preview.extra}} more item groups</p>
+        <button type="button" class="btn btn-primary" ng-click="storedItems.apply()" ng-disabled="session.loading">Apply inventory removal</button>
+      </div>
+      <div class="inventory-scroll" role="region" aria-label="Stored inventory table" tabindex="0">
+        <table class="terminal-table">
+          <thead><tr><th scope="col">Select</th><th scope="col">Item ID</th><th scope="col">Type</th><th scope="col">Pet name / bonus</th><th scope="col">Action</th></tr></thead>
+          <tbody><tr ng-repeat="row in storedItems.shown(management.search) track by row.index">
+            <td><input type="checkbox" ng-checked="storedItems.selected(row.index)" ng-click="storedItems.toggle(row)"
+              ng-disabled="session.loading || !row.selectable" ng-attr-aria-label="Select {{row.item.id}} item {{row.index + 1}}"></td>
+            <td>{{row.item.id}}</td><td>{{row.item.type}}</td><td>{{row.item.extraData.uniqueName}} {{row.item.extraData.bonusValue}}</td>
+            <td><button type="button" class="btn btn-default" ng-attr-aria-label="Remove {{row.item.id}}" ng-click="removeInventory(row.item)">Remove</button></td>
+          </tr></tbody>
+        </table>
+      </div>
     </div>
     <div class="row box terminal-document" ng-show="section == 'missions'" ng-controller="missionController">
-      <div class="panel-heading"><span class="eyebrow">12 / MISSION RECORDS</span><h2>Objectives and quest records</h2><p>Complete or reset objectives, replay completed questline steps, and inspect the vault clock.</p></div>
+      <div class="panel-heading"><span class="eyebrow">12 / MISSION RECORDS</span><h2>Objectives and quest records</h2><p>Edit objective progress, explore quest paths, and inspect the vault clock.</p></div>
       <p class="help-block">Keep an original backup. Changes affect the working save only until you export. In-game behavior has not yet been verified.</p>
       <h3 class="section-heading">Active objectives</h3>
-      <p>Mark an objective ready to collect in game, or reset its saved progress. Rewards are not directly added by this editor.</p>
+      <p>Adjust supported progress counters, mark an objective ready to collect in game, or reset its progress.</p>
       <p ng-if="!missionSlots().length">No supported objective slots found.</p>
       <div class="inventory-scroll" ng-if="missionSlots().length" role="region" aria-label="Objective slots" tabindex="0">
         <table class="terminal-table"><thead><tr><th scope="col">Objective</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
-          <tr ng-repeat="slot in missionSlots() track by $index"><td>{{slot.objective.objectiveID || 'Unknown'}}</td><td>{{slot.objective.completed ? 'Complete' : 'In progress'}}</td><td>
+          <tr ng-repeat="slot in missionSlots() track by $index"><td>{{slot.objective.objectiveID || 'Unknown'}}</td><td>{{slot.objective.completed ? 'Complete' : 'In progress'}}<span ng-if="!slot.objective.completed &amp;&amp; missionObjectiveProgress($index).goal"> · {{missionObjectiveProgress($index).current}} / {{missionObjectiveProgress($index).goal}}</span></td><td>
+            <button type="button" class="btn btn-default" ng-if="missionObjectiveProgress($index).editable" ng-disabled="session.loading" ng-attr-aria-label="Edit progress for objective {{$index + 1}}" ng-click="editMissionProgress($index)">Edit progress</button>
             <button type="button" class="btn btn-default" ng-disabled="slot.objective.completed" ng-attr-aria-label="Complete objective {{$index + 1}}" ng-click="completeMissionObjective($index)">Complete</button>
             <button type="button" class="btn btn-default" ng-attr-aria-label="Reset objective {{$index + 1}}" ng-click="resetMissionObjective($index)">Reset</button>
           </td></tr>
         </tbody></table>
+      </div>
+      <div class="batch-panel" ng-if="mission.progress" aria-labelledby="mission-progress-heading">
+        <h4 id="mission-progress-heading">{{mission.progress.label}}</h4>
+        <label for="mission-progress">Progress toward {{mission.progress.goal}}</label>
+        <input id="mission-progress" class="form-control" type="number" min="0" ng-attr-max="{{mission.progress.goal}}" step="1"
+          ng-model="mission.progress.amount" ng-change="changeMissionProgress()" ng-disabled="session.loading" data-history-controls>
+        <div class="batch-actions">
+          <button type="button" class="btn btn-primary" ng-click="previewMissionProgress()"
+            ng-disabled="session.loading || mission.progress.amount == null">Preview objective progress</button>
+          <button type="button" class="btn btn-default" ng-click="closeMissionProgress()">Cancel</button>
+        </div>
+        <div class="batch-preview" ng-if="mission.progress.preview" id="mission-progress-preview">
+          <p>{{mission.progress.preview.from}} → {{mission.progress.preview.to}} of {{mission.progress.goal}}</p>
+          <p ng-if="mission.progress.preview.completes">The objective will be ready to collect in game.</p>
+          <button type="button" class="btn btn-primary" ng-click="applyMissionProgress()" ng-disabled="session.loading">Apply objective progress</button>
+        </div>
       </div>
       <h3 class="section-heading">Completed quest archive</h3>
       <p>Replay a known non-repeatable questline step by removing its completion record. Later completed quests must be reset first. Active expedition references and unknown quest IDs block the edit. Previously collected rewards are not removed.</p>
@@ -1144,6 +1189,38 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <tr ng-repeat="quest in missionQuestRows() | filter:mission.search track by quest.id"><td>{{quest.title}}<br><small>{{quest.id}}</small></td><td><button type="button" class="btn btn-default" ng-disabled="!quest.replayable" ng-attr-aria-label="Replay {{quest.title}} ({{quest.id}})" ng-click="replayMissionQuest(quest.id)">Replay</button></td></tr>
         </tbody></table></div>
       </div>
+      <section ng-controller="questPathsController" aria-labelledby="quest-path-heading">
+        <h3 class="section-heading" id="quest-path-heading">Quest paths</h3>
+        <div class="form-group row">
+          <label class="col-sm-6" for="quest-path-line">Questline
+            <select id="quest-path-line" class="form-control" ng-model="questPath.line" ng-change="questPath.refresh()" ng-options="line for line in questPath.lines"></select>
+          </label>
+          <label class="col-sm-6" for="quest-path-step">Step
+            <select id="quest-path-step" class="form-control" ng-model="questPath.selected" ng-change="questPath.refresh()" ng-options="step.id as step.title for step in questPath.steps"></select>
+          </label>
+        </div>
+        <div class="batch-preview" ng-if="questPath.current" aria-labelledby="quest-path-selection">
+          <h4 id="quest-path-selection">{{questPath.current.title}}</h4>
+          <p ng-if="questPath.current.recorded === true">Recorded as completed</p>
+          <p ng-if="questPath.current.recorded === false">No completion record</p>
+          <p ng-if="questPath.current.recorded === null">Completion history unavailable</p>
+          <h5>Prerequisites</h5>
+          <p ng-if="!questPath.current.prerequisites.length">No prerequisites in the catalog.</p>
+          <ul ng-if="questPath.current.prerequisites.length" aria-label="Prerequisites">
+            <li ng-repeat="step in questPath.current.prerequisites track by step.id">
+              <button type="button" class="btn btn-default" ng-if="step.line" ng-click="questPath.open(step)">{{step.title}}</button>
+              <span ng-if="!step.line">{{step.title}}</span><small ng-if="step.recorded"> · Completed</small>
+            </li>
+          </ul>
+          <h5>Follow-up quests</h5>
+          <p ng-if="!questPath.current.next.length">No follow-up steps in the catalog.</p>
+          <ul ng-if="questPath.current.next.length" aria-label="Follow-up quests">
+            <li ng-repeat="step in questPath.current.next track by step.id">
+              <button type="button" class="btn btn-default" ng-click="questPath.open(step)">{{step.title}}</button><small ng-if="step.recorded"> · Completed</small>
+            </li>
+          </ul>
+        </div>
+      </section>
       <h3 class="section-heading">Clock diagnostics</h3>
       <p>{{mission.clock.message}}</p><p ng-if="mission.clock.ok && mission.clock.future">Future offset: {{mission.clock.seconds}} seconds.</p>
       <button type="button" class="btn btn-default" ng-click="inspectMissionClock()">Inspect clock</button>
@@ -1275,11 +1352,20 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <button type="button" class="btn btn-primary" ng-click="createResident()">Create resident</button><p class="help-block">Level-one arrivals join the entrance queue (10 maximum). Custom rarity presets set SPECIAL to 1, 4 or 6. Named characters use extracted data.</p>
       <h3 class="section-heading">Survival Guide</h3><label for="guide-category">Collection</label><select id="guide-category" class="form-control" ng-model="management.guide"><option>weapons</option><option>outfits</option><option>dwellers</option><option>pets</option><option>breeds</option><option>junk</option></select>
       <button type="button" class="btn btn-primary" ng-click="collectGuide()">Add missing collection entries</button><p class="help-block">Preserves existing entries and recipes. Marks additions as NEW.</p>
-      <h3 class="section-heading">Statistics &amp; dependency audit</h3>
+      <h3 class="section-heading">Statistics</h3>
       <button type="button" class="btn btn-default" ng-click="exportStatistics()">Export dweller statistics CSV</button>
-      <button type="button" class="btn btn-default" ng-click="auditDependencies()">Audit dweller references</button>
-      <div role="status" aria-atomic="true"><p ng-show="management.auditRan && !management.audit.length">No issues found in checked room and entrance references.</p><p ng-repeat="problem in management.audit track by $index" class="help-block">{{problem}}</p></div>
-      <p class="help-block">Read-only audit, not a complete dependency repair.</p>
+      <section id="save-health" ng-if="fileName &amp;&amp; section == 'management'" ng-controller="saveHealthController" aria-labelledby="save-health-heading">
+        <h3 id="save-health-heading" class="section-heading">Save health</h3>
+        <p>Check saved links between dwellers, robots, rooms, expeditions and tasks.</p>
+        <p id="save-health-summary" role="status">{{saveHealthView.report ? (saveHealthView.report.total ? saveHealthView.report.total + (saveHealthView.report.total === 1 ? ' issue found.' : ' issues found.') : 'No issues found in the checked references.') : saveHealthView.message}}</p>
+        <p ng-if="saveHealthView.report.unavailable.length">Checks unavailable for {{saveHealthView.report.unavailable.join(', ')}}.</p>
+        <p ng-if="saveHealthView.report.total > saveHealthView.report.issues.length">Showing the first {{saveHealthView.report.issues.length}} issues.</p>
+        <ul class="list-unstyled">
+          <li ng-repeat="issue in saveHealthView.report.issues track by $index">
+            {{issue.message}} <code class="session-filename">{{issue.path}}</code>
+          </li>
+        </ul>
+      </section>
     </div>
 
     <div class="row box tools-panel" ng-show="section == 'extras'">
@@ -1401,6 +1487,59 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
         </form>
 
+        <section id="explorer-carried" ng-controller="dwellerCarryController" aria-labelledby="explorer-carried-heading" data-history-controls>
+          <h3 id="explorer-carried-heading" class="section-heading">Carried inventory</h3>
+          <p class="help-block" ng-if="carry.unavailable">{{carry.unavailable}}</p>
+          <div ng-if="carry.report">
+            <p>{{carry.report.used}} of {{carry.report.limit}} carried slots used.</p>
+            <div class="inventory-scroll" ng-if="carry.report.items.length" role="region" aria-label="Carried items" tabindex="0">
+              <table class="terminal-table">
+                <thead><tr><th scope="col">Remove</th><th scope="col">Item ID</th><th scope="col">Type</th></tr></thead>
+                <tbody>
+                  <tr ng-repeat="item in carry.report.items track by item.index">
+                    <td>
+                      <input type="checkbox" ng-if="item.removable" ng-checked="carry.hasSelection(item.index)"
+                        ng-click="carry.toggle(item.index)" ng-disabled="session.loading"
+                        ng-attr-data-carry-remove="{{item.index}}" ng-attr-aria-label="Remove {{item.id}}, item {{item.index + 1}}">
+                      <span ng-if="!item.removable">Protected</span>
+                    </td>
+                    <td>{{item.id}}</td><td>{{item.type}}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="form-group row">
+              <div class="col-sm-4"><label for="carry-type">Add item type</label>
+                <select id="carry-type" class="form-control" ng-model="carry.type" ng-change="carry.changeType()" ng-disabled="session.loading">
+                  <option value="">Leave unchanged</option><option>Weapon</option><option>Outfit</option><option>Junk</option>
+                </select>
+              </div>
+              <div class="col-sm-4"><label for="carry-item">Item</label>
+                <select id="carry-item" class="form-control" ng-model="carry.itemId" ng-change="carry.changed()"
+                  ng-options="item.id as (item.name + ' [' + item.id + ']') for item in carry.choices()" ng-disabled="!carry.type || session.loading">
+                  <option value="">Choose item</option>
+                </select>
+              </div>
+              <div class="col-sm-4"><label for="carry-quantity">Quantity</label>
+                <input id="carry-quantity" class="form-control" type="number" min="1" max="100" step="1"
+                  ng-model="carry.quantity" ng-change="carry.changed()" ng-disabled="!carry.type || session.loading">
+              </div>
+            </div>
+            <button type="button" class="btn btn-default" ng-click="carry.review()"
+              ng-disabled="(carry.type ? !carry.itemId || !carry.quantity : !carry.selectionCount) || session.loading">Preview carried inventory</button>
+            <div class="batch-preview" id="carry-preview" ng-if="carry.preview" aria-labelledby="carry-preview-heading">
+              <h4 id="carry-preview-heading" tabindex="-1">Carried inventory preview</h4>
+              <p>Slots used {{carry.preview.used}} → {{carry.preview.usedAfter}}.</p>
+              <ul>
+                <li ng-if="carry.preview.addition">Add {{carry.preview.addition.quantity}} × {{carry.preview.addition.name}}.</li>
+                <li ng-repeat="item in carry.preview.removed track by $index">Remove {{item.id}} ({{item.type}}).</li>
+              </ul>
+              <button type="button" class="btn btn-primary" ng-click="carry.apply()" ng-disabled="session.loading">Apply carried inventory</button>
+            </div>
+          </div>
+          <p class="batch-error" id="carry-error" role="alert" ng-if="carry.error">{{carry.error}}</p>
+          <p id="carry-status" role="status" tabindex="-1" ng-if="carry.status">{{carry.status}}</p>
+        </section>
       </div>
     </div>
 
@@ -1669,11 +1808,17 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/overseer-catalog.js"></script>
   <script src="js/overseer-ops.js"></script>
   <script src="js/mission-catalog.js"></script>
+  <script src="js/quest-paths.js"></script>
+  <script src="js/objective-catalog.js"></script>
   <script src="js/mission-ops.js"></script>
   <script src="js/save-json.js"></script>
+  <script src="js/inventory-batch.js"></script>
+  <script src="js/save-health.js"></script>
   <script src="js/family-ops.js"></script>
   <script src="js/dweller-batch.js"></script>
+  <script src="js/dweller-location.js"></script>
   <script src="js/vault-room-capacity.js"></script>
+  <script src="js/dweller-carry.js"></script>
   <script src="js/dweller-admission.js"></script>
   <script src="js/pet-customization.js"></script>
   <script src="js/dweller-batch-catalog.js"></script>
@@ -1686,6 +1831,9 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/season-catalog.js"></script>
   <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
+  <script src="js/inventory-batch-controller.js"></script>
+  <script src="js/save-health-controller.js"></script>
+  <script src="js/dweller-carry-controller.js"></script>
   <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>
   <script src="js/new-vault.js"></script>
@@ -1693,6 +1841,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/vault-plan-ui.js"></script>
   <script src="js/vault-room-move-controller.js"></script>
   <script src="js/mission-controller.js"></script>
+  <script src="js/quest-paths-controller.js"></script>
   <script src="js/season-controller.js"></script>
   <script src="js/handy-controller.js"></script>
   <script src="js/family-controller.js"></script>

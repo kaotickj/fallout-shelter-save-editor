@@ -191,14 +191,7 @@ var overseerOps = (function(){
     s.dwellers.dwellers.forEach(d=>rows.push([d.serializeId,d.name,d.lastName,d.rarity,d.experience&&d.experience.currentLevel,d.health&&d.health.healthValue,d.happiness&&d.happiness.happinessValue].concat(Array.from({length:7},(_,i)=>d.stats&&d.stats.stats&&d.stats.stats[i+1]&&d.stats.stats[i+1].value))));
     return rows.map(r=>r.map(cell).join(",")).join("\r\n")+"\r\n";
   }
-  function audit(s){
-    var list=s.dwellers.dwellers,ids=new Set(list.map(d=>d.serializeId)),issues=[];
-    if(ids.size!==list.length)issues.push("Duplicate dweller IDs");
-    (s.dwellerSpawner&&s.dwellerSpawner.dwellersWaiting||[]).forEach(w=>{if(w.charType==="Dweller"&&!ids.has(w.dwellerId))issues.push("Dangling entrance reference: "+w.dwellerId);});
-    (s.vault.rooms||[]).forEach(r=>["dwellers","deadDwellers"].forEach(k=>{if(Array.isArray(r[k]))r[k].forEach(id=>{if(typeof id==="number"&&!ids.has(id))issues.push("Room "+r.deserializeID+" "+k+": missing "+id);});}));
-    return issues;
-  }
-  return {choices:choices,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,audit:audit,
+  return {choices:choices,makeItem:slot,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,
     equipResident:equipResident,maxSpecial:maxSpecial,maxHappiness:maxHappiness,healAll:healAll,
     acceptWaiting:acceptWaiting,eligibleWaiting:eligibleWaiting,unlockRooms:unlockRooms};
 })();

@@ -10,11 +10,42 @@ Independently implemented for the existing AngularJS editor. Functional referenc
 - Duplicate appearance and SPECIAL without duplicating family, equipment, tasks, identity or assignment. Creates a new level-one resident.
 - Search, sort and filter residents, 139 extracted hair/face options, face-mask removal.
 - Append missing Survival Guide entries without altering existing entries or recipe unlocks.
-- CSV statistics export with formula-injection mitigation; read-only room and entrance reference audit.
+- CSV statistics export with formula-injection mitigation and live save-health checks.
 
 Individual level increases on Steam 2.7.0 use the same XP and eligibility checks as batch level increases. The level is applied when you leave the input. Older save formats retain their level field workflow.
 
+## Selected inventory items
+
+In **Inventory**, filter the stored-item list and check individual weapons,
+outfits, junk or pets. **Select shown items** adds the filtered results to the
+selection. Review **Preview inventory removal**, then apply it as one Undo
+step. Identical items retain separate selections and the other stored records
+keep their original values and order.
+
+Choose a solo explorer in **Explorers**, or use **View expedition inventory**
+from that dweller's record. In **Carried inventory**, add catalog weapons,
+outfits or junk and select specific carried items to remove. The preview
+checks the game's 100-slot limit and applies the change as one Undo step.
+This editor supports Normal 2.7.0 expeditions and protects recipe items,
+Ultracite, and assigned gear. Quest and robot expeditions are excluded.
+
+On offline Steam build 25639016, a Chromium export removed two selected vault
+items while preserving the other three, all seven dwellers and the room
+layouts. A solo explorer export removed one Alarm Clock and added two Toy
+Cars while preserving the explorer, the remaining carried item and vault
+storage. Both exports passed explicit saves, cold reload and a second save.
+
+## Save health
+
+Open **Management → Save health** to inspect the working vault. The report identifies duplicate IDs, duplicate room or expedition membership and missing references in room rosters, the entrance queue, expeditions, training, nurseries and supported task fields. Each finding identifies its field with a JSON pointer.
+
+Save health refreshes as the working vault changes. Undo, Redo and reimport refresh the report as well. Unavailable checks are listed separately. The report reads the vault in place and lets **Save vault** export the current data as usual.
+
 ## Selected dweller batch editing
+
+The registry's **Location** filter uses room membership, the entrance queue
+and saved expedition state. The same filter applies to individual and batch
+views. The location display reads the current save without changing it.
 
 Open **Dwellers → Batch edit** and select living adult residents in the vault. **Select visible** adds eligible residents matching the current filters. Fill in the fields to change, review each resident in **Preview batch edit**, and apply the batch. **Undo** restores the entire batch in one step.
 
