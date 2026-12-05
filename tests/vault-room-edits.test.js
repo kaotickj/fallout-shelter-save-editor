@@ -160,11 +160,6 @@ function room(save, id) {
           [nativeType, label, size * 3, level]);
       }
     }
-    const built = edits.prepareBuild(save, {...build, type});
-    const report = edits.inspect(codec.parse(built.after));
-    assert.equal(report.rooms.find(room => room.id === 11).movable, false);
-    const {canMerge, canRemove, canUpgrade} = report.roomEdits[11];
-    assert.deepEqual([canMerge, canRemove, canUpgrade], [false, false, false]);
   }
   assert.equal(codec.stringify(save), before, "training room previews preserve the original vault");
 }
@@ -174,6 +169,47 @@ function specialtyPair(type) {
     {type, row:1, col:10, size:1, level:1},
     {type, row:1, col:13, size:2, level:2}
   ];
+}
+
+for (const [type, nativeType, label] of trainingRooms) {
+  const save = fixture(specialtyPair(type));
+  const [left, right] = save.vault.rooms.filter(record => record.type === nativeType);
+  const id = right.deserializeID;
+  const leftId = left.deserializeID;
+  const before = codec.stringify(save);
+  const {rooms, roomEdits} = edits.inspect(save);
+  assert.equal(rooms.find(record => record.id === id).movable, true, `${type} can move`);
+  assert.deepEqual(roomEdits[id].mergeTargets, [leftId], `${type} can merge with its neighbor`);
+  assert.equal(roomEdits[id].canUpgrade, true);
+  assert.equal(roomEdits[id].canRemove, true);
+
+  const moved = edits.prepare(save, id, 2, 10);
+  const expectedMove = codec.parse(before);
+  Object.assign(room(expectedMove, id), {row:2, col:10});
+  assert.equal(moved.before, before);
+  assert.equal(moved.after, codec.stringify(expectedMove), `${type} move changes only the coordinates`);
+  assert.deepEqual([moved.destination.id, moved.destination.label, moved.destination.width, moved.destination.level],
+    [id, label, 6, 2]);
+
+  const merged = edits.prepareMerge(save, id, leftId);
+  const expected = codec.parse(before);
+  Object.assign(room(expected, id), {col:10, mergeLevel:3});
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, leftId)), 1);
+  assert.equal(merged.before, before);
+  assert.equal(merged.after, codec.stringify(expected), `${type} merge retains the selected ID and higher level`);
+  assert.deepEqual([merged.destination.id, merged.destination.width, merged.destination.level], [id, 9, 2]);
+
+  const upgraded = edits.prepareUpgrade(codec.parse(merged.after), id);
+  room(expected, id).level = 3;
+  assert.equal(upgraded.before, merged.after);
+  assert.equal(upgraded.after, codec.stringify(expected), `${type} upgrade changes only the room level`);
+  assert.throws(() => edits.prepareUpgrade(codec.parse(upgraded.after), id), /maximum upgrade level/);
+
+  const removed = edits.prepareRemove(codec.parse(upgraded.after), id);
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, id)), 1);
+  assert.equal(removed.before, upgraded.after);
+  assert.equal(removed.after, codec.stringify(expected), `${type} removal changes only the room list`);
+  assert.equal(codec.stringify(save), before, "training room previews leave the source vault intact");
 }
 
 for (const [type, nativeType, roomClass, resource] of specialtyRooms) {
@@ -340,4 +376,125 @@ for (const [type, nativeType, , resource] of specialtyRooms.filter(([, , roomCla
   refuses(save => edits.prepare(save, at(save, 13).deserializeID, 1, planner.cols - 5), /beyond the vault grid/, undefined, pair);
 }
 
-console.log("PASS: loaded-vault room edits, exact work and training room builds, and layout, worker and destructive edit guards");
+{
+  const pair = specialtyPair("fitness");
+  const at = (save, col) => save.vault.rooms.find(record => record.type === "SuperRoom2" && record.col === col);
+  const moveTraining = save => edits.prepare(save, at(save, 13).deserializeID, 2, 10);
+  const mergeTraining = save => edits.prepareMerge(save, at(save, 13).deserializeID, at(save, 10).deserializeID);
+  const removeTraining = save => edits.prepareRemove(save, at(save, 13).deserializeID);
+  const upgradeTraining = save => edits.prepareUpgrade(save, at(save, 13).deserializeID);
+  refuses(moveTraining, /unsupported room or upgrade record/, save => { at(save, 13).class = "Production"; }, pair);
+  refuses(upgradeTraining, /would merge with an adjacent room/, save => { at(save, 10).level = 3; }, pair);
+  refuses(save => edits.prepare(save, at(save, 13).deserializeID, 2, 13), /touch a room it can merge with/, undefined,
+    [...pair, {type:"fitness", row:2, col:10, size:1, level:2}]);
+  refuses(moveTraining, /overlaps rocks or reserved terrain/, save => { save.vault.rocks.push({r:2,c:10}); }, pair);
+  refuses(moveTraining, /destination floor with no assigned robot/, save => {
+    save.vault.rooms.find(record => record.type === "Elevator" && record.row === 2).mrHandyList.push(55);
+  }, pair);
+  refuses(save => edits.prepare(save, at(save, 10).deserializeID, 2, 10), /disconnect another room/, undefined, pair);
+  refuses(save => edits.prepareRemove(save, at(save, 10).deserializeID), /disconnect another room/, undefined, pair);
+
+  for (const field of ["slots", "dwellerWithPendingCompleteTraining", "dwellers"]) {
+    const occupied = field === "slots" ? {needLvUp:false, dwellerID:1, taskID:-2} : 1;
+    const occupiedRoom = (save, col) => {
+      save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(item => item.dwellerId !== 1);
+      const trainingRoom = at(save, col);
+      trainingRoom[field].push(occupied);
+      if (field === "dwellers") trainingRoom.currentStateName = "Working";
+    };
+    refuses(removeTraining, /training|worker assignment|vacate/i, save => occupiedRoom(save, 13), pair);
+    refuses(mergeTraining, /training|worker assignment|vacate/i, save => occupiedRoom(save, 13), pair);
+    refuses(mergeTraining, /training|worker assignment|vacate/i, save => occupiedRoom(save, 10), pair);
+  }
+  refuses(removeTraining, /still references/, save => { save.dwellers.actors.push({savedRoom:at(save, 13).deserializeID}); }, pair);
+  refuses(mergeTraining, /still references/, save => { save.dwellers.dwellers[0].savedRoom = at(save, 10).deserializeID; }, pair);
+}
+
+function activeTraining() {
+  const save = fixture(specialtyPair("fitness"));
+  const trainingRoom = save.vault.rooms.find(record => record.type === "SuperRoom2" && record.col === 13);
+  const trainees = save.dwellers.dwellers.slice(0, 2);
+  const pending = save.dwellers.dwellers[2].serializeId;
+  const ids = trainees.map(person => person.serializeId);
+  const admitted = new Set([...ids, pending]);
+  save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(item =>
+    !admitted.has(item.dwellerId));
+  trainingRoom.currentStateName = "Working";
+  trainingRoom.dwellers = ids;
+  trainingRoom.slots = [
+    {needLvUp:false, dwellerID:ids[0], taskID:81},
+    {needLvUp:true, dwellerID:ids[1], taskID:82}
+  ];
+  trainingRoom.dwellerWithPendingCompleteTraining = [pending];
+  save.taskMgr.tasks.push(
+    codec.parse('{"id":81,"startTime":20.01234567890123456789,"endTime":109.9876543210987654321,"paused":false,"rescheduleToOldest":true}'),
+    {id:82, startTime:20, endTime:110, paused:false, rescheduleToOldest:false}
+  );
+  save.taskMgr.id = 82;
+  return {save, trainingRoom, trainees};
+}
+
+{
+  const {save, trainingRoom, trainees} = activeTraining();
+  const id = trainingRoom.deserializeID;
+  const before = codec.stringify(save);
+  const moved = edits.prepare(save, id, 2, 10);
+  const expected = codec.parse(before);
+  Object.assign(room(expected, id), {row:2, col:10});
+  assert.equal(moved.before, before);
+  assert.equal(moved.after, codec.stringify(expected), "move keeps active and pending training data and exact timer tokens");
+  assert.equal(codec.stringify(save), before);
+
+  trainees[0].savedRoom = id;
+  const upgradeBefore = codec.stringify(save);
+  const upgraded = edits.prepareUpgrade(save, id);
+  const expectedUpgrade = codec.parse(upgradeBefore);
+  room(expectedUpgrade, id).level = 3;
+  assert.equal(upgraded.before, upgradeBefore);
+  assert.equal(upgraded.after, codec.stringify(expectedUpgrade), "upgrade keeps active and pending training data and exact timer tokens");
+  assert.throws(() => edits.prepare(save, id, 2, 10), /worker assignment|training/i);
+  assert.equal(codec.stringify(save), upgradeBefore);
+}
+
+{
+  const {save, trainingRoom} = activeTraining();
+  trainingRoom.slots = [];
+  trainingRoom.dwellerWithPendingCompleteTraining = [];
+  save.taskMgr.tasks = [];
+  const id = trainingRoom.deserializeID;
+  const {rooms, roomEdits} = edits.inspect(save);
+  assert.equal(rooms.find(record => record.id === id).movable, true, "trainees can still be walking to a Working room");
+  assert.equal(roomEdits[id].canUpgrade, true);
+  assert.equal(roomEdits[id].canRemove, false);
+  assert.equal(roomEdits[id].canMerge, false);
+}
+
+for (const corrupt of [
+  ({trainingRoom}) => { delete trainingRoom.slots; },
+  ({trainingRoom}) => { trainingRoom.dwellerWithPendingCompleteTraining = {}; },
+  ({trainingRoom}) => { trainingRoom.slots[0].needLvUp = "true"; },
+  ({trainingRoom}) => { trainingRoom.slots[1].dwellerID = trainingRoom.slots[0].dwellerID; },
+  ({trainingRoom}) => { trainingRoom.slots[1].taskID = trainingRoom.slots[0].taskID; },
+  ({save}) => { save.taskMgr.tasks.find(task => task.id === 81).paused = true; },
+  ({save}) => { save.taskMgr.tasks = save.taskMgr.tasks.filter(task => task.id !== 81); },
+  ({save}) => { save.taskMgr.tasks.push(codec.parse('{"id":81.0}')); },
+  ({save}) => { save.taskMgr.tasks.push({id:"81"}); },
+  ({save}) => { room(save, 9).rushTask = 81; },
+  ({save}) => { save.vault.roomConsumption.taskIdOnline = "81"; },
+  ({save}) => { save.vault.emergencyData.randomEventTaskId = 81; },
+  ({save, trainingRoom}) => {
+    const other = save.vault.rooms.find(record => record.type === "SuperRoom2" && record !== trainingRoom);
+    other.slots.push({needLvUp:false, dwellerID:4, taskID:81});
+  }
+]) {
+  const input = activeTraining();
+  corrupt(input);
+  const {save, trainingRoom} = input;
+  const id = trainingRoom.deserializeID;
+  const before = codec.stringify(save);
+  assert.throws(() => edits.prepare(save, id, 2, 10), /training/i);
+  assert.throws(() => edits.prepareUpgrade(save, id), /training/i);
+  assert.equal(codec.stringify(save), before, "blocked edits leave the malformed training save intact");
+}
+
+console.log("PASS: loaded-vault room builds and edits, exact training room saves, and layout, worker and destructive edit guards");
