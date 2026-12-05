@@ -49,11 +49,12 @@ Open **Vault planner → Edit existing vault** and choose an **Action**. The
 preview marks the affected footprint. Apply the edit to record one Undo step,
 then select **Save vault** to download the encrypted save.
 
-- **Build room** places any of the 12 types supported by New Vault. Choose
+- **Build room** places any of the 19 types supported by New Vault. Choose
   Elevator, Living Quarters, Storage, Power Generator, Diner, Water Treatment,
-  Nuclear Reactor, Garden, Water Purification, Nuka-Cola Bottler, Medbay or
-  Science Lab. Choose a location and the size and level supported by the room
-  type. Each new room receives a new room ID.
+  Nuclear Reactor, Garden, Water Purification, Nuka-Cola Bottler, Medbay,
+  Science Lab or one of the seven [SPECIAL training rooms](#special-training-rooms).
+  Choose a location and the size and level supported by the room type. Each
+  new room receives a new room ID.
 - **Merge rooms** combines two adjacent, empty rooms of the same supported
   type and at most three units in total. The merged room uses the higher
   upgrade level and keeps the selected room's ID, which is shown in the preview.
@@ -171,10 +172,10 @@ through the reload.
 2. Connect rooms to the entrance with elevators. New Vault supports sizes and
    upgrade levels 1–3 for Living Quarters, Storage, Power Generators, Diners,
    Water Treatment, Nuclear Reactors, Gardens, Water Purification, Nuka-Cola
-   Bottlers, Medbay and Science Lab. When neighbors of the same type and level have a
-   combined size of three or less, merge them in the plan or separate them
-   before exporting. Avoid rocks and the reserved area to the left of the
-   entrance.
+   Bottlers, Medbays, Science Labs and all seven [SPECIAL training rooms](#special-training-rooms).
+   When neighbors of the same type and level have a combined size of three or
+   less, merge them in the plan or separate them before exporting. Avoid rocks
+   and the reserved area to the left of the entrance.
 3. Under **Starting dweller assignments**, choose a production or consumable
    room for each dweller you want to admit. Each room shows its occupied worker
    slots and the dweller's relevant SPECIAL stat. Living Quarters provide the
@@ -233,3 +234,35 @@ waiting. Nuclear Reactor produced Energy, Garden produced Food, Water
 Purification produced Water, and Nuka-Cola Bottler produced Food and Water.
 Medbay produced Stimpaks and Science Lab produced RadAway. Some rooms lost
 power as the starter reserves fell. Their assignments persisted.
+
+## SPECIAL training rooms
+
+In **New Vault**, add training rooms to the draft before choosing **Download
+playable vault**. In **Edit existing vault**, choose **Build room**, then
+preview and apply each placement before choosing **Save vault**. Both pickers
+show the SPECIAL stat beside the room name, and both support widths and
+upgrade levels 1–3.
+
+| SPECIAL stat | Room |
+| --- | --- |
+| Strength | Weight Room |
+| Perception | Armory |
+| Endurance | Fitness Room |
+| Charisma | Lounge |
+| Intelligence | Classroom |
+| Agility | Athletics Room |
+| Luck | Game Room |
+
+Training rooms start idle and empty. Assign dwellers to train in Fallout
+Shelter after loading the exported save.
+
+Two encrypted Chromium downloads passed in-game saves, clean exits and
+fresh-process reloads in offline Steam build 25639016. One came from New Vault.
+The other added the training rooms to an existing game-saved Normal vault.
+Each kept all seven training room IDs, classes, positions, widths and levels,
+as well as the control assignment and six waiting dwellers. Some training
+rooms lost power as the disposable vaults ran low on Energy.
+
+In a separate in-game check, assigning a dweller to the exported Fitness
+Room started Endurance training. The room saved the dweller's training slot
+and active task after a cold reload.

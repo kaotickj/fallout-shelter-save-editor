@@ -261,8 +261,8 @@
   }
 
   const n = id => el(id).value.trim() === "" ? NaN : Number(el(id).value);
-  for (const [type, room] of Object.entries(core.catalog)) {
-    if (type !== "entrance") el("type").add(option(room.label, type));
+  for (const type of Object.keys(core.catalog)) {
+    if (type !== "entrance") el("type").add(option(core.optionLabel(type), type));
   }
   el("selected").addEventListener("change", () => chooseRoom(n("selected"), true));
   el("add").addEventListener("click", () => attempt(() => {
