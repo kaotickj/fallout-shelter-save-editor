@@ -1,9 +1,9 @@
-/* Move one ordinary production room in a loaded Normal vault. */
+/* Prepare exact layout edits for a loaded Normal vault. */
 (function (root, factory) {
   "use strict";
   if (typeof module === "object" && module.exports) module.exports = factory;
-  else root.vaultRoomMove = factory(root.vaultPlan, root.saveJSON, root.handyOps);
-}(typeof globalThis === "object" ? globalThis : this, function (planner, codec, geometry) {
+  else root.vaultRoomMove = factory(root.vaultPlan, root.saveJSON, root.handyOps, root.newVault);
+}(typeof globalThis === "object" ? globalThis : this, function (planner, codec, geometry, roomFactory) {
   "use strict";
 
   const production = new Map([
@@ -18,6 +18,16 @@
   ]);
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
+  const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
+    const {label, maxSize, maxLevel} = planner.catalog[type];
+    return Object.freeze({type, label, maxSize, maxLevel});
+  }));
+  const productionFields = new Set([
+    "emergencyDone", "type", "class", "mergeLevel", "row", "col", "power", "roomHealth", "mrHandyList",
+    "rushTask", "level", "dwellers", "deadDwellers", "currentStateName", "currentState", "deserializeID",
+    "assignedDecoration", "roomVisibility", "roomOutline", "storage", "numberOfProductionCycle",
+    "ExperienceRewardIsDirty"
+  ]);
   const record = value => !!value && typeof value === "object" && !Array.isArray(value);
   const own = (owner, key) => Object.hasOwn(owner, key);
   const ready = room => room.currentStateName === "Idle" || room.currentStateName === "Working";
@@ -30,6 +40,15 @@
     const value = owner?.[key];
     return Number.isSafeInteger(value) && value >= min && value <= max &&
       codec.numberToken(owner, key) === String(value);
+  }
+
+  function zero(owner, key) {
+    return owner?.[key] === 0 && /^-?0(?:\.0+)?(?:e[+-]?\d+)?$/i.test(codec.numberToken(owner, key));
+  }
+
+  function emptyResources(resources) {
+    return record(resources) && Object.keys(resources).length > 0 &&
+      Object.keys(resources).every(key => zero(resources, key));
   }
 
   function collectWorkers(save, rooms) {
@@ -143,7 +162,7 @@
     const vault = save?.vault;
     requireValid(typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" &&
       vault?.VaultMode === "Normal" && [save.seasonId, vault.seasonId].every(id => id == null || id === ""),
-      "Existing room moves support Normal Fallout Shelter 2.7.0 vaults.");
+      "Existing room edits support Normal Fallout Shelter 2.7.0 vaults.");
     requireValid(Array.isArray(vault.rooms) && vault.rooms.every(room => record(room) && Array.isArray(room.mrHandyList) &&
       room.mrHandyList.every((_, index) => integer(room.mrHandyList, index, 0))),
       "The vault contains an invalid room record or robot assignment list.");
@@ -153,19 +172,131 @@
     const terrain = readTerrain(vault);
     const workers = collectWorkers(save, vault.rooms);
     const tasks = readTasks(save);
-    const rooms = grid.entries.map(entry => {
-      const {room, width} = entry;
-      const reason = reasonFor(room, vault, grid, entry, workers, tasks);
-      return {id:room.deserializeID, row:room.row, col:room.col, width, type:room.type,
-        label:labels.get(room.type) || room.type, movable:!reason, reason,
-        level:room.level, size:["Entrance", "Elevator"].includes(room.type) ? 1 : room.mergeLevel};
-    }).sort((a, b) => a.row - b.row || a.col - b.col);
+    const rooms = grid.entries.map(entry =>
+      describe(entry.room, entry.width, reasonFor(entry.room, vault, grid, entry, workers, tasks))
+    ).sort((a, b) => a.row - b.row || a.col - b.col);
     return {rooms, terrain, grid};
   }
 
+  function describe(room, width, reason) {
+    return {id:room.deserializeID, row:room.row, col:room.col, width, type:room.type,
+      label:labels.get(room.type) || room.type, movable:!reason, reason,
+      level:room.level, size:["Entrance", "Elevator"].includes(room.type) ? 1 : room.mergeLevel};
+  }
+
+  function referencedRooms(save) {
+    const ids = new Set();
+    function add(value) {
+      if (typeof value !== "number" && typeof value !== "string") return;
+      const id = Number(value);
+      if (Number.isSafeInteger(id) && id >= 0) ids.add(id);
+    }
+    for (const resident of save.dwellers.dwellers) add(resident?.savedRoom);
+    if (Array.isArray(save.dwellers.actors)) {
+      for (const actor of save.dwellers.actors) add(actor?.savedRoom);
+    }
+    const happiness = save.happinessManager;
+    for (const key of Object.keys(happiness || {})) {
+      if (/^room\d+$/.test(key)) add(key.slice(4));
+    }
+    if (Array.isArray(happiness?.rooms)) happiness.rooms.forEach(add);
+
+    // Kill-enemy requirements serialize each vault room in which a weapon was used.
+    const pending = [save.objectiveMgr];
+    while (pending.length) {
+      const value = pending.pop();
+      if (Array.isArray(value)) {
+        for (const item of value) pending.push(item);
+      } else if (record(value)) {
+        if (Array.isArray(value.usedWeapons)) value.usedWeapons.forEach(add);
+        for (const item of Object.values(value)) pending.push(item);
+      }
+    }
+    return ids;
+  }
+
+  function editReason(room, source, references) {
+    if (!production.has(room.type) || room.class !== "Production")
+      return "Merging and removing support ordinary production rooms.";
+    if (source.reason) return source.reason;
+    if (room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length)
+      return "Vacate the room and finish production in the game before merging or removing it.";
+    if (references.has(source.id)) return "A dweller, happiness event, or objective still references this room.";
+    if (room.assignedDecoration !== "")
+      return "Clear assigned decorations in the game before editing this room.";
+    if (!zero(room.roomHealth, "damageValue"))
+      return "Repair the room in the game before merging or removing it.";
+    if (!emptyResources(room.storage?.resources) || !emptyResources(room.storage?.bonus))
+      return "Collect the room's stored production and bonus resources in the game first.";
+    // Cycle counts and rush flags belong to the room. Pending rush XP is serialized on the dweller.
+    const cycles = room.numberOfProductionCycle;
+    if (!Number.isSafeInteger(cycles) || cycles < 0 ||
+        !/^\d+(?:\.0+)?$/.test(codec.numberToken(room, "numberOfProductionCycle")) ||
+        typeof room.ExperienceRewardIsDirty !== "boolean")
+      return "This room has an unsupported production history record.";
+    if (Object.keys(room).some(key => !productionFields.has(key)) ||
+        room.roomVisibility !== false ||
+        Object.keys(room.currentState).some(key => key !== "taskId") ||
+        !record(room.roomHealth) || !Number.isFinite(room.roomHealth.initialValue) ||
+        Object.keys(room.roomHealth).some(key => !["damageValue", "initialValue"].includes(key)) ||
+        Object.keys(room.storage).some(key => !["resources", "bonus"].includes(key)))
+      return "This room has unsupported saved state.";
+    return "";
+  }
+
+  function touching(first, second) {
+    return first.row === second.row &&
+      (first.col + first.width === second.col || second.col + second.width === first.col);
+  }
+
+  function mergeNeighbor(destination, rooms, excluded) {
+    return destination.type !== "Elevator" && rooms.some(other =>
+      !excluded.has(other.id) && other.type === destination.type && other.level === destination.level &&
+      other.size + destination.size <= 3 && touching(other, destination));
+  }
+
+  function mergedRoom(source, other) {
+    return {...source, col:Math.min(source.col, other.col), width:source.width + other.width,
+      size:source.size + other.size, level:Math.max(source.level, other.level)};
+  }
+
   function inspect(save) {
-    const {rooms, terrain} = layout(save);
-    return {rooms, terrain};
+    const {rooms, terrain, grid} = layout(save);
+    const references = referencedRooms(save);
+    const records = new Map(grid.entries.map(({room}) => [room.deserializeID, room]));
+    const reasons = new Map(rooms.map(room => [room.id, editReason(records.get(room.id), room, references)]));
+    const roomEdits = Object.fromEntries(rooms.map(room => {
+      const reason = reasons.get(room.id);
+      const mergeTargets = reason ? [] : rooms.filter(other =>
+        !reasons.get(other.id) && other.type === room.type && room.size + other.size <= 3 &&
+        touching(room, other) && !mergeNeighbor(mergedRoom(room, other), rooms, new Set([room.id, other.id]))
+      ).map(other => other.id);
+      return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!reason, editReason:reason, mergeTargets}];
+    }));
+    return {rooms, terrain, buildOptions, roomEdits};
+  }
+
+  function checkPlacement({row, col, width}, terrain, grid) {
+    requireValid(Number.isInteger(row) && row >= 0 && row < planner.rows &&
+      Number.isInteger(col) && col >= 0 && col + width <= planner.cols,
+      "The destination would extend beyond the vault grid.");
+    requireValid(!grid.robotCounts.get(row), "Choose a destination floor with no assigned robot.");
+    requireValid(!terrain.some(tile => tile.row === row && tile.col >= col && tile.col < col + width),
+      "The destination overlaps rocks or reserved terrain.");
+  }
+
+  function checkOverlap({row, col, width}, rooms, excluded) {
+    requireValid(!rooms.some(other => !excluded.has(other.id) && other.row === row &&
+      other.col < col + width && other.col + other.width > col), "The destination overlaps another room.");
+  }
+
+  function checkReachable(vault, grid, destinationId, removedId, disconnectMessage) {
+    const newGrid = geometry.roomGeometry(vault);
+    const reachable = new Set([...newGrid.reachable].map(entry => entry.room.deserializeID));
+    requireValid(destinationId === null || reachable.has(destinationId),
+      "Connect the destination to the vault entrance through existing rooms or elevators.");
+    requireValid([...grid.reachable].every(({room}) => room.deserializeID === removedId || reachable.has(room.deserializeID)),
+      disconnectMessage);
   }
 
   function prepare(save, roomId, row, col) {
@@ -173,31 +304,92 @@
     const source = rooms.find(room => room.id === roomId);
     requireValid(source, "Select a room in the current vault.");
     requireValid(source.movable, source.reason);
-    requireValid(Number.isInteger(row) && row >= 0 && row < planner.rows &&
-      Number.isInteger(col) && col >= 0 && col + source.width <= planner.cols,
-      "The destination would extend beyond the vault grid.");
     requireValid(row !== source.row || col !== source.col, "Choose a different location for this room.");
-    requireValid(!grid.robotCounts.get(row), "Choose a destination floor with no assigned robot.");
-    requireValid(!terrain.some(tile => tile.row === row && tile.col >= col && tile.col < col + source.width),
-      "The destination overlaps rocks or reserved terrain.");
-    const placement = grid.entries.find(({room}) => room.deserializeID === roomId);
-    requireValid(!rooms.some(other => other.id !== roomId && other.row === row &&
-      other.col < col + source.width && other.col + other.width > col), "The destination overlaps another room.");
-    requireValid(!rooms.some(other => other.id !== roomId && other.row === row && other.type === source.type &&
-      other.level === source.level && other.size + source.size <= 3 &&
-      (other.col + other.width === col || col + source.width === other.col)),
+    const destination = {...source, row, col};
+    const excluded = new Set([roomId]);
+    checkPlacement(destination, terrain, grid);
+    checkOverlap(destination, rooms, excluded);
+    requireValid(!mergeNeighbor(destination, rooms, excluded),
       "The destination would touch a room it can merge with. Choose another location.");
+    const placement = grid.entries.find(({room}) => room.deserializeID === roomId);
 
     const before = codec.stringify(save);
     const next = codec.parse(before);
     Object.assign(next.vault.rooms[placement.index], {row, col});
-    const newGrid = geometry.roomGeometry(next.vault);
-    const reachable = new Set([...newGrid.reachable].map(entry => entry.room.deserializeID));
-    requireValid(reachable.has(roomId), "Connect the destination to the vault entrance through existing rooms or elevators.");
-    requireValid([...grid.reachable].every(entry => reachable.has(entry.room.deserializeID)),
+    checkReachable(next.vault, grid, roomId, null,
       "This move would disconnect another room from the vault entrance.");
-    return {before, after:codec.stringify(next), source, destination:{...source, row, col}};
+    return {before, after:codec.stringify(next), source, destination};
   }
 
-  return Object.freeze({inspect, prepare});
+  function prepareBuild(save, plan) {
+    const {rooms, terrain, grid} = layout(save);
+    const option = buildOptions.find(item => item.type === plan?.type);
+    requireValid(option, "Select a supported room type to build.");
+    const {type, row, col, size, level} = plan;
+    requireValid(Number.isInteger(size) && size >= 1 && size <= option.maxSize &&
+      Number.isInteger(level) && level >= 1 && level <= option.maxLevel,
+      "Choose a supported room size and upgrade level.");
+    requireValid(save.vault.emergencyData?.active === false, "Resolve the vault incident in the game before building rooms.");
+    const counter = save.constructMgr?.roomDeserializeID;
+    requireValid(integer(save.constructMgr, "roomDeserializeID", 0, Number.MAX_SAFE_INTEGER - 1) &&
+      save.vault.rooms.every(room => room.deserializeID <= counter) && !referencedRooms(save).has(counter + 1),
+      "The vault has an invalid or conflicting room ID counter.");
+    const resources = save.vault.storage?.resources;
+    requireValid(record(resources) && Object.keys(resources).length > 0, "The vault resource ledger is unavailable.");
+    const room = roomFactory.createRoom({type, row, col, size, level}, counter + 1, Object.keys(resources));
+    const destination = describe(room, planner.width(plan), production.has(room.type) ? "" : "Moves support ordinary production rooms.");
+    const excluded = new Set();
+    checkPlacement(destination, terrain, grid);
+    checkOverlap(destination, rooms, excluded);
+    requireValid(!mergeNeighbor(destination, rooms, excluded),
+      "The destination would touch a room it can merge with. Choose another location.");
+
+    const before = codec.stringify(save);
+    const next = codec.parse(before);
+    next.constructMgr.roomDeserializeID = room.deserializeID;
+    next.vault.rooms.push(room);
+    checkReachable(next.vault, grid, room.deserializeID, null, "This build would disconnect another room.");
+    return {before, after:codec.stringify(next), destination};
+  }
+
+  function selectEditable(layout, id, references) {
+    const source = layout.rooms.find(room => room.id === id);
+    requireValid(source, "Select a room in the current vault.");
+    const entry = layout.grid.entries.find(({room}) => room.deserializeID === id);
+    const reason = editReason(entry.room, source, references);
+    requireValid(!reason, reason);
+    return {source, entry};
+  }
+
+  function prepareMerge(save, roomId, otherId) {
+    const current = layout(save);
+    const references = referencedRooms(save);
+    const {source, entry} = selectEditable(current, roomId, references);
+    const {source:other, entry:partner} = selectEditable(current, otherId, references);
+    requireValid(source.type === other.type && touching(source, other),
+      "Choose an adjacent room of the same type on this floor.");
+    requireValid(source.size + other.size <= 3, "A merged room can have at most three units.");
+    const destination = mergedRoom(source, other);
+    requireValid(!mergeNeighbor(destination, current.rooms, new Set([roomId, otherId])),
+      "The result would touch another room it can merge with.");
+
+    const before = codec.stringify(save);
+    const next = codec.parse(before);
+    Object.assign(next.vault.rooms[entry.index], {col:destination.col, mergeLevel:destination.size, level:destination.level});
+    next.vault.rooms.splice(partner.index, 1);
+    checkReachable(next.vault, current.grid, roomId, otherId, "This merge would disconnect another room from the vault entrance.");
+    return {before, after:codec.stringify(next), source, destination, other};
+  }
+
+  function prepareRemove(save, roomId) {
+    const current = layout(save);
+    const {source, entry} = selectEditable(current, roomId, referencedRooms(save));
+    const before = codec.stringify(save);
+    const next = codec.parse(before);
+    next.vault.rooms.splice(entry.index, 1);
+    checkReachable(next.vault, current.grid, null, roomId, "This removal would disconnect another room from the vault entrance.");
+    return {before, after:codec.stringify(next), source};
+  }
+
+  return Object.freeze({inspect, prepare, prepareBuild, prepareMerge, prepareRemove});
 }));

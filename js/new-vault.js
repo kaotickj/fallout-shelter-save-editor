@@ -176,6 +176,8 @@
   return Object.freeze({
     starterPlan: text => planFromStarter(starter(text)),
     layoutRules: text => layoutRules(starter(text)),
-    compile
+    compile,
+    createRoom,
+    buildTypes: Object.freeze(Object.keys(supported))
   });
 }));

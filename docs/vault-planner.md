@@ -43,6 +43,36 @@ fresh launches and four explicit saves. Stored Energy increased from 0.52 to
 2.45 during the test. The other room placements, residents and five waiting
 dwellers matched the control.
 
+## Build, merge or remove rooms in an existing vault
+
+Open **Vault planner → Edit existing vault** and choose an **Action**. The
+preview marks the affected footprint. Apply the edit to record one Undo step,
+then select **Save vault** to download the encrypted save.
+
+- **Build room** places an Elevator, Living Quarters, Power Generator, Diner,
+  Water Treatment or Storage room. Choose the location and the size and level
+  supported by that room type. Each new room receives a new room ID.
+- **Merge rooms** combines two adjacent, empty production rooms of the same
+  type and at most three units in total. The merged room uses the higher
+  upgrade level and keeps the selected room's ID, which is shown in the preview.
+- **Remove room** removes an eligible empty production room. The planner
+  blocks removal if it would cut off another room.
+
+These actions support Normal Fallout Shelter 2.7.0 saves and preserve Caps,
+unlock records and objectives in the export. The planner checks terrain,
+overlaps, connectivity and unintended merges. Merge and removal require idle
+production rooms with empty storage and no active references to the room.
+Resolve any vault incident and move robot patrols off the affected floor before
+editing.
+
+Offline Steam testing on build 25639016 verified three encrypted browser
+exports through in-game saves and fresh-process reloads. A new double-width,
+level-two Storage room increased inventory capacity from 10 to 45 slots. Two
+adjacent Water Treatment rooms became one double-width, level-two room and
+retained the selected room ID. An empty Diner was removed. Each case preserved
+the other room placements, the seven dweller records and the six-entry waiting
+queue.
+
 ## Download a playable Normal vault
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at

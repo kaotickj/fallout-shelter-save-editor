@@ -22,7 +22,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Preview and move an eligible Mr. Handy to another connected floor. [Mr. Handy floor assignment](docs/mr-handy-tools.md#move-a-mr-handy-to-another-floor)
 - Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load. The [Vault Planner](docs/vault-planner.md) supports layouts for new vaults.
-- Preview and move supported production rooms in an existing vault, with terrain and connectivity checks. [Existing vault moves](docs/vault-planner.md#move-a-room-in-an-existing-vault)
+- Build supported rooms and move, merge or remove eligible production rooms in an existing vault. [Existing vault room edits](docs/vault-planner.md#build-merge-or-remove-rooms-in-an-existing-vault)
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).
 - Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
