@@ -106,7 +106,7 @@ refuses("power", /worker assignment/, ({save, power}) => {
 refuses("power", /worker assignment/, ({save, water}) => {
   save.dwellers.dwellers[0].savedRoom = water.deserializeID;
 });
-refuses("power", /upgrades support/i, ({power}) => { power.type = "MedBay"; power.class = "Consumable"; });
+refuses("power", /unsupported upgrade record/, ({power}) => { power.type = "MedBay"; });
 
 {
   const {save, storage} = fixture();

@@ -10,18 +10,20 @@
 }(typeof globalThis === "object" ? globalThis : this, function (planner, codec, geometry, roomFactory, capacityModel) {
   "use strict";
 
-  const production = new Map([
+  const workRoomLabels = new Map([
     ["Geothermal", planner.catalog.power.label], ["Cafeteria", planner.catalog.diner.label],
-    ["WaterPlant", planner.catalog.water.label], ["Energy2", "Nuclear reactor"],
-    ["Hydroponic", "Garden"], ["Water2", "Water purification"], ["NukaCola", "Nuka-Cola bottler"],
-    ["MedBay", "Medbay"], ["ScienceLab", "Science lab"]
+    ["WaterPlant", planner.catalog.water.label], ["Energy2", planner.catalog.reactor.label],
+    ["Hydroponic", planner.catalog.garden.label], ["Water2", planner.catalog.purification.label],
+    ["NukaCola", planner.catalog.bottler.label], ["MedBay", planner.catalog.medbay.label],
+    ["ScienceLab", planner.catalog.science.label]
   ]);
   const labels = new Map([
-    ...production, ["Entrance", planner.catalog.entrance.label], ["Elevator", planner.catalog.elevator.label],
+    ...workRoomLabels, ["Entrance", planner.catalog.entrance.label], ["Elevator", planner.catalog.elevator.label],
     ["LivingQuarters", planner.catalog.living.label], ["Storage", planner.catalog.storage.label]
   ]);
   const consumableTypes = new Set(["MedBay", "ScienceLab"]);
   const facilityTypes = new Set(["LivingQuarters", "Storage"]);
+  const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, Storage and Living Quarters.";
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
@@ -33,6 +35,7 @@
     "rushTask", "level", "dwellers", "deadDwellers", "currentStateName", "currentState", "deserializeID",
     "assignedDecoration", "roomVisibility", "roomOutline"
   ];
+  // Production and Consumable rooms share the same saved storage and production fields.
   const productionFields = new Set([...roomFields, "storage", "numberOfProductionCycle", "ExperienceRewardIsDirty"]);
   const facilityFields = new Map([
     ["Storage", new Set(roomFields)], ["LivingQuarters", new Set([...roomFields, "children", "partners"])]
@@ -140,10 +143,15 @@
     return terrain;
   }
 
+  function editableClass(type) {
+    if (facilityTypes.has(type)) return "Facility";
+    if (consumableTypes.has(type)) return "Consumable";
+    if (workRoomLabels.has(type)) return "Production";
+  }
+
   function reasonFor(room, vault, grid, entry, workers, tasks) {
-    const facility = facilityTypes.has(room.type);
-    if (!facility && !production.has(room.type)) return "Moves support ordinary production rooms, Storage and Living Quarters.";
-    const supportedClass = facility ? "Facility" : consumableTypes.has(room.type) ? "Consumable" : "Production";
+    const supportedClass = editableClass(room.type);
+    if (!supportedClass) return "Moves support " + editableRoomTypes;
     if (room.class !== supportedClass || !integer(room, "level", 1, 3) || room.roomOutline !== false)
       return "This room has an unsupported room or upgrade record.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before moving rooms.";
@@ -151,7 +159,7 @@
       return "The room must be connected, powered, and idle or working.";
     if (grid.robotCounts.has(room.row) && grid.robotCounts.get(room.row) > 0)
       return "Move the robot off this floor in the game before changing its patrol layout.";
-    if (facility) {
+    if (supportedClass === "Facility") {
       const reason = facilityStateReason(room);
       if (reason) return reason;
       return roomStateReason(room, vault, workers, tasks, room.deserializeID);
@@ -257,10 +265,10 @@
   }
 
   function editReason(room, source, references) {
-    const facility = facilityTypes.has(room.type);
-    if (!facility && (!production.has(room.type) || room.class !== "Production"))
-      return "Merging and removing support ordinary production rooms, Storage and Living Quarters.";
+    const supportedClass = editableClass(room.type);
+    if (!supportedClass) return "Merging and removing support " + editableRoomTypes;
     if (source.reason) return source.reason;
+    const facility = supportedClass === "Facility";
     if (room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length)
       return "Vacate the room and finish production in the game before merging or removing it.";
     if (references.has(source.id)) return "A dweller, happiness event, or objective still references this room.";
@@ -335,11 +343,11 @@
 
   function upgradeReason(entry, destination, vault, current) {
     const {room} = entry;
-    const facility = facilityTypes.has(room.type);
-    if (facility ? room.class !== "Facility" : room.class !== "Production" ||
-        !production.has(room.type) || consumableTypes.has(room.type))
-      return "Upgrades support ordinary production rooms, Storage and Living Quarters.";
-    if (!integer(room, "level", 1, 3) || room.roomOutline !== false || room.roomVisibility !== false)
+    const supportedClass = editableClass(room.type);
+    if (!supportedClass) return "Upgrades support " + editableRoomTypes;
+    const facility = supportedClass === "Facility";
+    if (room.class !== supportedClass || !integer(room, "level", 1, 3) ||
+        room.roomOutline !== false || room.roomVisibility !== false)
       return "This room has an unsupported upgrade record.";
     if (room.level === 3) return "This room is already at the maximum upgrade level.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before upgrading rooms.";
@@ -449,8 +457,7 @@
     const resources = save.vault.storage?.resources;
     requireValid(record(resources) && Object.keys(resources).length > 0, "The vault resource ledger is unavailable.");
     const room = roomFactory.createRoom({type, row, col, size, level}, counter + 1, Object.keys(resources));
-    const movable = production.has(room.type) || facilityTypes.has(room.type);
-    const destination = describe(room, planner.width(plan), movable ? "" : "Moves support ordinary production rooms, Storage and Living Quarters.");
+    const destination = describe(room, planner.width(plan), editableClass(room.type) ? "" : "Moves support " + editableRoomTypes);
     const excluded = new Set();
     checkPlacement(destination, terrain, grid);
     checkOverlap(destination, rooms, excluded);

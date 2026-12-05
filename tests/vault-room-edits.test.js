@@ -12,6 +12,11 @@ const newVault = require("../js/new-vault.js")(planner, codec);
 const edits = require("../js/vault-room-move.js")(planner, codec, geometry, newVault);
 const starter = read("presets/PlannerStarter.json");
 const build = {type:"storage", row:1, col:10, size:2, level:2};
+const specialtyRooms = [
+  ["reactor", "Energy2", "Production", "Energy"], ["garden", "Hydroponic", "Production", "Food"],
+  ["purification", "Water2", "Production", "Water"], ["bottler", "NukaCola", "Production", "Food"],
+  ["medbay", "MedBay", "Consumable", "StimPack"], ["science", "ScienceLab", "Consumable", "RadAway"]
+];
 
 function fixture(extra = []) {
   const rooms = [
@@ -101,13 +106,8 @@ function room(save, id) {
 {
   const save = fixture();
   const before = codec.stringify(save);
-  const roomTypes = [
-    ["reactor", "Energy2", "Production"], ["garden", "Hydroponic", "Production"],
-    ["purification", "Water2", "Production"], ["bottler", "NukaCola", "Production"],
-    ["medbay", "MedBay", "Consumable"], ["science", "ScienceLab", "Consumable"]
-  ];
   const emptyResources = Object.fromEntries(Object.keys(save.vault.storage.resources).map(key => [key, 0]));
-  for (const [type, nativeType, roomClass] of roomTypes) {
+  for (const [type, nativeType, roomClass] of specialtyRooms) {
     for (const size of [1, 2, 3]) {
       for (const level of [1, 2, 3]) {
         const expected = codec.parse(before);
@@ -128,6 +128,74 @@ function room(save, id) {
     }
   }
   assert.equal(codec.stringify(save), before, "new room previews preserve the original vault");
+}
+
+function specialtyPair(type) {
+  return [
+    {type, row:1, col:10, size:1, level:1},
+    {type, row:1, col:13, size:2, level:2}
+  ];
+}
+
+for (const [type, nativeType, roomClass, resource] of specialtyRooms) {
+  const save = fixture(specialtyPair(type));
+  const [left, right] = save.vault.rooms.filter(record => record.type === nativeType);
+  const id = right.deserializeID;
+  const leftId = left.deserializeID;
+  right.numberOfProductionCycle = 9;
+  right.ExperienceRewardIsDirty = true;
+  save.vault.storage.resources[resource] = 23;
+  const before = codec.stringify(save);
+  const info = edits.inspect(save);
+  assert.equal(info.rooms.find(record => record.id === id).movable, true, `${type} can move`);
+  assert.deepEqual(info.roomEdits[id].mergeTargets, [leftId], `${type} can merge with its neighbor`);
+  assert.equal(info.roomEdits[id].canUpgrade, true);
+  assert.equal(info.roomEdits[id].canRemove, true);
+
+  const merged = edits.prepareMerge(save, id, leftId);
+  const expected = codec.parse(before);
+  Object.assign(room(expected, id), {col:10, mergeLevel:3});
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, leftId)), 1);
+  assert.equal(merged.before, before);
+  assert.equal(merged.after, codec.stringify(expected), `${type} merge keeps the selected room and its history`);
+  assert.deepEqual([merged.destination.id, merged.destination.width, merged.destination.level], [id, 9, 2]);
+  assert.equal(room(expected, id).class, roomClass);
+
+  const upgraded = edits.prepareUpgrade(codec.parse(merged.after), id);
+  room(expected, id).level = 3;
+  assert.equal(upgraded.before, merged.after);
+  assert.equal(upgraded.after, codec.stringify(expected), `${type} upgrade changes only the room level`);
+  assert.throws(() => edits.prepareUpgrade(codec.parse(upgraded.after), id), /maximum upgrade level/);
+
+  const removed = edits.prepareRemove(codec.parse(upgraded.after), id);
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, id)), 1);
+  assert.equal(removed.before, upgraded.after);
+  assert.equal(removed.after, codec.stringify(expected), `${type} removal changes only the room list, keeping vault-wide stock`);
+  assert.equal(codec.stringify(save), before, "previews leave the source vault intact");
+
+  const resident = save.dwellers.dwellers[0];
+  save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(item => item.dwellerId !== resident.serializeId);
+  right.dwellers.push(resident.serializeId);
+  right.currentStateName = "Working";
+  right.currentState = {taskId:81, notificationId:"-1"};
+  right.storage.resources = codec.parse(`{"${resource}":1.01234567890123456789}`);
+  save.taskMgr.tasks.push({id:81, startTime:20, endTime:110, rescheduleToOldest:true, paused:false});
+  const staffedBefore = codec.stringify(save);
+  const staffedExpected = codec.parse(staffedBefore);
+  const moved = edits.prepare(save, id, 2, 10);
+  Object.assign(room(staffedExpected, id), {row:2, col:10});
+  assert.equal(moved.before, staffedBefore);
+  assert.equal(moved.after, codec.stringify(staffedExpected), `${type} move keeps its ID, worker, timer and stored production`);
+  assert.deepEqual([moved.destination.id, moved.destination.width, moved.destination.level], [id, 6, 2]);
+  const movedSave = codec.parse(moved.after);
+  movedSave.dwellers.dwellers[0].savedRoom = id;
+  staffedExpected.dwellers.dwellers[0].savedRoom = id;
+  const upgradedStaffed = edits.prepareUpgrade(movedSave, id);
+  room(staffedExpected, id).level = 3;
+  assert.equal(upgradedStaffed.after, codec.stringify(staffedExpected), `${type} staffed upgrade preserves production`);
+  assert.throws(() => edits.prepareRemove(save, id), /Vacate the room/);
+  assert.throws(() => edits.prepareMerge(save, id, leftId), /Vacate the room/);
+  assert.equal(codec.stringify(save), staffedBefore, "staffed previews and rejected edits leave the save intact");
 }
 
 {
@@ -213,4 +281,17 @@ refuses(remove, /still references/, save => { save.happinessManager.rooms = [8];
 refuses(remove, /still references/, save => { save.happinessManager.room8 = []; });
 refuses(remove, /still references/, save => { save.objectiveMgr.example = {requirements:[{usedWeapons:[8]}]}; });
 
-console.log("PASS: loaded-vault build, merge and removal, exact export, and destructive edit guards");
+for (const [type, nativeType, , resource] of specialtyRooms.filter(([, , roomClass]) => roomClass === "Consumable")) {
+  const pair = specialtyPair(type);
+  const at = (save, col) => save.vault.rooms.find(room => room.type === nativeType && room.col === col);
+  const removeConsumable = save => edits.prepareRemove(save, at(save, 13).deserializeID);
+  const mergeConsumables = save => edits.prepareMerge(save, at(save, 13).deserializeID, at(save, 10).deserializeID);
+  refuses(removeConsumable, /stored production and bonus/, save => { at(save, 13).storage.resources[resource] = 1; }, pair);
+  refuses(mergeConsumables, /stored production and bonus/, save => { at(save, 10).storage.bonus[resource] = 1; }, pair);
+  refuses(removeConsumable, /unsupported room or upgrade record/, save => { at(save, 13).class = "Production"; }, pair);
+  refuses(mergeConsumables, /still references/, save => { save.dwellers.dwellers[0].savedRoom = at(save, 10).deserializeID; }, pair);
+  refuses(save => edits.prepareUpgrade(save, at(save, 10).deserializeID), /would merge with an adjacent room/, undefined, pair);
+  refuses(save => edits.prepare(save, at(save, 13).deserializeID, 1, planner.cols - 5), /beyond the vault grid/, undefined, pair);
+}
+
+console.log("PASS: loaded-vault room edits, exact specialty room exports, and layout, worker and destructive edit guards");
