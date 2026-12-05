@@ -197,6 +197,7 @@ var app = angular.module('shelter', []);
 
 app.controller('dwellerController', function ($scope) {
   $scope.section = 'vault';
+  $scope.plannerView = {existing: false};
   if (typeof window !== "undefined" && window.location && typeof URLSearchParams !== "undefined") {
     var initialView = new URLSearchParams(window.location.search).get("view");
     if (initialView === "tools") $scope.section = "extras";

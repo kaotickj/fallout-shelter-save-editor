@@ -364,5 +364,5 @@ var handyOps = (function () {
     return {before, after, actor:report.actor, source, destination};
   }
 
-  return {inspect, prepareDelete, inspectFloorMove, prepareFloorMove};
+  return {inspect, prepareDelete, inspectFloorMove, prepareFloorMove, roomGeometry};
 })();

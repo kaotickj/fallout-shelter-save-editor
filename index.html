@@ -147,7 +147,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div class="file-command">
         <label class="file-trigger" for="sav_file">Open save</label>
         <input class="form-control save-file-control" type="file" id="sav_file" name="sav_file" accept=".sav,.json,.bkp" ng-disabled="session.bundleLoading">
-        <button type="button" class="btn new-vault-button" ng-click="section = 'planner'" data-new-vault-link>New Vault</button>
+        <button type="button" class="btn new-vault-button" ng-click="section = 'planner'; plannerView.existing = false" data-new-vault-link>New Vault</button>
         <span class="file-status" role="status" aria-atomic="true" ng-cloak>{{ fileName || 'No save loaded' }}</span>
       </div>
       <div class="export-command" ng-show="fileName" ng-cloak>
@@ -190,7 +190,12 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     <main id="editor-main" tabindex="-1">
     <div ng-cloak data-nosnippet>
     <section class="row box" id="vault-planner" ng-show="section == 'planner'" aria-labelledby="plan-title">
-      <div class="panel-heading"><h2 id="plan-title">Vault planner</h2><p>Design a layout without opening a save.</p></div>
+      <div class="panel-heading"><h2 id="plan-title">Vault planner</h2></div>
+      <div class="plan-controls" ng-if="fileName" role="group" aria-label="Vault Planner mode" data-history-controls>
+        <button type="button" class="btn btn-default" ng-click="plannerView.existing = false" ng-attr-aria-pressed="{{!plannerView.existing}}" aria-controls="plan-blueprint-workspace">Blueprint</button>
+        <button type="button" class="btn btn-default" ng-click="plannerView.existing = true" ng-attr-aria-pressed="{{plannerView.existing}}" ng-disabled="session.loading">Edit existing vault</button>
+      </div>
+      <div id="plan-blueprint-workspace" ng-show="!plannerView.existing">
       <p>Coordinates begin at 1. Floors increase downward. Use the controls or select a room on the map; the map scrolls on narrow screens.</p>
       <div class="plan-controls" role="group" aria-label="Placement and upgrades">
         <label>Room type <select class="form-control" id="plan-type"></select></label>
@@ -244,6 +249,54 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         </div>
         <p class="plan-status" id="plan-playable-status" role="status" aria-live="polite"></p>
       </form>
+      </div>
+      <div id="existing-room-workspace" ng-if="plannerView.existing &amp;&amp; fileName" ng-controller="vaultRoomMoveController" data-history-controls>
+        <h3>Move a room in Vault {{save.vault.VaultName}}</h3>
+        <p class="session-warning" id="existing-room-error" role="alert" ng-if="roomMove.error">{{roomMove.error}}</p>
+        <div ng-if="roomMove.report">
+          <div class="plan-controls" role="group" aria-label="Existing room move">
+            <label for="existing-room-selected">Selected room
+              <select id="existing-room-selected" class="form-control" ng-model="roomMove.roomId" ng-change="roomMove.select(roomMove.roomId, true)"
+                ng-options="room.id as room.description for room in roomMove.report.rooms" ng-disabled="session.loading">
+                <option value="">Choose a room</option>
+              </select>
+            </label>
+            <label for="existing-room-floor">Destination floor
+              <input type="number" class="form-control" id="existing-room-floor" min="1" max="25" step="1" ng-model="roomMove.floor"
+                ng-change="roomMove.changed()" ng-disabled="!roomMove.selected.movable || session.loading">
+            </label>
+            <label for="existing-room-column">Destination column
+              <input type="number" class="form-control" id="existing-room-column" min="1" max="26" step="1" ng-model="roomMove.column"
+                ng-change="roomMove.changed()" ng-disabled="!roomMove.selected.movable || session.loading">
+            </label>
+            <button type="button" class="btn btn-primary" ng-click="roomMove.review()" ng-disabled="!roomMove.selected.movable || session.loading">Preview room move</button>
+          </div>
+          <p class="help-block" ng-if="roomMove.selected.reason">{{roomMove.selected.reason}}</p>
+          <ul class="plan-legend" aria-label="Existing vault map legend">
+            <li><span class="plan-key plan-rock" aria-hidden="true"></span>Rock</li>
+            <li><span class="plan-key plan-reserved" aria-hidden="true"></span>Reserved terrain</li>
+            <li><span class="plan-key plan-move-target" aria-hidden="true"></span>Proposed move</li>
+          </ul>
+          <div class="plan-scroll" tabindex="0" role="region" aria-label="Scrollable existing vault map">
+            <div class="plan-grid" id="existing-room-grid">
+              <span ng-repeat="tile in roomMove.report.terrain track by $index" class="plan-terrain"
+                ng-class="{'plan-rock':tile.kind === 'rock', 'plan-reserved':tile.kind === 'reserved'}" ng-style="roomMove.gridStyle(tile, 1)" aria-hidden="true"></span>
+              <button type="button" ng-repeat="room in roomMove.report.rooms track by room.id" class="plan-room"
+                ng-style="roomMove.gridStyle(room, room.width)" ng-click="roomMove.select(room.id)" ng-disabled="session.loading"
+                ng-attr-data-existing-room="{{room.id}}" ng-attr-aria-label="{{room.description}}"
+                ng-attr-aria-pressed="{{roomMove.roomId === room.id}}">{{room.label}}</button>
+              <span class="plan-move-target plan-move-overlay" ng-if="roomMove.preview"
+                ng-style="roomMove.gridStyle(roomMove.preview.destination, roomMove.preview.source.width)" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="batch-preview" id="existing-room-preview" ng-if="roomMove.preview" aria-labelledby="existing-room-preview-heading">
+            <h4 id="existing-room-preview-heading">{{roomMove.preview.source.label}} move</h4>
+            <p>{{roomMove.position(roomMove.preview.source)}} → {{roomMove.position(roomMove.preview.destination)}}</p>
+            <button type="button" class="btn btn-primary" ng-click="roomMove.apply()" ng-disabled="session.loading">Apply room move</button>
+          </div>
+        </div>
+        <p class="plan-status" id="existing-room-status" role="status" ng-if="roomMove.status">{{roomMove.status}}</p>
+      </div>
     </section>
     <section class="row box session-panel" id="session-panel" ng-show="section == 'changes'" aria-labelledby="session-heading" data-history-controls>
       <div class="panel-heading"><span class="eyebrow">EDIT / REVIEW / RECOVER</span><h2 id="session-heading">Changes &amp; backups</h2><p>Keep your originals. Review your edits. Return to an earlier state.</p></div>
@@ -1573,8 +1626,10 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/shelter.js"></script>
   <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>
+  <script src="js/vault-room-move.js"></script>
   <script src="js/new-vault.js"></script>
   <script src="js/vault-plan-ui.js"></script>
+  <script src="js/vault-room-move-controller.js"></script>
   <script src="js/mission-controller.js"></script>
   <script src="js/season-controller.js"></script>
   <script src="js/handy-controller.js"></script>

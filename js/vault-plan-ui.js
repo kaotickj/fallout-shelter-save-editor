@@ -237,12 +237,14 @@
     openPlan(file);
   });
   panel.addEventListener("dragover", event => {
+    if (document.getElementById("existing-room-workspace")) return;
     if (!event.dataTransfer.types.includes("Files")) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = "copy";
   }, true);
   panel.addEventListener("drop", event => {
+    if (document.getElementById("existing-room-workspace")) return;
     if (!event.dataTransfer.files.length) return;
     event.preventDefault();
     event.stopImmediatePropagation();

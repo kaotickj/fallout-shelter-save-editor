@@ -16,6 +16,33 @@ with an exclamation point block playable export. Select a room in the warning
 list to locate it on the map. You can still edit, import, and download a
 blueprint with warnings.
 
+## Move a room in an existing vault
+
+Open a save, then choose **Vault planner → Edit existing vault**. Select a room
+on the map or from **Selected room**, enter the destination floor and column,
+and choose **Preview room move**. The map shows the proposed footprint.
+**Apply room move** changes the working vault in one Undo step. Choose
+**Save vault** to export the playable file. **Blueprint** switches back to the
+layout draft.
+
+Existing-vault moves support powered production rooms in Normal Fallout Shelter
+2.7.0, including staffed, merged and upgraded rooms. The planner checks the
+destination for bounds, rocks, reserved terrain, overlaps and adjacent rooms
+that could merge. It verifies that the moved room and other previously
+connected rooms still have a route to the entrance. Active incidents, robot
+patrols on affected floors and unsupported worker or task records can block a
+move.
+
+The export changes only the selected room's floor and column. The room keeps
+its ID, size, upgrade level, workers, and saved task and resource records.
+
+In offline Steam build 25639016, the browser export moved a staffed double-width
+level-two Power Generator from floor 1, column 11 to floor 2, column 14. Its
+location, ID, worker, size, upgrade and active production persisted through two
+fresh launches and four explicit saves. Stored Energy increased from 0.52 to
+2.45 during the test. The other room placements, residents and five waiting
+dwellers matched the control.
+
 ## Download a playable Normal vault
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at
@@ -40,9 +67,8 @@ The starter contains synthetic names, blank device metadata, and rebased
 timestamps. It excludes serialized random state and profile companion files.
 
 Blueprint and playable vault downloads work offline after the editor has loaded. Export keeps
-the current editing session separate from the new save. The playable scope is
-Fallout Shelter 2.7.0 Normal mode. Survival, Experimental, and editing the
-layout of an existing vault require separate qualification.
+the current editing session separate from the new save. The playable scope for
+New Vault exports is Fallout Shelter 2.7.0 Normal mode.
 
 Offline Steam acceptance used build 25639016 through Proton. The actual browser
 download added a Power generator, Living quarters, a Diner, Water treatment and
