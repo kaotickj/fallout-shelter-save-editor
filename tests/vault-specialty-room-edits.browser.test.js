@@ -20,11 +20,11 @@ const catalog = [
   {planType:"science", type:"ScienceLab", name:"Science lab", row:6, size:1}
 ];
 
-function fixture({date = new Date("2026-12-05T17:00:00Z"), vaultNumber = "644"} = {}) {
+function fixture({date = new Date("2026-12-05T17:00:00Z"), vaultNumber = "644", rooms = catalog, resources = {}} = {}) {
   const starter = codec.parse(read("presets/PlannerStarter.json"));
   const additions = [{type:"power", row:0, col:10, size:2, level:3}];
   const cleared = new Set();
-  for (const {planType, row, size} of catalog) {
+  for (const {planType, row, size} of rooms) {
     const col = 6 - size * 3;
     additions.push({type:planType, row, col, size, level:2}, {type:planType, row, col:6, size:1, level:1});
     if (row > 2) additions.push({type:"elevator", row, col:9, size:1, level:1});
@@ -35,6 +35,7 @@ function fixture({date = new Date("2026-12-05T17:00:00Z"), vaultNumber = "644"} 
   let plan = newVault.starterPlan(text);
   for (const room of additions) plan = planner.edit(plan, {action:"add", room});
   const {save} = newVault.compile(text, plan, {vaultNumber, slot:3, date});
+  Object.assign(save.vault.storage.resources, resources);
   const worker = save.dwellers.dwellers[0];
   const power = save.vault.rooms.find(room => room.type === "Geothermal");
   worker.savedRoom = power.deserializeID;
@@ -44,12 +45,12 @@ function fixture({date = new Date("2026-12-05T17:00:00Z"), vaultNumber = "644"} 
   return encrypt(codec.stringify(save));
 }
 
-function roomEdits(bytes, action) {
+function roomEdits(bytes, action, rooms = catalog) {
   const {vault} = codec.parse(decrypt(bytes));
-  return catalog.map(({type, name, row, size}) => {
+  return rooms.map(({type, name, row, size}) => {
     const outer = vault.rooms.find(room => room.type === type && room.row === row && room.col === 6 - size * 3);
     const inner = vault.rooms.find(room => room.type === type && room.row === row && room.col === 6);
-    assert.ok(outer && inner, "each test floor has its two specialty rooms");
+    assert.ok(outer && inner, "each test floor has its two matching rooms");
     assert.deepEqual([outer.mergeLevel, outer.level, inner.mergeLevel, inner.level], [size, 2, 1, 1]);
     const edit = {action, id:outer.deserializeID, name};
     if (action === "merge") Object.assign(edit, {id:inner.deserializeID, other:outer.deserializeID});
@@ -58,8 +59,8 @@ function roomEdits(bytes, action) {
   });
 }
 
-async function exportRoomEdits(page, input, action) {
-  const edits = roomEdits(input.bytes, action);
+async function exportRoomEdits(page, input, action, rooms = catalog) {
+  const edits = roomEdits(input.bytes, action, rooms);
   await openRoomEdits(page, input);
   assert.ok((await snapshot(page)).json === codec.stringify(codec.parse(decrypt(input.bytes))), "the uploaded save is read without mutation");
   let exact;
@@ -68,8 +69,39 @@ async function exportRoomEdits(page, input, action) {
     exact = after;
   }
   const bytes = await download(page, "Save vault", input.filename);
-  assert.ok(decrypt(bytes) === exact, "the real encrypted download contains exactly the six requested edits");
+  assert.ok(decrypt(bytes) === exact, "the real encrypted download contains exactly the requested room edits");
   return {bytes, edits};
+}
+
+async function checkEditMatrix(page, bytes, fixtureName, rooms = catalog) {
+  for (const action of ["move", "merge", "upgrade", "remove"]) {
+    const source = {filename:`${fixtureName}-${action}.sav`, bytes};
+    const exported = await exportRoomEdits(page, source, action, rooms);
+    for (const _ of exported.edits) await page.locator("#session-undo").click();
+    assert.ok((await download(page, "Save vault", source.filename)).equals(bytes), "Undo restores the exact encrypted original");
+    for (const _ of exported.edits) await page.locator("#session-redo").click();
+    assert.ok((await download(page, "Save vault", source.filename)).equals(exported.bytes), "Redo restores the exact edited download");
+
+    const reopened = {filename:"Reopened-" + source.filename, bytes:exported.bytes};
+    await openRoomEdits(page, reopened);
+    const room = id => page.locator(`#existing-room-grid [data-existing-room="${id}"]`);
+    for (const [index, edit] of exported.edits.entries()) {
+      const {name, row, size} = rooms[index];
+      if (action === "remove") {
+        assert.equal(await room(edit.id).count(), 0, "removed room is absent after reimport");
+        continue;
+      }
+      let label = `${name} · Floor ${row + 1}, column `;
+      if (action === "move") label += `11 · level 2 / size ${size}`;
+      if (action === "merge") {
+        label += `${7 - size * 3} · level 2 / size ${size + 1}`;
+        assert.equal(await room(edit.other).count(), 0, "the absorbed room is absent after reimport");
+      }
+      if (action === "upgrade") label += `${7 - size * 3} · level 3 / size ${size}`;
+      assert.equal(await room(edit.id).getAttribute("aria-label"), label, "reimport shows the exact edited footprint and level");
+    }
+    if (action === "upgrade") await assertBlocked(page, reopened, {action, id:exported.edits[0].id}, /maximum upgrade level/i);
+  }
 }
 
 async function checkWorkingRoom(page, bytes) {
@@ -115,35 +147,7 @@ async function regression(page) {
   await openRoomEdits(page, storedInput);
   await assertBlocked(page, storedInput, {action:"remove", id:medbay.id}, /collect.*stored production/i);
 
-  for (const action of ["move", "merge", "upgrade", "remove"]) {
-    const source = {filename:`Specialty-${action}.sav`, bytes};
-    const exported = await exportRoomEdits(page, source, action);
-    for (const _ of exported.edits) await page.locator("#session-undo").click();
-    assert.ok((await download(page, "Save vault", source.filename)).equals(bytes), "Undo restores the exact encrypted original");
-    for (const _ of exported.edits) await page.locator("#session-redo").click();
-    assert.ok((await download(page, "Save vault", source.filename)).equals(exported.bytes), "Redo restores the exact edited download");
-
-    const reopened = {filename:`Reopened-Specialty-${action}.sav`, bytes:exported.bytes};
-    await openRoomEdits(page, reopened);
-    const room = id => page.locator(`#existing-room-grid [data-existing-room="${id}"]`);
-    for (const [index, edit] of exported.edits.entries()) {
-      const {name, row, size} = catalog[index];
-      if (action === "remove") {
-        assert.equal(await room(edit.id).count(), 0, "removed room is absent after reimport");
-        continue;
-      }
-      let label = `${name} · Floor ${row + 1}, column `;
-      if (action === "move") label += `11 · level 2 / size ${size}`;
-      if (action === "merge") {
-        label += `${7 - size * 3} · level 2 / size ${size + 1}`;
-        assert.equal(await room(edit.other).count(), 0, "the absorbed room is absent after reimport");
-      }
-      if (action === "upgrade") label += `${7 - size * 3} · level 3 / size ${size}`;
-      assert.equal(await room(edit.id).getAttribute("aria-label"), label, "reimport shows the exact edited footprint and level");
-    }
-    if (action === "upgrade") await assertBlocked(page, reopened, {action, id:medbay.id}, /maximum upgrade level/i);
-  }
-
+  await checkEditMatrix(page, bytes, "Specialty");
   await checkWorkingRoom(page, bytes);
 
   await page.setViewportSize({width:390, height:844});
@@ -156,7 +160,7 @@ async function regression(page) {
     "the specialty room preview fits a narrow screen");
 }
 
-module.exports = {fixture, exportRoomEdits};
+module.exports = {fixture, roomEdits, exportRoomEdits, checkEditMatrix};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {

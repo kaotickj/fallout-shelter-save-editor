@@ -23,7 +23,8 @@
   ]);
   const consumableTypes = new Set(["MedBay", "ScienceLab"]);
   const facilityTypes = new Set(["LivingQuarters", "Storage"]);
-  const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, Storage and Living Quarters.";
+  const trainingTypes = new Set(roomFactory?.trainingTypes);
+  const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, Storage and Living Quarters.";
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
@@ -37,6 +38,8 @@
   ];
   // Production and Consumable rooms share the same saved storage and production fields.
   const productionFields = new Set([...roomFields, "storage", "numberOfProductionCycle", "ExperienceRewardIsDirty"]);
+  const trainingFields = new Set([...roomFields, "slots", "dwellerWithPendingCompleteTraining"]);
+  const slotFields = new Set(["needLvUp", "dwellerID", "taskID"]);
   const facilityFields = new Map([
     ["Storage", new Set(roomFields)], ["LivingQuarters", new Set([...roomFields, "children", "partners"])]
   ]);
@@ -117,17 +120,50 @@
       unavailableFlags.every(flag => !own(dweller, flag) || dweller[flag] === false);
   }
 
+  function taskReferenceId(value) {
+    const id = typeof value === "string" && /^[+-]?\d+$/.test(value.trim()) ? Number(value) : value;
+    return Number.isSafeInteger(id) && id >= 0 ? id : null;
+  }
+
   function readTasks(save) {
     const active = save.taskMgr?.tasks;
     const paused = save.taskMgr?.pausedTasks;
     const byId = new Map();
-    if (!Array.isArray(active) || !Array.isArray(paused)) return byId;
+    if (!Array.isArray(active) || !Array.isArray(paused)) return {byId, references:new Map()};
     for (const task of active) {
-      if (!integer(task, "id", 0)) continue;
-      byId.set(task.id, byId.has(task.id) ? null : task);
+      const id = taskReferenceId(task?.id);
+      if (id !== null) byId.set(id, byId.has(id) || !integer(task, "id", 0) ? null : task);
     }
-    for (const task of paused) if (integer(task, "id", 0)) byId.delete(task.id);
-    return byId;
+    for (const task of paused) byId.delete(taskReferenceId(task?.id));
+    return {byId, references:countTaskReferences(save)};
+  }
+
+  function countTaskReferences(save) {
+    const counts = new Map();
+    function add(value) {
+      const id = taskReferenceId(value);
+      if (id !== null) counts.set(id, (counts.get(id) || 0) + 1);
+    }
+    const {vault} = save;
+    // Native room and vault callbacks share the saved task ID namespace.
+    add(vault.roomConsumption?.taskIdOnline);
+    add(vault.roomConsumption?.taskIDShutDown);
+    add(vault.dwellerWaterConsumption?.taskIdOnline);
+    add(vault.dwellerFoodConsumption?.taskIdOnline);
+    add(vault.emergencyData?.randomEventTaskId);
+    add(vault.emergencyData?.cicleTaskId);
+    add(save.objectiveMgr?.taskID);
+    for (const room of vault.rooms) {
+      add(room.rushTask);
+      add(room.currentState?.taskId);
+      add(room.currentState?.rushTaskId);
+      add(room.currentState?.breedingTaskId);
+      add(room.currentState?.skipTimeTaskId);
+      add(room.currentState?.recoveryTaskId);
+      if (Array.isArray(room.slots)) for (const slot of room.slots) add(slot?.taskID);
+      if (Array.isArray(room.children)) for (const child of room.children) add(child?.taskID);
+    }
+    return counts;
   }
 
   function readTerrain(vault) {
@@ -147,6 +183,7 @@
     if (facilityTypes.has(type)) return "Facility";
     if (consumableTypes.has(type)) return "Consumable";
     if (workRoomLabels.has(type)) return "Production";
+    if (trainingTypes.has(type)) return "Training";
   }
 
   function reasonFor(room, vault, grid, entry, workers, tasks) {
@@ -189,14 +226,45 @@
       Object.keys(health).every(key => ["damageValue", "initialValue"].includes(key));
   }
 
+  function trainingStateReason(room, workers, tasks) {
+    const {slots, dwellerWithPendingCompleteTraining:pending} = room;
+    if (Object.keys(room).some(key => !trainingFields.has(key)) || room.roomVisibility !== false ||
+        typeof room.assignedDecoration !== "string" || !knownHealth(room.roomHealth) ||
+        Object.keys(room.currentState).length || !Array.isArray(slots) || !Array.isArray(pending))
+      return "This training room has unsupported saved state.";
+    if (new Set(pending).size !== pending.length || !pending.every((id, index) =>
+        integer(pending, index, 0, 32767) && workers.residents.has(id)))
+      return "This room has an unsupported pending training record.";
+    // A room can enter Working before its trainees arrive and get their slots.
+    if (room.currentStateName === "Working" ? !room.dwellers.length : slots.length)
+      return "This room's training state does not match its assignments.";
+
+    const trainees = new Set();
+    for (const slot of slots) {
+      if (!record(slot) || Object.keys(slot).some(key => !slotFields.has(key)) ||
+          typeof slot.needLvUp !== "boolean" || !integer(slot, "dwellerID", 0, 32767) ||
+          !room.dwellers.includes(slot.dwellerID) || trainees.has(slot.dwellerID) || pending.includes(slot.dwellerID))
+        return "This room has an unsupported training slot.";
+      trainees.add(slot.dwellerID);
+      const id = slot.taskID;
+      const task = tasks.byId.get(id);
+      if (!integer(slot, "taskID", 0) || task?.paused !== false ||
+          !Number.isFinite(task.startTime) || !Number.isFinite(task.endTime) || task.endTime <= task.startTime ||
+          tasks.references.get(id) !== 1)
+        return "This room has an unsupported training timer.";
+    }
+    return "";
+  }
+
   function roomStateReason(room, vault, workers, tasks, allowedSavedRoom) {
     if (!integer(room, "rushTask", -1, -1)) return "Finish the room's rush timer in the game before editing it.";
     if (room.deadDwellers.length || room.dwellers.length > room.mergeLevel * 2 ||
         !room.dwellers.every(id => workerAvailable(id, workers, allowedSavedRoom)))
       return "This room has a deceased or unsupported worker assignment.";
+    if (trainingTypes.has(room.type)) return trainingStateReason(room, workers, tasks);
     if (room.currentStateName === "Working") {
       const id = room.currentState.taskId;
-      const task = tasks.get(id);
+      const task = tasks.byId.get(id);
       if (!room.dwellers.length || !integer(room.currentState, "taskId", 0) || task?.paused !== false ||
           !Number.isFinite(task.startTime) || !Number.isFinite(task.endTime) || task.endTime < task.startTime ||
           vault.rooms.some(other => other !== room && (other.currentState?.taskId === id || other.rushTask === id)))
@@ -269,13 +337,18 @@
     if (!supportedClass) return "Merging and removing support " + editableRoomTypes;
     if (source.reason) return source.reason;
     const facility = supportedClass === "Facility";
-    if (room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length)
+    const training = supportedClass === "Training";
+    const occupied = room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length;
+    if (training && (occupied || room.slots.length || room.dwellerWithPendingCompleteTraining.length))
+      return "Finish pending training and vacate the room in the game before merging or removing it.";
+    if (occupied)
       return "Vacate the room and finish production in the game before merging or removing it.";
     if (references.has(source.id)) return "A dweller, happiness event, or objective still references this room.";
-    if (facility ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
+    if (facility || training ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
       return "Clear assigned decorations in the game before editing this room.";
     if (!zero(room.roomHealth, "damageValue"))
       return "Repair the room in the game before merging or removing it.";
+    if (training) return "";
     if (facility) {
       if (room.type === "LivingQuarters" && (room.children.length || room.partners.length))
         return "This Living Quarters still has a child or partnership record.";

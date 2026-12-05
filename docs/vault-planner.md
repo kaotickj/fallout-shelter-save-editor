@@ -25,11 +25,12 @@ and choose **Preview room move**. The map shows the proposed footprint.
 **Save vault** to export the playable file. **Blueprint** switches back to the
 layout draft.
 
-Existing-vault moves support eligible powered production rooms, Medbay,
-Science Lab, Storage and Living Quarters in Normal Fallout Shelter 2.7.0,
-including merged and upgraded rooms. The planner checks bounds, rocks, reserved
-terrain, overlaps and adjacent rooms that could merge. The moved room and any
-previously connected rooms must still have a route to the entrance.
+Existing-vault moves support eligible powered production rooms, Medbays,
+Science Labs, SPECIAL training rooms, Storage and Living Quarters in Normal
+Fallout Shelter 2.7.0, including merged and upgraded rooms. The planner checks
+bounds, rocks, reserved terrain, overlaps and adjacent rooms that could merge.
+The moved room and any previously connected rooms must still have a route to
+the entrance.
 Active incidents, robot patrols on affected floors and unsupported worker or
 task records can block a move.
 
@@ -65,7 +66,8 @@ These actions support Normal Fallout Shelter 2.7.0 saves and preserve Caps,
 unlock records and objectives in the export. The planner checks terrain,
 overlaps, connectivity and unintended merges. Merge and removal cover the
 same room types as moving. The rooms must be idle, vacant and free of active
-references, uncollected production and nursery or partnership records.
+references, uncollected production, training records and nursery or partnership
+records.
 Resolve any vault incident and move robot patrols off the affected floor before
 editing.
 
@@ -266,3 +268,33 @@ rooms lost power as the disposable vaults ran low on Energy.
 In a separate in-game check, assigning a dweller to the exported Fitness
 Room started Endurance training. The room saved the dweller's training slot
 and active task after a cold reload.
+
+### Edit training rooms in an existing vault
+
+**Move room** and **Upgrade room** preserve the room ID, assignments,
+and supported training slots, pending completions and tasks in the export.
+Upgrading raises the room level by one. For **Merge rooms** and **Remove room**,
+finish pending training and vacate the affected rooms in the game first.
+A merge keeps the selected room ID and uses the higher room level and
+combined width.
+
+Four Chromium downloads from the same game-saved Normal vault passed in-game
+saves and fresh-process reloads in offline Steam build 25639016. Each tested
+one action across all seven training room types.
+
+| Edit | Rooms after reload | Verified result |
+| --- | ---: | --- |
+| Move | 25 | All seven rooms retained their IDs, widths, and levels at their new positions. |
+| Merge | 18 | All seven merged rooms retained the selected ID, the combined width, and the higher level. |
+| Upgrade | 25 | All seven rooms advanced from level 2 to level 3 with their IDs and footprints intact. |
+| Remove | 18 | All seven selected rooms stayed absent. |
+
+All original dweller IDs, room assignments, waiting entries, Caps, inventory
+and terrain persisted. The game added one waiting dweller on cold reload in
+each case. Two training rooms lost power in the upgrade test as the vault used
+its Energy.
+
+Two more Chromium downloads moved or upgraded a staffed Fitness Room from a
+native save with active Endurance training. Both kept the original trainee,
+training slot and task ID through the same save and reload checks. Endurance
+training progress increased in both cases.

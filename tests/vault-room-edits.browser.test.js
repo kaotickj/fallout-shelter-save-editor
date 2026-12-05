@@ -112,7 +112,7 @@ async function setEdit(page, edit) {
     ]) await amount(draft(page, key), value);
   } else {
     await choose(draft(page, "selected"), edit.id);
-    if (edit.action === "merge") await choose(draft(page, "other"), edit.other);
+    if (edit.action === "merge" && edit.other !== undefined) await choose(draft(page, "other"), edit.other);
     if (edit.action === "move") {
       await amount(draft(page, "floor"), edit.row + 1);
       await amount(draft(page, "column"), edit.col + 1);
