@@ -68,3 +68,6 @@
 #existing-room-workspace .plan-controls label { min-width: 0; max-width: 100%; }
 #vault-planner .plan-move-target { border: 2px dashed var(--amber); }
 #vault-planner .plan-move-overlay { z-index: 3; pointer-events: none; }
+#vault-planner .plan-remove-overlay {
+  background: repeating-linear-gradient(135deg, transparent 0 6px, var(--amber) 6px 7px);
+}

@@ -3,8 +3,15 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
 
   let prepared = null;
   let appliedSave = null;
+  const actionLabels = {
+    move: {verb:"Move", name:"move"},
+    build: {verb:"Build", name:"build"},
+    merge: {verb:"Merge", name:"merge"},
+    remove: {verb:"Remove", name:"removal"}
+  };
   const state = $scope.roomMove = {
-    report: null, roomId: null, selected: null, floor: null, column: null,
+    report: null, action: "move", roomId: null, selected: null, otherId: null,
+    mergeRooms: [], type: null, buildRoom: null, floor: null, column: null, size: 1, level: 1,
     preview: null, error: "", status: ""
   };
 
@@ -23,10 +30,18 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   function select(id, resetCoordinates) {
     state.selected = state.report?.rooms.find(room => room.id === id) || null;
     state.roomId = state.selected?.id ?? null;
-    if (resetCoordinates || !state.selected) {
+    const targets = state.report?.roomEdits?.[state.roomId]?.mergeTargets ?? [];
+    state.mergeRooms = state.report?.rooms.filter(room => targets.includes(room.id)) ?? [];
+    if (!targets.includes(state.otherId)) state.otherId = null;
+    if (state.action !== "build" && (resetCoordinates || !state.selected)) {
       state.floor = state.selected ? state.selected.row + 1 : null;
       state.column = state.selected ? state.selected.col + 1 : null;
     }
+  }
+
+  function selectBuildRoom() {
+    state.buildRoom = state.report?.buildOptions?.find(room => room.type === state.type) || null;
+    if (!state.buildRoom) state.type = null;
   }
 
   function refresh() {
@@ -43,20 +58,53 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
       state.error = error.message;
     }
     select(state.roomId, false);
+    selectBuildRoom();
     if (state.selected && (!previous || state.selected.row !== previous.row || state.selected.col !== previous.col))
       select(state.roomId, true);
   }
 
+  state.actionName = () => actionLabels[state.action].name;
+  state.canPreview = function () {
+    const permissions = state.report?.roomEdits?.[state.roomId];
+    if (state.action === "build") return !!state.buildRoom;
+    if (state.action === "merge") return !!permissions?.canMerge && state.otherId !== null;
+    if (state.action === "remove") return !!permissions?.canRemove;
+    return !!state.selected?.movable;
+  };
+  state.eligibilityMessage = function () {
+    if (state.action === "move") return state.selected?.reason;
+    const permissions = state.report?.roomEdits?.[state.roomId];
+    if (state.action === "merge" && permissions?.canRemove && !state.mergeRooms.length)
+      return "Select a room with an eligible adjacent merge partner.";
+    if (state.action === "merge" || state.action === "remove") return permissions?.editReason;
+  };
+
   function ensureReady() {
     if ($scope.session.loading) throw Error("Wait for the selected file to finish loading.");
     if ($scope.session.error) throw Error("Correct or undo the current vault edit first.");
-    if (!state.selected?.movable) throw Error("Select a room that can be moved.");
+    if (!state.canPreview()) throw Error("Choose a room and the required placement options first.");
   }
 
   state.changed = function () {
     state.error = "";
     state.status = "";
-    clearPreview("The selection or destination changed. Preview the move again.");
+    clearPreview("The room edit changed. Preview it again.");
+  };
+
+  state.changeAction = function () {
+    state.changed();
+    state.otherId = null;
+    if (state.action === "build") {
+      state.floor = null;
+      state.column = null;
+    } else select(state.roomId, true);
+  };
+
+  state.changeBuildType = function () {
+    state.changed();
+    selectBuildRoom();
+    state.size = 1;
+    state.level = 1;
   };
 
   state.select = function (id, reveal) {
@@ -70,15 +118,42 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     }
   };
 
+  function draftKey() {
+    return JSON.stringify([state.action, state.roomId, state.otherId, state.type,
+      state.floor, state.column, state.size, state.level]);
+  }
+
+  function makePlan() {
+    const {save} = $scope;
+    const row = state.floor - 1;
+    const col = state.column - 1;
+    if (state.action === "build") {
+      return vaultRoomMove.prepareBuild(save, {type:state.type, row, col, size:state.size, level:state.level});
+    }
+    if (state.action === "merge") return vaultRoomMove.prepareMerge(save, state.roomId, state.otherId);
+    if (state.action === "remove") return vaultRoomMove.prepareRemove(save, state.roomId);
+    return vaultRoomMove.prepare(save, state.roomId, row, col);
+  }
+
+  function previewText({source, destination, other}) {
+    const describe = room => state.position(room) + " · level " + room.level + " / size " + room.size;
+    if (state.action === "build") return describe(destination);
+    if (state.action === "remove") return describe(source);
+    if (state.action === "merge") return state.position(source) + " and " + state.position(other) +
+      " → " + describe(destination) + " · retains room #" + destination.id;
+    return state.position(source) + " → " + state.position(destination);
+  }
+
   state.review = function () {
     clearPreview();
     state.error = "";
     state.status = "";
     try {
       ensureReady();
-      const result = vaultRoomMove.prepare($scope.save, state.roomId, state.floor - 1, state.column - 1);
-      prepared = {before:result.before, after:result.after, id:state.roomId, floor:state.floor, column:state.column};
-      state.preview = {source:result.source, destination:result.destination};
+      const result = makePlan();
+      const title = actionLabels[state.action].verb + " " + (result.source || result.destination).label;
+      prepared = {before:result.before, after:result.after, draft:draftKey(), title, destinationId:result.destination?.id};
+      state.preview = {title, detail:previewText(result), footprint:result.destination || result.source};
     } catch (error) {
       state.error = error.message;
     }
@@ -87,13 +162,13 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   state.apply = function () {
     try {
       ensureReady();
-      if (!prepared || prepared.id !== state.roomId || prepared.floor !== state.floor || prepared.column !== state.column)
-        throw Error("Preview the current room move before applying it.");
-      $scope.sessionApplyTransaction(prepared.before, prepared.after, "Move " + state.preview.source.label);
+      if (!prepared || prepared.draft !== draftKey()) throw Error("Preview the current room edit before applying it.");
+      $scope.sessionApplyTransaction(prepared.before, prepared.after, prepared.title);
       appliedSave = $scope.save;
+      state.roomId = prepared.destinationId ?? null;
       clearPreview();
       state.error = "";
-      state.status = "Room move applied. Save vault to export or Undo to restore the previous location.";
+      state.status = "Room " + state.actionName() + " applied. Save vault to export or Undo to restore the previous layout.";
     } catch (error) {
       clearPreview();
       state.status = "";
@@ -113,16 +188,17 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     try { return saveJSON.stringify($scope.save); }
     catch (_) { return null; }
   }, function (current) {
-    if (prepared && current !== prepared.before) clearPreview("The vault changed. Preview the move again.");
+    if (prepared && current !== prepared.before) clearPreview("The vault changed. Preview the room edit again.");
   });
   $scope.$on("session:input-start", function () {
-    clearPreview("A file is loading. Preview the move again after it loads.");
+    clearPreview("A file is loading. Preview the room edit again after it loads.");
   });
   $scope.$on("vault:imported", function () {
     clearPreview();
     appliedSave = null;
     state.error = "";
     state.status = "";
+    state.action = "move";
     select(null, true);
   });
 });

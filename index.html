@@ -251,48 +251,77 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       </form>
       </div>
       <div id="existing-room-workspace" ng-if="plannerView.existing &amp;&amp; fileName" ng-controller="vaultRoomMoveController" data-history-controls>
-        <h3>Move a room in Vault {{save.vault.VaultName}}</h3>
+        <h3>Edit the layout of Vault {{save.vault.VaultName}}</h3>
         <p class="session-warning" id="existing-room-error" role="alert" ng-if="roomMove.error">{{roomMove.error}}</p>
         <div ng-if="roomMove.report">
-          <div class="plan-controls" role="group" aria-label="Existing room move">
-            <label for="existing-room-selected">Selected room
+          <div class="plan-controls" role="group" aria-label="Existing vault room edits">
+            <label for="existing-room-action">Action
+              <select id="existing-room-action" class="form-control" ng-model="roomMove.action" ng-change="roomMove.changeAction()" ng-disabled="session.loading">
+                <option value="move">Move room</option>
+                <option value="build">Build room</option>
+                <option value="merge">Merge rooms</option>
+                <option value="remove">Remove room</option>
+              </select>
+            </label>
+            <label for="existing-room-selected" ng-if="roomMove.action !== 'build'">Selected room
               <select id="existing-room-selected" class="form-control" ng-model="roomMove.roomId" ng-change="roomMove.select(roomMove.roomId, true)"
                 ng-options="room.id as room.description for room in roomMove.report.rooms" ng-disabled="session.loading">
                 <option value="">Choose a room</option>
               </select>
             </label>
-            <label for="existing-room-floor">Destination floor
+            <label for="existing-room-other" ng-if="roomMove.action === 'merge'">Room to merge with
+              <select id="existing-room-other" class="form-control" ng-model="roomMove.otherId" ng-change="roomMove.changed()"
+                ng-options="room.id as room.description for room in roomMove.mergeRooms" ng-disabled="session.loading || !roomMove.mergeRooms.length">
+                <option value="">Choose a room</option>
+              </select>
+            </label>
+            <label for="existing-room-type" ng-if="roomMove.action === 'build'">Room type
+              <select id="existing-room-type" class="form-control" ng-model="roomMove.type" ng-change="roomMove.changeBuildType()"
+                ng-options="room.type as room.label for room in roomMove.report.buildOptions" ng-disabled="session.loading">
+                <option value="">Choose a room type</option>
+              </select>
+            </label>
+            <label for="existing-room-floor" ng-if="roomMove.action === 'move' || roomMove.action === 'build'">Destination floor
               <input type="number" class="form-control" id="existing-room-floor" min="1" max="25" step="1" ng-model="roomMove.floor"
-                ng-change="roomMove.changed()" ng-disabled="!roomMove.selected.movable || session.loading">
+                ng-change="roomMove.changed()" ng-disabled="!roomMove.canPreview() || session.loading">
             </label>
-            <label for="existing-room-column">Destination column
+            <label for="existing-room-column" ng-if="roomMove.action === 'move' || roomMove.action === 'build'">Destination column
               <input type="number" class="form-control" id="existing-room-column" min="1" max="26" step="1" ng-model="roomMove.column"
-                ng-change="roomMove.changed()" ng-disabled="!roomMove.selected.movable || session.loading">
+                ng-change="roomMove.changed()" ng-disabled="!roomMove.canPreview() || session.loading">
             </label>
-            <button type="button" class="btn btn-primary" ng-click="roomMove.review()" ng-disabled="!roomMove.selected.movable || session.loading">Preview room move</button>
+            <label for="existing-room-size" ng-if="roomMove.action === 'build'">Room size
+              <input type="number" class="form-control" id="existing-room-size" min="1" ng-attr-max="{{roomMove.buildRoom.maxSize}}" step="1"
+                ng-model="roomMove.size" ng-change="roomMove.changed()" ng-disabled="!roomMove.buildRoom || roomMove.buildRoom.maxSize === 1 || session.loading">
+            </label>
+            <label for="existing-room-level" ng-if="roomMove.action === 'build'">Upgrade level
+              <input type="number" class="form-control" id="existing-room-level" min="1" ng-attr-max="{{roomMove.buildRoom.maxLevel}}" step="1"
+                ng-model="roomMove.level" ng-change="roomMove.changed()" ng-disabled="!roomMove.buildRoom || roomMove.buildRoom.maxLevel === 1 || session.loading">
+            </label>
+            <button type="button" class="btn btn-primary" ng-click="roomMove.review()" ng-disabled="!roomMove.canPreview() || session.loading">Preview room {{roomMove.actionName()}}</button>
           </div>
-          <p class="help-block" ng-if="roomMove.selected.reason">{{roomMove.selected.reason}}</p>
+          <p class="help-block" ng-if="roomMove.eligibilityMessage()">{{roomMove.eligibilityMessage()}}</p>
           <ul class="plan-legend" aria-label="Existing vault map legend">
             <li><span class="plan-key plan-rock" aria-hidden="true"></span>Rock</li>
             <li><span class="plan-key plan-reserved" aria-hidden="true"></span>Reserved terrain</li>
-            <li><span class="plan-key plan-move-target" aria-hidden="true"></span>Proposed move</li>
+            <li><span class="plan-key plan-move-target" aria-hidden="true"></span>Proposed edit</li>
           </ul>
           <div class="plan-scroll" tabindex="0" role="region" aria-label="Scrollable existing vault map">
             <div class="plan-grid" id="existing-room-grid">
               <span ng-repeat="tile in roomMove.report.terrain track by $index" class="plan-terrain"
                 ng-class="{'plan-rock':tile.kind === 'rock', 'plan-reserved':tile.kind === 'reserved'}" ng-style="roomMove.gridStyle(tile, 1)" aria-hidden="true"></span>
               <button type="button" ng-repeat="room in roomMove.report.rooms track by room.id" class="plan-room"
-                ng-style="roomMove.gridStyle(room, room.width)" ng-click="roomMove.select(room.id)" ng-disabled="session.loading"
+                ng-style="roomMove.gridStyle(room, room.width)" ng-click="roomMove.select(room.id)" ng-disabled="session.loading || roomMove.action === 'build'"
                 ng-attr-data-existing-room="{{room.id}}" ng-attr-aria-label="{{room.description}}"
                 ng-attr-aria-pressed="{{roomMove.roomId === room.id}}">{{room.label}}</button>
               <span class="plan-move-target plan-move-overlay" ng-if="roomMove.preview"
-                ng-style="roomMove.gridStyle(roomMove.preview.destination, roomMove.preview.source.width)" aria-hidden="true"></span>
+                ng-class="{'plan-remove-overlay':roomMove.action === 'remove'}"
+                ng-style="roomMove.gridStyle(roomMove.preview.footprint, roomMove.preview.footprint.width)" aria-hidden="true"></span>
             </div>
           </div>
           <div class="batch-preview" id="existing-room-preview" ng-if="roomMove.preview" aria-labelledby="existing-room-preview-heading">
-            <h4 id="existing-room-preview-heading">{{roomMove.preview.source.label}} move</h4>
-            <p>{{roomMove.position(roomMove.preview.source)}} → {{roomMove.position(roomMove.preview.destination)}}</p>
-            <button type="button" class="btn btn-primary" ng-click="roomMove.apply()" ng-disabled="session.loading">Apply room move</button>
+            <h4 id="existing-room-preview-heading">{{roomMove.preview.title}}</h4>
+            <p>{{roomMove.preview.detail}}</p>
+            <button type="button" class="btn btn-primary" ng-click="roomMove.apply()" ng-disabled="session.loading">Apply room {{roomMove.actionName()}}</button>
           </div>
         </div>
         <p class="plan-status" id="existing-room-status" role="status" ng-if="roomMove.status">{{roomMove.status}}</p>
@@ -1656,8 +1685,8 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/shelter.js"></script>
   <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>
-  <script src="js/vault-room-move.js"></script>
   <script src="js/new-vault.js"></script>
+  <script src="js/vault-room-move.js"></script>
   <script src="js/vault-plan-ui.js"></script>
   <script src="js/vault-room-move-controller.js"></script>
   <script src="js/mission-controller.js"></script>
