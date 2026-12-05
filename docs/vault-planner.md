@@ -49,9 +49,11 @@ Open **Vault planner → Edit existing vault** and choose an **Action**. The
 preview marks the affected footprint. Apply the edit to record one Undo step,
 then select **Save vault** to download the encrypted save.
 
-- **Build room** places an Elevator, Living Quarters, Power Generator, Diner,
-  Water Treatment or Storage room. Choose the location and the size and level
-  supported by that room type. Each new room receives a new room ID.
+- **Build room** places any of the 12 types supported by New Vault. Choose
+  Elevator, Living Quarters, Storage, Power Generator, Diner, Water Treatment,
+  Nuclear Reactor, Garden, Water Purification, Nuka-Cola Bottler, Medbay or
+  Science Lab. Choose a location and the size and level supported by the room
+  type. Each new room receives a new room ID.
 - **Merge rooms** combines two adjacent, empty rooms of the same supported
   type and at most three units in total. The merged room uses the higher
   upgrade level and keeps the selected room's ID, which is shown in the preview.
@@ -74,6 +76,16 @@ adjacent Water Treatment rooms became one double-width, level-two room and
 retained the selected room ID. An empty Diner was removed. Each case preserved
 the other room placements, the seven dweller records and the six-entry waiting
 queue.
+
+Two more browser downloads from the same Steam-saved Normal vault passed
+explicit saves, clean exits and fresh-process reloads on offline Steam build
+25639016. One added a double-width level-three Nuclear Reactor, a level-two
+Garden, a double-width level-two Water Purification room, and a level-one
+Nuka-Cola Bottler. The other added a double-width level-two Medbay and a
+level-three Science Lab. All room IDs, classes, sizes, levels and positions
+persisted. The original dwellers, assignments, inventory and unlock records
+also persisted. Some added rooms lost power as the vault's starter reserves
+fell.
 
 ### Storage and Living Quarters capacity
 
