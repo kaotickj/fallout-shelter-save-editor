@@ -34,6 +34,9 @@
 .batch-preview-rows { display: grid; gap: 10px; padding: 0; list-style: none; }
 .batch-preview-rows ul { padding-inline-start: 24px; }
 .batch-preview-rows p { margin: 0; }
+.admission-roster { min-width: 0; margin-bottom: 12px; }
+.admission-roster legend { margin-bottom: 0; color: var(--bright); font-size: 1rem; }
+.room-move-roster { max-height: min(24rem, 50vh); overflow: auto; }
 @media (max-width: 767px) {
   .batch-panel { padding-top: 20px; }
 }

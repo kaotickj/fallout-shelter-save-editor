@@ -35,6 +35,8 @@ jobs:
           node tests/handy-controller.test.js
           node tests/family-ops.test.js
           node tests/dweller-batch.test.js
+          node tests/dweller-admission.test.js
+          node tests/dweller-room-move.test.js
           node tests/dweller-loadouts.test.js
       - name: Install pinned browser test dependency
         run: |
@@ -53,6 +55,8 @@ jobs:
           node tests/vault-plan.browser.test.js
           node tests/family.browser.test.js
           node tests/batch.browser.test.js
+          node tests/admission.browser.test.js
+          node tests/room-move.browser.test.js
       - name: Publish screenshots
         if: always()
         uses: actions/upload-artifact@v4
