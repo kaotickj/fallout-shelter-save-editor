@@ -34,6 +34,7 @@
 .batch-preview-rows { display: grid; gap: 10px; padding: 0; list-style: none; }
 .batch-preview-rows ul { padding-inline-start: 24px; }
 .batch-preview-rows p { margin: 0; }
+.pet-customization-fields { margin-top: 12px; }
 @media (max-width: 767px) {
   .batch-panel { padding-top: 20px; }
 }

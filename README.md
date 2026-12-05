@@ -16,6 +16,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Save and reuse named outfit and weapon combinations in the batch editor. [Gear loadouts](docs/management-suite.md#gear-loadouts)
 - Open the read-only **Family tree** to follow recorded parents, grandparents, children and partners, with missing or ambiguous links marked in place.
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
+- Rename individual stored or equipped pets and adjust their bonus within the game's legal range. [Pet customization](docs/pet-compatibility.md#customize-an-existing-pet)
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load. The [Vault Planner](docs/vault-planner.md) supports layouts for new vaults.
 - Use guarded objective, completed-quest and future last-save timestamp tools. See [Missions and their qualification limits](docs/mission-tools.md).

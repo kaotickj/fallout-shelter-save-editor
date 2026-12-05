@@ -906,6 +906,51 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <button type="button" class="btn btn-primary" ng-click="changeInventory(true)">Add to inventory</button>
       <button type="button" class="btn btn-default" ng-click="changeInventory(false)">Set item quantity</button>
       <p class="help-block">Pet creation remains in the dweller companion panel. Stored pets retain their individual data.</p>
+      <section id="pet-customization" ng-controller="petCustomizationController" aria-labelledby="pet-customization-title">
+        <h3 class="section-heading" id="pet-customization-title">Pet customization</h3>
+        <div class="batch-actions">
+          <button type="button" class="btn btn-default" ng-click="petCustomization.toggle()" ng-disabled="session.loading"
+            aria-controls="pet-customization-workspace" ng-attr-aria-expanded="{{petCustomization.open}}">{{petCustomization.open ? 'Close pet customization' : 'Customize pets'}}</button>
+        </div>
+        <div class="batch-panel" id="pet-customization-workspace" ng-show="petCustomization.open" data-history-controls>
+          <p class="batch-error" role="alert" ng-if="petCustomization.issue">{{petCustomization.issue}}</p>
+          <p class="batch-error" ng-if="petCustomization.equippedIssue">Equipped pets are unavailable. {{petCustomization.equippedIssue}}</p>
+          <p ng-if="!petCustomization.issue && !petCustomization.choices.length">No supported pets in storage or equipped by eligible dwellers.</p>
+          <div ng-if="petCustomization.choices.length">
+            <label for="pet-customization-instance">Pet instance</label>
+            <select id="pet-customization-instance" class="form-control" ng-model="petCustomization.selectedKey" ng-change="petCustomization.select()"
+              ng-options="pet.key as pet.label group by pet.group for pet in petCustomization.choices" ng-disabled="session.loading">
+              <option value="">Choose a pet</option>
+            </select>
+            <div ng-if="petCustomization.selected">
+              <div class="batch-fields pet-customization-fields">
+                <div>
+                  <label for="pet-customization-name">Pet name</label>
+                  <input type="text" id="pet-customization-name" class="form-control" ng-model="petCustomization.draft.name"
+                    ng-change="petCustomization.change()" ng-disabled="session.loading" ng-trim="false">
+                </div>
+                <div>
+                  <label for="pet-customization-bonus">Bonus value</label>
+                  <input type="text" inputmode="decimal" id="pet-customization-bonus" class="form-control" ng-model="petCustomization.draft.bonus"
+                    ng-change="petCustomization.change()" ng-disabled="session.loading || petCustomization.selected.min === petCustomization.selected.max" aria-describedby="pet-customization-effect">
+                  <p id="pet-customization-effect" class="help-block">{{petCustomization.selected.effect}} · {{petCustomization.selected.min === petCustomization.selected.max ?
+                    'Fixed at ' + petCustomization.selected.min : petCustomization.selected.min + ' to ' + petCustomization.selected.max}}</p>
+                </div>
+              </div>
+              <button type="button" class="btn btn-primary" ng-click="petCustomization.review()" ng-disabled="session.loading">Preview pet changes</button>
+            </div>
+          </div>
+          <p class="batch-error" role="alert" ng-if="petCustomization.error">{{petCustomization.error}}</p>
+          <div class="batch-preview" id="pet-customization-preview" ng-if="petCustomization.preview">
+            <h4 id="pet-customization-preview-title" tabindex="-1">{{petCustomization.preview.label}}</h4>
+            <ul class="batch-preview-rows">
+              <li ng-repeat="change in petCustomization.preview.edits track by change.field">{{change.label}} · {{change.from || '(empty)'}} → {{change.to}}</li>
+            </ul>
+            <button type="button" class="btn btn-primary" ng-click="petCustomization.apply()" ng-disabled="session.loading">Apply pet changes</button>
+          </div>
+          <p id="pet-customization-status" role="status" tabindex="-1" ng-if="petCustomization.status">{{petCustomization.status}}</p>
+        </div>
+      </section>
       <h3 class="section-heading">Stored items</h3>
       <label for="inv-search">Filter stored items</label><input id="inv-search" class="form-control" ng-model="management.search" placeholder="Item ID or type">
       <div class="inventory-scroll" role="region" aria-label="Stored inventory table" tabindex="0"><table class="terminal-table"><thead><tr><th scope="col">Item ID</th><th scope="col">Type</th><th scope="col">Pet name / bonus</th><th scope="col">Action</th></tr></thead><tbody><tr ng-repeat="item in inventoryRows() | filter:management.search track by $index"><td>{{item.id}}</td><td>{{item.type}}</td><td>{{item.extraData.uniqueName}} {{item.extraData.bonusValue}}</td><td><button type="button" class="btn btn-default" ng-attr-aria-label="Remove {{item.id}}" ng-click="removeInventory(item)">Remove</button></td></tr></tbody></table></div>
@@ -1434,6 +1479,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/save-json.js"></script>
   <script src="js/family-ops.js"></script>
   <script src="js/dweller-batch.js"></script>
+  <script src="js/pet-customization.js"></script>
   <script src="js/dweller-batch-catalog.js"></script>
   <script src="js/dweller-loadouts.js"></script>
   <script src="js/backup-files.js"></script>
@@ -1453,6 +1499,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/family-controller.js"></script>
   <script src="js/dweller-batch-controller.js"></script>
   <script src="js/dweller-loadouts-controller.js"></script>
+  <script src="js/pet-customization-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js?v=2"></script>
