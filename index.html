@@ -322,6 +322,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <div class="batch-preview" id="existing-room-preview" ng-if="roomMove.preview" aria-labelledby="existing-room-preview-heading">
             <h4 id="existing-room-preview-heading">{{roomMove.preview.title}}</h4>
             <p>{{roomMove.preview.detail}}</p>
+            <p id="existing-room-capacity" ng-if="roomMove.preview.capacity">{{roomMove.preview.capacity}}</p>
             <button type="button" class="btn btn-primary" ng-click="roomMove.apply()" ng-disabled="session.loading">Apply room {{roomMove.actionName()}}</button>
           </div>
         </div>
@@ -1672,6 +1673,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/save-json.js"></script>
   <script src="js/family-ops.js"></script>
   <script src="js/dweller-batch.js"></script>
+  <script src="js/vault-room-capacity.js"></script>
   <script src="js/dweller-admission.js"></script>
   <script src="js/pet-customization.js"></script>
   <script src="js/dweller-batch-catalog.js"></script>

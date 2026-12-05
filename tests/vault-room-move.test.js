@@ -45,7 +45,7 @@ function fixture({bridge = false} = {}) {
   const source = rooms.find(room => room.id === power.deserializeID);
   assert.deepEqual(source, {id:6, row:0, col:10, width:6, type:"Geothermal",
     label:"Power generator", movable:true, reason:"", level:2, size:2});
-  assert.ok(rooms.find(room => room.type === "Storage").reason);
+  assert.equal(rooms.find(room => room.type === "Storage").movable, true);
   assert.equal(rooms.some(room => room.type === "FakeWasteland"), false);
   assert.ok(terrain.some(tile => tile.kind === "rock"));
   assert.ok(terrain.some(tile => tile.kind === "reserved" && tile.row === 0 && tile.col === 0));

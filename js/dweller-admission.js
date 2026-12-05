@@ -1,9 +1,12 @@
 /* Prepare room assignments without writing to the working save. */
 (function (root, factory) {
   "use strict";
-  if (typeof module === "object" && module.exports) module.exports = factory;
-  else root.dwellerAdmission = factory(root.saveJSON, root.overseerOps);
-}(typeof globalThis === "object" ? globalThis : this, function (codec, overseerOps) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = (codec, overseerOps) => factory(codec, overseerOps, require("./vault-room-capacity.js")(codec));
+  } else {
+    root.dwellerAdmission = factory(root.saveJSON, root.overseerOps, root.vaultRoomCapacity);
+  }
+}(typeof globalThis === "object" ? globalThis : this, function (codec, overseerOps, roomCapacity) {
   "use strict";
 
   const specialIndices = Object.entries({Strength: 1, Perception: 2, Endurance: 3, Intelligence: 5, Agility: 6});
@@ -19,8 +22,6 @@
     ["Cafeteria", {name: "Diner", stat: "Agility"}],
     ["Hydroponic", {name: "Garden", stat: "Agility"}]
   ]);
-  // Steam 2.7.0 LivingQuartersLevel PopulationIncrease by upgraded level and merged width.
-  const quartersCapacity = [[8, 18, 28], [10, 22, 34], [12, 26, 40]];
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const own = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
@@ -127,19 +128,8 @@
 
   function inspect(save) {
     const {rooms, quarters, roster, memberships, unavailable, arrivals, queued, away} = scanVault(save, "Admit to room");
-    let totalCapacity = 0;
-    for (const room of quarters) {
-      check(integer(room, "level", 1, 3) && integer(room, "mergeLevel", 1, 3),
-        "A Living Quarters room has an unsupported level or width.");
-      totalCapacity += quartersCapacity[room.level - 1][room.mergeLevel - 1];
-    }
-
-    // The game excludes evicted dwellers and queued arrivals, but counts returning explorers.
-    const nonEvicted = [...roster.values()].filter(dweller => !dweller.IsEvictedWaitingForFollowers).length;
-    const outside = [...queued].filter(id => !away.has(id)).length;
-    const population = nonEvicted - outside;
-    const capacity = Math.min(200, totalCapacity);
-    check(population >= 0, "The vault population and entrance queue disagree.");
+    const capacity = roomCapacity.livingCapacity(quarters);
+    const population = roomCapacity.countPopulation(roster, queued, away);
     const people = [];
     for (const {id, dweller} of arrivals) {
       if (memberships.has(id) || unavailable.has(id) || !ordinaryResident(dweller)) continue;
