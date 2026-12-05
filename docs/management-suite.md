@@ -34,6 +34,32 @@ Select the dwellers and run **Preview batch edit** before applying the batch. Re
 
 A saved Wasteland Gear and Hunting Rifle loadout changed exactly four gear IDs for two selected dwellers in the browser download. Both dwellers kept the gear after explicit save, quit, reopen and a second save in the disposable offline Steam 2.7.0 vault (build 25639016). The 22 controls kept their gear, and all residents kept their names and levels.
 
+## Admit waiting dwellers to a room
+
+Open **Vault → Dweller placement → Admit to room** and select the recruits. **Choose a room** sends the selection to one destination. **Match by SPECIAL** finds the highest combined base SPECIAL score across available destinations for the selected group. Matching uses the base stats shown beside each recruit.
+
+| Base SPECIAL | Rooms |
+| --- | --- |
+| Strength | Power Generator, Nuclear Reactor |
+| Perception | Water Treatment, Water Purification |
+| Endurance | Nuka-Cola Bottler |
+| Intelligence | Medbay, Science Lab |
+| Agility | Diner, Garden |
+
+Use **Preview admission** to review each assignment and **Apply admission** to stage the change. **Save vault** downloads the playable save. One **Undo** restores the full admission. The existing **Accept eligible dwellers on reload** button is still available in the same panel.
+
+Room admission supports living adult recruits in Normal saves from Steam 2.7.0. The listed rooms must be powered and idle or working. Merged rooms and upgrades are supported. The editor checks open worker slots and the total population allowed by Living Quarters. An active incident or insufficient capacity blocks the transaction. Wasteland returnees and recruits with pets need to be admitted in the game.
+
+Browser tests decrypted the downloads and verified that only the selected entrance entries and the destination room rosters changed. In the disposable offline Steam vault on build 25639016, SPECIAL matching placed three recruits in Power, Diner and Water. The rooms produced Energy, Food and Water, and four other recruits remained outside. A separate manual export filled both slots of a Power Generator and left five recruits outside. Both exports retained their assignments through an explicit save, clean exit, cold reopen and second save.
+
+### Move dwellers between rooms
+
+Under **Vault → Dweller placement**, choose **Move dwellers between rooms**. Select residents and an existing destination with open worker slots. **Preview move** shows each current room and destination. **Apply move** updates the room rosters in one Undo step. Use **Save vault** to download the edited save.
+
+This tool supports living adults assigned to powered production rooms in Normal Fallout Shelter 2.7.0 saves. It uses the same production rooms and slot counts as entrance admission. A saved happiness effect for working in the right room limits the dweller to destinations using the same SPECIAL stat. Pet, partnership, expedition, training, and other linked states can require moving the dweller in game.
+
+The browser download changed exactly two room rosters in a game-saved Normal vault. In offline Steam build 25639016, the sole Power Generator worker moved to Water Treatment. The game cleared the old production task, kept the generator's stored Energy, and produced Water in the destination. The assignment, a Diner worker and five waiting recruits persisted through saving, quitting, reopening and saving again.
+
 ## Limits and next work
 
 Custom rarity presets set SPECIAL to editor-defined values, not simulated loot rolls. Hidden named characters require confirmation. Other management operations have separate game-engine validation and version limits. Full quest/objective editing, time-glitch repair and comprehensive dependency repair require separate validation.

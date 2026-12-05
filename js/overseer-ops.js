@@ -120,7 +120,7 @@ var overseerOps = (function(){
     }
     return living.length;
   }
-  function acceptWaiting(s) {
+  function eligibleWaiting(s) {
     var spawner = s?.dwellerSpawner, queue = spawner?.dwellersWaiting;
     var teams = s?.vault?.wasteland?.teams;
     check(Array.isArray(queue) && queue.every(record) && !owns(spawner, "dwellersOrderNodes") &&
@@ -138,18 +138,26 @@ var overseerOps = (function(){
     var away = new Set();
     for (var team of teams) for (var id of team.dwellers)
       if (typeof id === "number" || typeof id === "string" && id.trim()) away.add(Number(id));
-    var remaining = queue.filter(entry => {
+    var arrivals = [];
+    queue.forEach((entry, index) => {
       if (!isDwellerArrival(entry) || owns(entry, "serializeId") || !dwellerId(entry, "dwellerId") ||
-          waitingCounts.get(entry.dwellerId) !== 1 || away.has(entry.dwellerId)) return true;
+          waitingCounts.get(entry.dwellerId) !== 1 || away.has(entry.dwellerId)) return;
       var dweller = roster.get(entry.dwellerId);
-      return !dweller || !(entry.newDweller === true || !owns(entry, "newDweller")) ||
+      if (!dweller || !(entry.newDweller === true || !owns(entry, "newDweller")) ||
         dweller.health?.permaDeath === true || !Number.isFinite(dweller.health?.healthValue) || dweller.health.healthValue <= 0 ||
         (owns(dweller, "savedRoom") && dweller.savedRoom !== -1) ||
-        dweller.WillGoToWasteland || dweller.WillBeEvicted || dweller.IsEvictedWaitingForFollowers;
+        dweller.WillGoToWasteland || dweller.WillBeEvicted || dweller.IsEvictedWaitingForFollowers) return;
+      arrivals.push({id: entry.dwellerId, index: index, dweller: dweller});
     });
-    var count = queue.length - remaining.length;
-    if (count) spawner.dwellersWaiting = remaining;
-    return count;
+    return arrivals;
+  }
+  function acceptWaiting(s) {
+    var arrivals = eligibleWaiting(s);
+    if (arrivals.length) {
+      var selected = new Set(arrivals.map(arrival => arrival.index));
+      s.dwellerSpawner.dwellersWaiting = s.dwellerSpawner.dwellersWaiting.filter((_, index) => !selected.has(index));
+    }
+    return arrivals.length;
   }
   var roomUnlockIds = [
     "StorageUnlock", "MedbayUnlock", "SciencelabUnlock", "OverseerUnlock", "RadioStationUnlock",
@@ -192,5 +200,5 @@ var overseerOps = (function(){
   }
   return {choices:choices,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,audit:audit,
     equipResident:equipResident,maxSpecial:maxSpecial,maxHappiness:maxHappiness,healAll:healAll,
-    acceptWaiting:acceptWaiting,unlockRooms:unlockRooms};
+    acceptWaiting:acceptWaiting,eligibleWaiting:eligibleWaiting,unlockRooms:unlockRooms};
 })();
