@@ -1253,12 +1253,41 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
     <div class="row box tools-panel" ng-show="section == 'extras'">
       <div class="col-sm-12 vault_info">
-        <div class="panel-heading"><span class="eyebrow">06 / UTILITIES</span><h2>Terminal tools</h2><p>Save conversion and project resources.</p></div>
+        <div class="panel-heading"><span class="eyebrow">06 / UTILITIES</span><h2>Terminal tools</h2><p>Save editing, conversion and project resources.</p></div>
         <div class="tools-grid">
           <a class="tool-card" href="?view=decryptor" ng-click="section = 'decryptor'; $event.preventDefault()"><span class="glyphicon glyphicon-lock" aria-hidden="true"></span><strong>Save decryptor</strong><span>Convert between encrypted .sav and JSON files.</span></a>
           <a class="tool-card" href="https://github.com/kaotickj/fallout-shelter-save-editor"><span class="glyphicon glyphicon-console" aria-hidden="true"></span><strong>Source code</strong><span>Inspect the project, report bugs and view updates.</span></a>
           <a class="tool-card" href="?view=disclaimer" ng-click="section = 'disclaimer'; $event.preventDefault()"><span class="glyphicon glyphicon-info-sign" aria-hidden="true"></span><strong>Disclaimer</strong><span>Read the project's purpose and responsible-use notes.</span></a>
         </div>
+        <section id="vault-json" class="session-panel" ng-show="fileName" ng-controller="vaultJSONController" data-history-controls aria-labelledby="vault-json-heading">
+          <h3 id="vault-json-heading" class="section-heading">Advanced JSON editor</h3>
+          <button type="button" class="btn btn-default" id="vault-json-open" ng-show="!jsonEditor.open" ng-click="jsonEditor.start()" ng-disabled="session.loading" aria-controls="vault-json-workspace">Edit vault JSON</button>
+          <div id="vault-json-workspace" ng-show="jsonEditor.open">
+            <label for="vault-json-draft">Vault JSON draft</label>
+            <p class="help-block" id="vault-json-help">Preview and apply your draft, then use Save vault to export. Validation checks JSON and the vault format.</p>
+            <textarea id="vault-json-draft" class="form-control" rows="18" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="vault-json-help"
+              ng-model="jsonEditor.draft" ng-change="jsonEditor.changed()" ng-trim="false" ng-disabled="session.loading"></textarea>
+            <div class="session-actions">
+              <button type="button" class="btn btn-primary" ng-click="jsonEditor.review()" ng-disabled="session.loading || jsonEditor.stale || !jsonEditor.ready">Preview JSON changes</button>
+              <button type="button" class="btn btn-default" ng-click="jsonEditor.reset()" ng-disabled="session.loading">Reset JSON draft</button>
+              <button type="button" class="btn btn-default" ng-click="jsonEditor.close()">Discard and close</button>
+            </div>
+            <p class="session-warning" ng-if="jsonEditor.stale" role="status">The vault changed. Reset the draft to edit the current vault.</p>
+            <p class="session-warning" id="vault-json-error" ng-if="jsonEditor.error" role="alert">{{jsonEditor.error}}</p>
+            <p class="session-warning" id="vault-json-status" ng-if="jsonEditor.status" role="status" tabindex="-1">{{jsonEditor.status}}</p>
+            <div class="session-review" id="vault-json-preview" ng-if="jsonEditor.preview" aria-labelledby="vault-json-preview-heading">
+              <h4 id="vault-json-preview-heading" tabindex="-1">JSON change preview</h4>
+              <p>{{jsonEditor.preview.total}} changed {{jsonEditor.preview.total === 1 ? 'value' : 'values'}}.</p>
+              <p ng-if="jsonEditor.preview.truncated">Showing the first {{jsonEditor.preview.rows.length}} changes.</p>
+              <div class="session-table-wrap" role="region" aria-label="JSON change preview table" tabindex="0">
+                <table class="table session-review-table"><caption>Changes to the current vault</caption><thead><tr><th scope="col">Field</th><th scope="col">Change</th><th scope="col">Current</th><th scope="col">Draft</th></tr></thead><tbody>
+                  <tr ng-repeat="change in jsonEditor.preview.rows track by $index"><th scope="row"><code>{{(change.path || '(document)') | limitTo:600}}{{change.path.length > 600 ? '…' : ''}}</code></th><td>{{change.type}}</td><td><code>{{change.before.text | limitTo:600}}{{change.before.text.length > 600 ? '…' : ''}}</code></td><td><code>{{change.after.text | limitTo:600}}{{change.after.text.length > 600 ? '…' : ''}}</code></td></tr>
+                </tbody></table>
+              </div>
+              <button type="button" class="btn btn-primary" ng-click="jsonEditor.apply()" ng-disabled="session.loading || jsonEditor.stale">Apply JSON changes</button>
+            </div>
+          </div>
+        </section>
         <section id="our-resources" aria-labelledby="our-resources-heading">
           <h3 id="our-resources-heading" class="section-heading">Our resources</h3>
           <p>From our workshop to your wasteland: voices, Fallout mods and independent radio.</p>
@@ -1619,6 +1648,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/dweller-loadouts.js"></script>
   <script src="js/backup-files.js"></script>
   <script src="js/edit-history.js"></script>
+  <script src="js/vault-json.js"></script>
   <script src="js/edit-session.js"></script>
   <script src="js/handy-ops.js"></script>
   <script src="js/season-catalog.js"></script>
@@ -1638,6 +1668,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/dweller-admission-controller.js"></script>
   <script src="js/dweller-loadouts-controller.js"></script>
   <script src="js/pet-customization-controller.js"></script>
+  <script src="js/vault-json-controller.js"></script>
   <script src="js/jscolor.js"></script>
   <script src="js/terminal-converter.js"></script>
   <script src="js/terminal-accessibility.js?v=2"></script>

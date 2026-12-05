@@ -28,6 +28,7 @@ jobs:
           node tests/season-controller.test.js
           node tests/native-export.test.js
           node tests/edit-history.test.js
+          node tests/vault-json.test.js
           node tests/backup-files.test.js
           node tests/edit-session.test.js
           node tests/handy-ops.test.js
@@ -54,6 +55,7 @@ jobs:
           node tests/radio.browser.test.js
           node tests/season.browser.test.js
           node tests/editing-session.browser.test.js
+          node tests/vault-json.browser.test.js
           node tests/handy.browser.test.js
           node tests/handy-floor.browser.test.js
           node tests/vault-plan.browser.test.js
