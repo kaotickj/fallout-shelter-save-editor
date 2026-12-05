@@ -70,7 +70,10 @@ assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
 assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
 assert.throws(() => normal(starterPlan, {assignments:null}), /assignments are invalid/);
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
-assert.deepEqual(newVault.buildTypes, ["elevator", "living", "power", "diner", "water", "storage"]);
+assert.deepEqual(newVault.buildTypes, [
+  "elevator", "living", "power", "diner", "water", "storage",
+  "reactor", "garden", "purification", "bottler", "medbay", "science"
+]);
 
 for (const [draftType, nativeType] of Object.entries({
   power:"Geothermal", living:"LivingQuarters", diner:"Cafeteria", water:"WaterPlant", storage:"Storage"

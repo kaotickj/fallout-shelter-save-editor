@@ -6,16 +6,13 @@
 }(typeof globalThis === "object" ? globalThis : this, function (planner, codec, crew) {
   "use strict";
 
-  const existingBuildRooms = {
+  const supported = {
     elevator: {type:"Elevator", class:"Utility"},
     living: {type:"LivingQuarters", class:"Facility"},
     power: {type:"Geothermal", class:"Production"},
     diner: {type:"Cafeteria", class:"Production"},
     water: {type:"WaterPlant", class:"Production"},
-    storage: {type:"Storage", class:"Facility"}
-  };
-  const supported = {
-    ...existingBuildRooms,
+    storage: {type:"Storage", class:"Facility"},
     reactor: {type:"Energy2", class:"Production"},
     garden: {type:"Hydroponic", class:"Production"},
     purification: {type:"Water2", class:"Production"},
@@ -207,6 +204,6 @@
     assignmentOptions,
     compile,
     createRoom,
-    buildTypes: Object.freeze(Object.keys(existingBuildRooms))
+    buildTypes: Object.freeze(Object.keys(supported))
   });
 }));

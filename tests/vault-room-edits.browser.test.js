@@ -234,7 +234,7 @@ async function regression(page) {
     "building, merging and removing live rooms leave the separate blueprint intact");
 }
 
-module.exports = {applyRoomEditAndDownload, assertBlocked, download, openRoomEdits, setEdit};
+module.exports = {applyRoomEditAndDownload, assertBlocked, download, openRoomEdits, setEdit, snapshot};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {

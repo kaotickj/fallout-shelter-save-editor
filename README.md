@@ -25,7 +25,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Preview and move an eligible Mr. Handy to another connected floor. [Mr. Handy floor assignment](docs/mr-handy-tools.md#move-a-mr-handy-to-another-floor)
 - Design playable new Normal vaults with production, medical and support rooms. Assign starting dwellers to work rooms or leave them waiting at the entrance. [Vault Planner guide](docs/vault-planner.md#download-a-playable-normal-vault)
 - Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load.
-- Build and upgrade supported rooms. Move, merge or remove eligible production rooms, Storage, and Living Quarters in an existing vault. [Existing vault room edits](docs/vault-planner.md#build-merge-or-remove-rooms-in-an-existing-vault)
+- Build 12 room types in existing Normal vaults, including production, medical and support rooms. Upgrade, move, merge or remove eligible rooms. [Existing vault room edits](docs/vault-planner.md#build-merge-or-remove-rooms-in-an-existing-vault)
 - Edit supported daily objective counters, follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
 - Check saved resident, room, actor, task and expedition references in **Management → Save health**. [Save health checks](docs/management-suite.md)
 - Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).

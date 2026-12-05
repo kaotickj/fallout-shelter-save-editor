@@ -39,7 +39,8 @@ function room(save, id) {
   const before = codec.stringify(save);
   const inspected = edits.inspect(save);
   assert.deepEqual(inspected.buildOptions.map(item => item.type).sort(),
-    ["diner", "elevator", "living", "power", "storage", "water"]);
+    ["bottler", "diner", "elevator", "garden", "living", "medbay", "power", "purification",
+      "reactor", "science", "storage", "water"]);
   assert.ok(inspected.roomEdits[8].canRemove);
   assert.ok(!inspected.roomEdits[3].canRemove);
   assert.deepEqual(inspected.roomEdits[9].mergeTargets, [10]);
@@ -99,6 +100,38 @@ function room(save, id) {
 
 {
   const save = fixture();
+  const before = codec.stringify(save);
+  const roomTypes = [
+    ["reactor", "Energy2", "Production"], ["garden", "Hydroponic", "Production"],
+    ["purification", "Water2", "Production"], ["bottler", "NukaCola", "Production"],
+    ["medbay", "MedBay", "Consumable"], ["science", "ScienceLab", "Consumable"]
+  ];
+  const emptyResources = Object.fromEntries(Object.keys(save.vault.storage.resources).map(key => [key, 0]));
+  for (const [type, nativeType, roomClass] of roomTypes) {
+    for (const size of [1, 2, 3]) {
+      for (const level of [1, 2, 3]) {
+        const expected = codec.parse(before);
+        expected.constructMgr.roomDeserializeID = 11;
+        expected.vault.rooms.push({
+          emergencyDone:false, type:nativeType, class:roomClass, mergeLevel:size, row:1, col:10, power:true,
+          roomHealth:{damageValue:0, initialValue:0}, mrHandyList:[], rushTask:-1, level, dwellers:[],
+          deadDwellers:[], currentStateName:"Idle", currentState:{}, deserializeID:11, assignedDecoration:"",
+          roomVisibility:false, roomOutline:false, storage:{resources:emptyResources, bonus:{...emptyResources}},
+          numberOfProductionCycle:0, ExperienceRewardIsDirty:false
+        });
+        const built = edits.prepareBuild(save, {...build, type, size, level});
+        assert.equal(built.before, before);
+        assert.equal(built.after, codec.stringify(expected), `${type} appends one room and advances its allocator`);
+        assert.deepEqual([built.destination.type, built.destination.width, built.destination.level],
+          [nativeType, size * 3, level]);
+      }
+    }
+  }
+  assert.equal(codec.stringify(save), before, "new room previews preserve the original vault");
+}
+
+{
+  const save = fixture();
   const old = room(save, 10);
   const used = codec.parse(codec.stringify(old).replace('"numberOfProductionCycle":0', '"numberOfProductionCycle":12.00'));
   used.ExperienceRewardIsDirty = true;
@@ -137,6 +170,8 @@ refuses(buildAt({}), /rocks or reserved terrain/, save => save.vault.rocks.push(
 refuses(buildAt({row:2, col:18}), /Connect the destination/);
 refuses(buildAt({type:"power", row:0, col:19, size:1, level:1}), /room it can merge with/, undefined,
   [{type:"power", row:0, col:16, size:1, level:1}]);
+refuses(buildAt({type:"medbay", col:13, size:1, level:2}), /room it can merge with/, undefined,
+  [{type:"medbay", row:1, col:10, size:1, level:2}]);
 refuses(buildAt({}), /destination floor with no assigned robot/, save => room(save, 8).mrHandyList.push(55));
 refuses(buildAt({}), /Resolve the vault incident/, save => { save.vault.emergencyData.active = true; });
 refuses(buildAt({}), /room ID counter/, save => { save.constructMgr.roomDeserializeID = 8; });
