@@ -16,18 +16,22 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Find dwellers by saved location, including room assignments, entrance arrivals and expedition states.
 - Preview and apply one undoable batch of surname, level, outfit and weapon changes to selected dwellers. See [batch editing and supported saves](docs/management-suite.md#selected-dweller-batch-editing).
 - Save and reuse named outfit and weapon combinations in the batch editor. [Gear loadouts](docs/management-suite.md#gear-loadouts)
-- Preview room assignments for waiting recruits or move eligible residents between existing production rooms. [Dweller placement](docs/management-suite.md#admit-waiting-dwellers-to-a-room)
-- Open the read-only **Family tree** to follow recorded parents, grandparents, children and partners, with missing or ambiguous links marked in place.
+- Search outfits and weapons by name or ID and share browser-local favorites between individual and batch editing. [Equipment favorites](docs/management-suite.md#equipment-favorites)
+- Assign waiting recruits, move eligible workers, or auto-staff open production and medical rooms by SPECIAL. [Dweller placement](docs/management-suite.md#auto-staff-open-rooms)
+- Open **Family tree** to follow recorded relationships, shorten active pregnancy and grow-up timers, or restore the imported timer for one dweller. [Family timers](docs/family-timers.md)
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
-- Preview removal of selected inventory instances and edit supported solo explorers' carried gear and junk as undoable actions. [Inventory tools](docs/management-suite.md)
+- Set remaining work for an active craft or SPECIAL training session in **Management**. [Crafting and training timers](docs/activity-timers.md)
+- Export filtered inventory to CSV, preview removal of specific stored items, and edit supported solo explorers' carried gear and junk. [Inventory tools](docs/management-suite.md#selected-inventory-items)
+- Recall an eligible solo explorer or shorten an active return trip. [Wasteland travel](docs/wasteland-travel.md)
 - Rename individual stored or equipped pets and adjust their bonus within the game's legal range. [Pet customization](docs/pet-compatibility.md#customize-an-existing-pet)
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Preview and move an eligible Mr. Handy to another connected floor. [Mr. Handy floor assignment](docs/mr-handy-tools.md#move-a-mr-handy-to-another-floor)
 - Design playable new Normal vaults with production, medical, support and SPECIAL training rooms, plus crafting workshops. Assign starting dwellers to work rooms or leave them waiting at the entrance. [Vault Planner guide](docs/vault-planner.md#download-a-playable-normal-vault)
 - Remove rocks, unlock rooms, complete saved theme recipes, and prepare room-emergency clearing for the next game load.
 - Build 22 room types in existing Normal vaults. Move, merge, upgrade or remove eligible training rooms, production rooms, Medbays, Science Labs, Storage and Living Quarters. Use move, upgrade and removal for Weapon, Outfit and Theme Workshops. [Existing vault room edits](docs/vault-planner.md#build-merge-or-remove-rooms-in-an-existing-vault)
-- Edit supported daily objective counters, follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
-- Check saved resident, room, actor, task and expedition references in **Management → Save health**. [Save health checks](docs/management-suite.md)
+- Edit supported daily objective counters or replace eligible objectives at the same tier. Follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
+- View the reward schedule, shorten the next eligible daily Vault Report, and check seasonal Spin to Win availability. [Daily rewards](docs/daily-rewards.md)
+- Check saved links in **Management → Save health** and preview repairs for missing roster IDs, repeated entries and missing remembered rooms. [Save health and repairs](docs/management-suite.md#save-health)
 - Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.

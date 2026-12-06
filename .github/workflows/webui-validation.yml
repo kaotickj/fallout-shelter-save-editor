@@ -23,6 +23,7 @@ jobs:
           node tests/pet-customization.test.js
           node tests/management-suite.test.js
           node tests/mission-ops.test.js
+          node tests/daily-reward.test.js
           node tests/save-compatibility.test.js
           node tests/season-ops.test.js
           node tests/season-controller.test.js
@@ -43,14 +44,18 @@ jobs:
           node tests/new-vault-assignments.test.js
           node tests/handy-controller.test.js
           node tests/family-ops.test.js
+          node tests/family-timers.test.js
+          node tests/activity-timer.test.js
           node tests/dweller-batch.test.js
           node tests/dweller-admission.test.js
           node tests/dweller-room-move.test.js
           node tests/dweller-loadouts.test.js
+          node tests/gear-favorites.test.js
           node tests/inventory-batch.test.js
           node tests/quest-paths.test.js
           node tests/save-health.test.js
           node tests/dweller-carry.test.js
+          node tests/wasteland-travel.test.js
           node tests/dweller-location.test.js
       - name: Install pinned browser test dependency
         run: |
@@ -60,6 +65,7 @@ jobs:
         run: |
           node tests/webui.browser.test.js
           node tests/mission.browser.test.js
+          node tests/daily-reward.browser.test.js
           node tests/pipboy.browser.test.js
           node tests/viewport.browser.test.js
           node tests/radio.browser.test.js
@@ -81,6 +87,8 @@ jobs:
           node tests/vault-room-upgrades.browser.test.js
           node tests/vault-facility-edits.browser.test.js
           node tests/family.browser.test.js
+          node tests/family-timers.browser.test.js
+          node tests/activity-timer.browser.test.js
           node tests/batch.browser.test.js
           node tests/admission.browser.test.js
           node tests/room-move.browser.test.js
@@ -89,6 +97,7 @@ jobs:
           node tests/quest-paths.browser.test.js
           node tests/save-health.browser.test.js
           node tests/dweller-carry.browser.test.js
+          node tests/wasteland-travel.browser.test.js
           node tests/dweller-location.browser.test.js
       - name: Publish screenshots
         if: always()

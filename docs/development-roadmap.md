@@ -23,10 +23,10 @@ Priority indicates the proposed order of substantial work. Catalog maintenance, 
 | --- | --- | --- | --- |
 | 1 | Editing-session foundation | **Implemented** | One-click saving, precision-preserving optional undo/redo and change review, original-file downloads, an original-files recovery bundle, and undoable restoration of the imported vault. See [editing sessions](editing-session.md). |
 | 2 | Selected actors, pets and carried inventory | **In progress** | Standard Mr. Handy deletion and floor reassignment have controlled game acceptance. Pet customization and selected inventory operations are implemented, including carried loot for eligible solo explorers. |
-| 3 | Room planning and assignments | **In progress** | The planner exports playable new Normal vaults and supports building and upgrading rooms in existing vaults. Eligible production rooms, Storage, and Living Quarters can be moved, merged or removed. Dweller placement handles waiting recruits and eligible residents. |
-| 4 | Targeted diagnosis, repairs and timers | **In progress** | Save health checks saved references and assignments. Broader bounded repairs and training, crafting, pregnancy, travel and daily-reward timer tools remain planned. |
-| 5 | Objectives and quest workflows | **In progress** | Supported daily objective counters can be edited and Quest paths shows known prerequisites and follow-up steps. Objective replacement, active quests, loot delivery and event changes remain planned. |
-| 6 | Relationship and editing tools | **In progress** | Family Tree inspection, location filters, batch editing, reusable gear loadouts and advanced JSON editing are implemented. Equipment favorites and localization remain planned. |
+| 3 | Room planning and assignments | **In progress** | The planner exports playable new Normal vaults and edits rooms in existing vaults. Dweller placement can fill eligible open work slots by SPECIAL. |
+| 4 | Targeted diagnosis, repairs and timers | **In progress** | Save health offers bounded room link repairs. Crafting, training and family timers are editable. The editor can recall eligible solo explorers, shorten their return trips and shorten the next daily Vault Report. |
+| 5 | Objectives and quest workflows | **In progress** | Supported daily objective counters can be edited, eligible objectives replaced at the same tier, and known quest prerequisites inspected. Active quests, loot delivery and event changes remain planned. |
+| 6 | Relationship and editing tools | **In progress** | Family Tree inspection, imported family timer restoration, location filters, batch editing, gear loadouts and favorites, and advanced JSON editing are implemented. Localization remains planned. |
 | 7 | Broader seasonal coverage | Planned | Additional season catalogs and read-only diagnostics first; then separately validated progress operations and any supported claim, rank, reward or event workflows. |
 | Ongoing | Catalogs, native releases and usability | Ongoing | Current game-data coverage, explicit platform/build support, reproducible native releases, accessible controls, clear errors and regression coverage. |
 
@@ -59,7 +59,7 @@ The same workstream should distinguish stored pets, equipped pets and dweller-ca
 
 ### 3. Room layout and assignments
 
-Affected room rosters and destination capacity are checked before selected residents move between powered production rooms. Waiting recruits can also be admitted directly to those rooms or matched by SPECIAL. [Dweller placement](management-suite.md#admit-waiting-dwellers-to-a-room)
+Affected room rosters and destination capacity are checked before selected residents move between powered production rooms. Waiting recruits can also be admitted directly to those rooms or matched by SPECIAL. Auto-staffing fills available worker slots using unassigned residents and eligible waiting recruits. [Dweller placement](management-suite.md#auto-staff-open-rooms)
 
 A layout editor must understand more than room coordinates. Build, move, merge, remove and upgrade actions need consistent room identity, occupied cells, entrances and elevators, connectivity, merge rules, capacity, resident assignments and robot assignments. Planning and diagnostics can ship before mutations. Every mutation needs a clear preview and an undoable operation.
 
@@ -68,6 +68,8 @@ A layout editor must understand more than room coordinates. Build, move, merge, 
 Expand diagnosis into named, bounded repairs: orphaned actors, duplicated or dangling assignments, inconsistent counters and supported task dependencies. Keep the existing emergency-clearing behavior and narrow clock fix unless new evidence supports a different operation.
 
 Timer tools should distinguish changing a timestamp from completing the activity it represents. Production, training, crafting, pregnancy and expeditions can involve rewards, state transitions and multiple records. A generic time shift is not a substitute for understanding those transitions. Each repair or timer operation needs its own supported shapes, preservation checks and game acceptance scope.
+
+Supported solo explorers can be recalled or have an active return trip shortened. The next daily Vault Report can be brought forward when the current report and its rewards are settled. [Wasteland travel](wasteland-travel.md) · [Daily rewards](daily-rewards.md)
 
 ### 5. Objectives and quests
 
@@ -81,7 +83,7 @@ The editor matches named-dweller ancestry IDs through the catalog checked agains
 
 Use **Dwellers → Batch edit** to select residents and preview surname, level, outfit and weapon changes as one undoable edit. [Batch editing details](management-suite.md#selected-dweller-batch-editing)
 
-Save and reuse named gear combinations in the batch editor. Equipment search, favorites and localized labels can improve repeated edits. The advanced JSON editor retains exact numeric tokens, validates drafts, previews saved changes and applies them through vault history. [Advanced JSON editing](editing-session.md#advanced-json-editing)
+Save and reuse named gear combinations in the batch editor. Individual and batch gear selectors share browser-local favorites and support name and ID search. The advanced JSON editor retains exact numeric tokens, validates drafts, previews saved changes and applies them through vault history. [Equipment favorites](management-suite.md#equipment-favorites) · [Advanced JSON editing](editing-session.md#advanced-json-editing)
 
 ### 7. Seasonal expansion
 

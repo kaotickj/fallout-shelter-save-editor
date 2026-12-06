@@ -91,6 +91,7 @@ var editingSession = (function () {
       delete originals[role]; sourceLoading[role] = false; ++generation;
       resetHistory("Input cleared");
     };
+    scope.sessionOriginalVaultJSON = function () { return state.loading ? null : originals.vault?.json || null; };
     scope.registerSeasonSession = function (value) { adapter = value; };
 
     scope.sessionApplyTransaction = function (expectedJSON, nextJSON, label) {

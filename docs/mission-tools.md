@@ -14,6 +14,16 @@ Progress editing covers 245 single-requirement ordinary objectives in Normal Fal
 
 The regression suite uses synthetic saves to check exact encrypted exports, preserved counters and metadata, Undo and Redo, and mobile and desktop layouts. The same Chromium export loaded in a disposable Normal vault on offline Steam build 25639016. The level-up objective retained 4 of 5 and the caps objective retained its completion status at 200 of 200 through saving, cold reload, and a second save. The vault's Caps balance stayed the same.
 
+## Replace an unfinished daily objective
+
+Choose **Replace** beside an eligible objective in **Missions**. Pick an objective, preview its goal, and apply. Undo restores the original objective and its progress.
+
+Replacement supports the 245 cataloged counters in Normal 2.7.0 vaults past the initial tutorial with an existing daily objective schedule. All three slots must contain known ordinary objectives. The editor checks the original tier, the game-defined population range and requirement conflicts with either other slot. Claim completed objectives in game before replacing them.
+
+The selected slot retains its escalation level and lottery. The new objective starts with fresh requirements and the game computes its normal reward. The other slots, discard schedule, shuffle bags, inventory and currency are preserved. [Objective catalog](../js/objective-catalog.js)
+
+Unit and Chromium coverage exercises eligibility, an exact encrypted export, Undo and Redo, and reimport in the browser using synthetic data.
+
 Seasonal companion data has a separate [Seasonal tab and workflow](seasonal-tools.md). Its challenge status and guarded seasonal exports are independent of these ordinary objective and quest-history controls. Claiming a seasonal challenge does not directly activate or complete an expedition.
 
-Objective replacement, active-quest editing, and broader clock and timer repairs require their own save and game checks.
+Active-quest editing and broader clock repairs require their own save and game checks.

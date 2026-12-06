@@ -35,6 +35,70 @@ function runMissionTests(ops,catalog,legacy,assert, codec, objectiveCatalog) {
   duplicate.vault.VaultMode="Survival";
   rejects(()=>ops.prepareObjectiveProgress(duplicate,0,2),/supports Normal/);
   assert(codec.stringify(daily)===exactOriginal,"blocked edits leave the vault intact");
+  const replaceable=codec.parse(exactOriginal);
+  replaceable.tutorialManager={phase:"Phase5"};
+  replaceable.vault.wasteland={teams:[]};
+  replaceable.dwellers={dwellers:Array.from({length:10},(_,id)=>({serializeId:id,IsEvictedWaitingForFollowers:false}))};
+  replaceable.dwellerSpawner={dwellersWaiting:[{charType:"Dweller",dwellerId:9},{charType:"MrHandy",dwellerId:100}]};
+  codec.setInteger(replaceable.objectiveMgr,"taskID",9007199254740993n);
+  replaceable.taskMgr={tasks:[{startTime:1,endTime:86401,paused:false}],pausedTasks:[]};
+  codec.setInteger(replaceable.taskMgr.tasks[0],"id",9007199254740993n);
+  const activeSlots=replaceable.objectiveMgr.slotArray;
+  activeSlots[0].incLevel=2;
+  activeSlots[0].lottery[0]=false;
+  activeSlots[2].lottery[0]=false;
+  const exactReplaceOriginal=codec.stringify(replaceable);
+  const choices=ops.objectiveReplacements(replaceable,0);
+  assert(choices.some(q=>q.id==="Water1"&&q.goal===220),"different resource class can coexist");
+  assert(choices.some(q=>q.id==="UpgradeRoom1"&&q.goal===2),"choices use capped escalation");
+  for(const id of ["LevelUp1","Water2","Power1","StopIncidentsHardcore1","CollectJunk1","CollectPets1"])
+    assert(!choices.some(q=>q.id===id),"ineligible choice "+id);
+  const replacement=ops.prepareObjectiveReplacement(replaceable,0,"UpgradeRoom1");
+  assert(replacement.before===exactReplaceOriginal&&codec.stringify(replaceable)===exactReplaceOriginal,"replacement preview is read-only");
+  const beforeRecord=codec.stringify(activeSlots[0].objective);
+  const nativeReplacement={objectiveID:"UpgradeRoom1",requirements:[],completed:false,incrementLevel:1};
+  assert(replacement.from==="LevelUp1"&&replacement.to==="UpgradeRoom1"&&replacement.tier===1&&replacement.goal===2,
+    "replacement preview includes the resulting goal");
+  assert(replacement.after===exactReplaceOriginal.replace(beforeRecord,JSON.stringify(nativeReplacement)),
+    "only the selected objective record changes in the exact export");
+  assert(ops.prepareObjectiveReplacement(replaceable,2,"Food1").goal===200,"a failed objective can be replaced");
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Power1"),/eligible replacement/);
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water2"),/eligible replacement/);
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"StopIncidentsHardcore1"),/eligible replacement/);
+  replaceable.dwellers.dwellers.push({serializeId:10,IsEvictedWaitingForFollowers:true});
+  assert(!ops.objectiveReplacements(replaceable,0).some(q=>q.id==="CollectJunk1"),"evicted dweller does not count");
+  replaceable.vault.wasteland.teams.push({dwellers:[9]});
+  assert(ops.objectiveReplacements(replaceable,0).some(q=>q.id==="CollectJunk1"),"returning expedition member still counts");
+  activeSlots[2].objective.objectiveID="WastelandCollectCaps1";
+  assert(!ops.objectiveReplacements(replaceable,0).some(q=>q.id==="CollectCaps1"),"overlapping native requirement type is excluded");
+  activeSlots[2].objective.objectiveID="SurviveMoleratNoCasualties1";
+  assert(ops.objectiveReplacements(replaceable,0).some(q=>q.id==="CollectCaps1"),"a known unrelated peer needs no editable counter");
+  activeSlots[2].objective.objectiveID="LevelUp1";
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/more than one slot/);
+  activeSlots[2].objective.objectiveID="Unknown";
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/known ordinary objectives/);
+  activeSlots[2].objective.objectiveID="StopIncidents1";
+  activeSlots[0].objective.requirements[0].satisfied=true;
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/Collect any completed objective/);
+  activeSlots[0].objective.requirements[0].satisfied=false;
+  activeSlots[0].objective.completed=true;
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/Collect any completed objective/);
+  activeSlots[0].objective.completed=false;
+  activeSlots[0].objective.requirements[0].currentDwellers=5;
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/Collect any completed objective/);
+  activeSlots[0].objective.requirements[0].currentDwellers=1;
+  activeSlots[0].lottery[0]=true;
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/unsupported escalation or lottery/);
+  activeSlots[0].lottery[0]=false;
+  const savedTask=replaceable.taskMgr.tasks.pop();
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/schedule is unavailable/);
+  replaceable.taskMgr.tasks.push(savedTask);
+  replaceable.tutorialManager.phase="Phase1";
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/Finish the vault tutorial/);
+  replaceable.tutorialManager.phase="Phase5";
+  replaceable.seasonId="season";
+  rejects(()=>ops.prepareObjectiveReplacement(replaceable,0,"Water1"),/supports Normal/);
+  assert(Array.from(objectiveCatalog.values()).every(def=>def.population&&def.tier>=1&&def.tier<=5),"all replacement definitions carry native metadata");
   assert(ops.ledger(legacy)===null,"legacy quest ledger absent");
   var chain=[{id:"A",type:0,deps:[],repeatable:false},{id:"B",type:0,deps:["A"],repeatable:false},{id:"C",type:0,deps:["B"],repeatable:false},{id:"Variant_Diff10",type:0,deps:["C"],repeatable:false},{id:"Variant_Diff20",type:0,deps:["C"],repeatable:false},{id:"Daily",type:3,deps:[],repeatable:true}];
   var q={completedQuestDataManager:{completedQuests:["A","B","C","Variant_Diff10","Variant_Diff20","Daily"],foundClues:["preserve"]},vault:{caps:42}};
@@ -55,13 +119,14 @@ function runMissionTests(ops,catalog,legacy,assert, codec, objectiveCatalog) {
   assert(!ops.clockStatus(clock,now).future,"timestamp corrected");equal(clock.timeMgr.time,35);equal(clock.timeMgr.gameTime,10);assert(codec.exactInteger(clock.timeMgr,"timeGameBegin")===ticks(now-86400000),"creation time preserved");assert(codec.exactInteger(clock.timeMgr,"timeSaveDate")===ticks(now),"exact repaired timestamp");assert(JSON.stringify(clock.taskMgr)===tasks,"tasks untouched");
   rejects(()=>ops.repairClock(clock,now),/No supported future/);
   codec.setInteger(clock.timeMgr,"timeGameBegin",ticks(now+86400000));assert(!ops.clockStatus(clock,now).ok,"future creation blocked");
-  return "PASS: objective completion/reset, exact progress and native targets, quest prerequisites/variants/active references, extracted catalogs and bounded clock correction";
+  return "PASS: objective completion/reset, exact progress and guarded replacement, quest prerequisites/variants/active references, extracted catalogs and bounded clock correction";
 }
 if(typeof module!=="undefined"&&require.main===module){
   const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),root=path.join(__dirname,"..");
   const load=(file,name)=>new Function(fs.readFileSync(path.join(root,file),"utf8")+"\nreturn "+name+";")();
   const codec=load("js/save-json.js","saveJSON");
-  const objectiveCatalog=load("js/objective-catalog.js","missionObjectiveCatalog");
-  const ops=new Function("saveJSON","missionObjectiveCatalog",fs.readFileSync(path.join(root,"js/mission-ops.js"),"utf8")+"\nreturn missionOps;")(codec,objectiveCatalog);
+  const {objectiveCatalog, peers}=load("js/objective-catalog.js","{objectiveCatalog:missionObjectiveCatalog,peers:missionObjectiveCompatiblePeers}");
+  const ops=new Function("saveJSON","missionObjectiveCatalog","missionObjectiveCompatiblePeers",
+    fs.readFileSync(path.join(root,"js/mission-ops.js"),"utf8")+"\nreturn missionOps;")(codec,objectiveCatalog,peers);
   console.log(runMissionTests(ops,load("js/mission-catalog.js","missionCatalog"),JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8")),assert.ok,codec,objectiveCatalog));
 }

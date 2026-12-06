@@ -192,13 +192,47 @@ async function regression(page) {
   await exportSpecialAdmission(page, fixture({advanced:true}), [
     /Nuka-Cola Bottler.*Endurance 9/, /Diner.*Agility 9/, /Medbay.*Intelligence 9/
   ]);
+
+  const staffing = codec.parse(input.json);
+  staffing.dwellerSpawner.dwellersWaiting = staffing.dwellerSpawner.dwellersWaiting.filter(row => ![1, 4].includes(row.dwellerId));
+  staffing.vault.rooms.find(room => room.deserializeID === 6).dwellers.push(4);
+  for (const row of staffing.dwellers.dwellers.slice(4)) row.WillBeEvicted = true;
+  const staffingJSON = codec.stringify(staffing);
+  const staffingBytes = encrypt(staffingJSON);
+  const staffingInput = {...input, filename:"StaffingFixture.sav", bytes:staffingBytes};
+  await openAdmission(page, staffingInput);
+  await button(page, "Auto-staff rooms").click();
+  const auto = page.locator("#auto-staff-room");
+  const power = auto.locator('option[value="6"], option[value="number:6"]');
+  await auto.selectOption(await power.getAttribute("value"));
+  await button(page, "Preview staffing").click();
+  const proposal = page.locator("#admission-preview");
+  assert.equal(await proposal.getByRole("listitem").count(), 1);
+  assert.match(await proposal.getByRole("listitem").innerText(), /Power Generator.*Strength 9/);
+  await auto.selectOption("");
+  await proposal.waitFor({state:"hidden"});
+  const beforeStaffing = await snapshot(page);
+  await button(page, "Preview staffing").click();
+  assert.equal(await proposal.getByRole("listitem").count(), 3);
+  assert.match(await proposal.innerText(), /2 from the entrance queue/);
+  assert.deepEqual(await snapshot(page), beforeStaffing);
+  await button(page, "Apply staffing").click();
+  assert.equal((await snapshot(page)).count, beforeStaffing.count + 1);
+  const staffed = await download(page, staffingInput.filename);
+  assert.equal(decrypt(staffed), expectedAdmission(staffingJSON, [[1, 6], [2, 8], [3, 9]]));
+  await page.locator("#session-undo").click();
+  assert.ok((await download(page, staffingInput.filename)).equals(staffingBytes));
+  await page.locator("#session-redo").click();
+  assert.ok((await download(page, staffingInput.filename)).equals(staffed));
+  await openAdmission(page, {...staffingInput, bytes:staffed});
+  assert.equal((await snapshot(page)).json, decrypt(staffed));
 }
 
 module.exports = {fixture, exportSpecialAdmission, encrypt, decrypt};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {
-    console.log("PASS: room and SPECIAL admission, capacity guards, stale previews, exact encrypted exports, Undo/Redo and reimport");
+    console.log("PASS: selected admission and auto-staffing, capacity guards, stale previews, exact exports, Undo/Redo and reimport");
   }).catch(error => {
     console.error(error);
     process.exitCode = 1;

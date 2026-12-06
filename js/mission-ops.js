@@ -30,9 +30,13 @@ var missionOps = (function () {
     o.requirements = [];
     o.completed = false;
   }
-  function progressState(save, index) {
-    check(typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" && save.vault?.VaultMode === "Normal" &&
-      [save.seasonId, save.vault.seasonId].every(id => id == null || id === ""),
+  function supportedObjectiveSave(save) {
+    return typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" &&
+      save.vault?.VaultMode === "Normal" &&
+      [save.seasonId, save.vault.seasonId].every(id => id == null || id === "");
+  }
+  function progressState(save, index, allowFailed = false) {
+    check(supportedObjectiveSave(save),
       "Objective progress editing supports Normal Fallout Shelter 2.7.0 vaults.");
     var o = objective(save, index), def = missionObjectiveCatalog.get(o.objectiveID);
     check(def, "This objective has no verified progress counter.");
@@ -43,7 +47,9 @@ var missionOps = (function () {
     var requirement = o.requirements[0];
     check(o.requirements.length === 1 && requirement.requirementID === def.requirement &&
       Object.keys(requirement).every(key => key === "requirementID" || key === "satisfied" ||
-        key === def.counter || key === def.flag || key === "$$hashKey") && (!def.flag || requirement[def.flag] === false),
+        key === def.counter || key === def.flag || key === "$$hashKey") &&
+      (!def.flag || requirement[def.flag] === false ||
+        (allowFailed && def.flag === "failedRequirement" && requirement[def.flag] === true)),
       "This objective has unsupported or failed requirement state.");
     var counter = def.resource ? requirement[def.counter] : requirement;
     var field = def.resource || def.counter;
@@ -85,6 +91,105 @@ var missionOps = (function () {
     }
     return {before, after:saveJSON.stringify(next), from:Math.floor(state.current), to:amount,
       goal:state.goal, completes:amount === state.goal, label:state.label};
+  }
+  function objectivePopulation(save) {
+    const people = save.dwellers?.dwellers;
+    const queue = save.dwellerSpawner?.dwellersWaiting;
+    const teams = save.vault.wasteland?.teams;
+    check(Array.isArray(people) && Array.isArray(queue) && Array.isArray(teams),
+      "The roster, entrance queue or expeditions are unavailable.");
+    const residents = new Map();
+    for (const dweller of people) {
+      const id = dweller?.serializeId;
+      check(Number.isInteger(id) && id >= 0 && id <= 32767 && !residents.has(id) &&
+        (dweller.IsEvictedWaitingForFollowers === undefined || typeof dweller.IsEvictedWaitingForFollowers === "boolean"),
+        "The vault contains an invalid or duplicate dweller record.");
+      residents.set(id, dweller);
+    }
+    const exploring = new Set();
+    for (const team of teams) {
+      check(Array.isArray(team?.dwellers) && team.dwellers.every(id => residents.has(id) && !exploring.has(id)) &&
+        new Set(team.dwellers).size === team.dwellers.length, "The vault contains an invalid expedition roster.");
+      for (const id of team.dwellers) exploring.add(id);
+    }
+    const waiting = new Set();
+    for (const entry of queue) {
+      if (["MrHandy", 2, "2"].includes(entry?.charType)) continue;
+      const id = entry?.dwellerId;
+      check(["Dweller", 1, "1"].includes(entry?.charType) && residents.has(id) && !waiting.has(id),
+        "The vault contains an invalid entrance queue.");
+      waiting.add(id);
+    }
+    let population = 0;
+    // Match ValidDwellers and CountsAsWaiting: an expedition member can also
+    // wait at the entrance when returning and still counts toward population.
+    for (const [id, dweller] of residents) {
+      if (!dweller.IsEvictedWaitingForFollowers) population++;
+      if (waiting.has(id) && !exploring.has(id)) population--;
+    }
+    check(population >= 0, "The saved vault population is invalid.");
+    return population;
+  }
+  function replacementState(save, index) {
+    check(supportedObjectiveSave(save), "Objective replacement supports Normal Fallout Shelter 2.7.0 vaults.");
+    check(["Phase5", "PhaseQuest"].includes(save.tutorialManager?.phase), "Finish the vault tutorial before replacing objectives.");
+    const o = objective(save, index);
+    const manager = save.objectiveMgr;
+    check(typeof manager.taskID === "number" && Array.isArray(save.taskMgr?.tasks) &&
+      Array.isArray(save.taskMgr.pausedTasks), "The daily objective schedule is unavailable.");
+    const taskToken = saveJSON.numberToken(manager, "taskID");
+    check(/^[0-9]{1,19}$/.test(taskToken) && BigInt(taskToken) <= 9223372036854775807n &&
+      [save.taskMgr.tasks, save.taskMgr.pausedTasks].flat().filter(task => task?.id === manager.taskID &&
+        saveJSON.numberToken(task, "id") === taskToken).length === 1, "The daily objective schedule is unavailable.");
+    const ids = slots(save).map(slot => slot?.objective?.objectiveID);
+    check(new Set(ids).size === ids.length, "An objective is assigned to more than one slot.");
+    const defs = ids.map(id => missionObjectiveCatalog.get(id));
+    const def = defs[index];
+    check(def && ids.every((id, i) => defs[i] || missionObjectiveCompatiblePeers.has(id)),
+      "All three slots must contain known ordinary objectives.");
+    check(!o.completed && o.requirements.every(q => !q.satisfied),
+      "Collect any completed objective in game before replacing it.");
+    check(Object.keys(o).every(key => ["objectiveID", "requirements", "completed", "incrementLevel", "$$hashKey"].includes(key)),
+      "This objective contains unsupported saved fields.");
+    const slot = manager.slotArray[index];
+    const escalation = slot.incLevel;
+    check(Number.isInteger(escalation) && escalation >= 0 && escalation < 2147483647 &&
+      saveJSON.numberToken(slot, "incLevel") === String(escalation) &&
+      o.incrementLevel === Math.min(escalation, def.cap) &&
+      saveJSON.numberToken(o, "incrementLevel") === String(o.incrementLevel) &&
+      Array.isArray(slot.lottery) && slot.lottery.length === 5 && slot.lottery.every(value => typeof value === "boolean") &&
+      slot.lottery[def.tier - 1] === false, "This slot has unsupported escalation or lottery state.");
+    if (o.requirements.length) {
+      const progress = progressState(save, index, true);
+      check(progress.current < progress.goal, "Collect any completed objective in game before replacing it.");
+    }
+    return {o, ids, peers:defs.filter((peer, i) => peer && i !== index), def, escalation, population:objectivePopulation(save)};
+  }
+  function replacementChoice(state, id, def) {
+    return def && def.tier === state.def.tier && !state.ids.includes(id) && def.population &&
+      state.population >= def.population.min && state.population <= def.population.max &&
+      state.peers.every(peer => peer.coexistenceClass !== def.coexistenceClass || peer.resource !== def.resource);
+  }
+  function objectiveReplacements(save, index) {
+    try {
+      const state = replacementState(save, index);
+      return Array.from(missionObjectiveCatalog, ([id, def]) => replacementChoice(state, id, def)
+        ? {id, label:def.label, goal:def.base + def.step * Math.min(state.escalation, def.cap)} : null)
+        .filter(Boolean).sort((a, b) => a.label.localeCompare(b.label) || a.id.localeCompare(b.id));
+    } catch (error) {
+      return [];
+    }
+  }
+  function prepareObjectiveReplacement(save, index, id) {
+    const state = replacementState(save, index), def = missionObjectiveCatalog.get(id);
+    check(replacementChoice(state, id, def), "Choose an eligible replacement of the same tier that can coexist with the other slots.");
+    const incrementLevel = Math.min(state.escalation, def.cap);
+    const before = saveJSON.stringify(save), next = saveJSON.parse(before);
+    // Deserializing empty requirements assigns the new prefab from scratch.
+    // Reward type and amount are derived by the game from its prefab.
+    slots(next)[index].objective = {objectiveID:id, requirements:[], completed:false, incrementLevel};
+    return {before, after:saveJSON.stringify(next), from:state.o.objectiveID, to:id,
+      label:def.label, goal:def.base + def.step * incrementLevel, tier:def.tier};
   }
   function ledger(save) {
     var m = save && save.completedQuestDataManager;
@@ -163,5 +268,7 @@ var missionOps = (function () {
     saveJSON.setInteger(save.timeMgr,"timeSaveDate",621355968000000000n+BigInt(now)*10000n);
   }
   return {slots:slots,completeObjective:completeObjective,resetObjective:resetObjective,objectiveProgress:objectiveProgress,
-    prepareObjectiveProgress:prepareObjectiveProgress,ledger:ledger,replayPlan:replayPlan,replay:replay,clockStatus:clockStatus,repairClock:repairClock};
+    prepareObjectiveProgress:prepareObjectiveProgress,objectiveReplacements:objectiveReplacements,
+    prepareObjectiveReplacement:prepareObjectiveReplacement,ledger:ledger,replayPlan:replayPlan,replay:replay,
+    clockStatus:clockStatus,repairClock:repairClock};
 })();

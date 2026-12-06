@@ -6,7 +6,7 @@ app.controller("dwellerAdmissionController", function ($scope, $element, $timeou
   let prepared = null;
   let appliedSave = null;
   const state = $scope.admission = {
-    open: false, moving: false, mode: "room", roomId: null, count: 0, nameQuery: "",
+    open: false, moving: false, staffing: false, mode: "room", roomId: null, count: 0, nameQuery: "",
     report: null, preview: null, unavailable: "", error: "", status: ""
   };
 
@@ -25,7 +25,9 @@ app.controller("dwellerAdmissionController", function ($scope, $element, $timeou
     state.unavailable = "";
     if (state.open && $scope.fileName) {
       try {
-        const report = state.moving ? dwellerAdmission.inspectMoves($scope.save) : dwellerAdmission.inspect($scope.save);
+        const inspect = state.staffing ? dwellerAdmission.inspectStaffing :
+          state.moving ? dwellerAdmission.inspectMoves : dwellerAdmission.inspect;
+        const report = inspect($scope.save);
         const rooms = new Map(report.rooms.map(room => [room.id, room]));
         for (const room of report.rooms) {
           room.label = location(room) + " · " + room.stat + " · " + room.remaining + " open";
@@ -35,6 +37,7 @@ app.controller("dwellerAdmissionController", function ($scope, $element, $timeou
         }
         const roomStats = new Set(report.rooms.map(room => room.stat));
         report.stats = specialOrder.filter(stat => roomStats.has(stat));
+        if (state.staffing) report.eligibleCount = report.people.filter(person => !person.waiting || report.remaining).length;
         state.report = report;
       } catch (error) {
         state.unavailable = error.message;
@@ -70,10 +73,14 @@ app.controller("dwellerAdmissionController", function ($scope, $element, $timeou
     if ($scope.session.error) throw Error("Correct or undo the current vault edit first.");
   }
 
-  state.toggle = function (moving = false) {
-    state.open = !state.open || state.moving !== moving;
-    if (state.moving !== moving) state.mode = "room";
+  state.toggle = function (kind = "admit") {
+    const moving = kind === "move";
+    const staffing = kind === "staff";
+    const toolChanged = state.moving !== moving || state.staffing !== staffing;
+    state.open = !state.open || toolChanged;
+    if (toolChanged) state.mode = "room";
     state.moving = moving;
+    state.staffing = staffing;
     reset();
   };
 
@@ -98,13 +105,15 @@ app.controller("dwellerAdmissionController", function ($scope, $element, $timeou
     try {
       ensureReady();
       const ids = Array.from(selected);
-      prepared = state.moving ? dwellerAdmission.prepareMove($scope.save, ids, state.roomId) :
-        dwellerAdmission.prepare($scope.save, ids, {mode: state.mode, roomId: state.roomId});
+      if (state.staffing) prepared = dwellerAdmission.prepareStaffing($scope.save, state.roomId);
+      else if (state.moving) prepared = dwellerAdmission.prepareMove($scope.save, ids, state.roomId);
+      else prepared = dwellerAdmission.prepare($scope.save, ids, {mode: state.mode, roomId: state.roomId});
       const rooms = new Map(state.report.rooms.map(room => [room.id, room]));
       state.preview = prepared.assignments.map(assignment => ({
         ...assignment, roomLabel: location(rooms.get(assignment.roomId)),
         sourceLabel: state.moving ? location(rooms.get(assignment.fromRoomId)) : ""
       }));
+      state.admitted = prepared.admitted;
       focus("#admission-preview-heading");
     } catch (error) {
       clearPreview();
@@ -117,7 +126,7 @@ app.controller("dwellerAdmissionController", function ($scope, $element, $timeou
       ensureReady();
       if (!prepared) throw Error("Preview the room assignments before applying them.");
       const count = prepared.assignments.length;
-      const label = state.moving ? "Move dwellers between rooms" : "Admit dwellers to rooms";
+      const label = state.staffing ? "Auto-staff rooms" : state.moving ? "Move dwellers between rooms" : "Admit dwellers to rooms";
       $scope.sessionApplyTransaction(prepared.before, prepared.after, label + " (" + count + ")");
       appliedSave = $scope.save;
       selected.clear();

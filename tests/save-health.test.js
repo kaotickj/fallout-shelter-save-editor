@@ -73,4 +73,54 @@ assert.equal(crowdedReport.issues.length, 80);
 crowded.vault.rooms[0].dwellers = Array(50001).fill(100);
 assert.deepEqual(health.inspect(crowded).unavailable, ["Room rosters"]);
 
-console.log("PASS: typed save-health references, separate ID namespaces, exact IDs, incomplete checks and bounded output");
+const fixable = codec.parse(starter);
+const first = fixable.vault.rooms[0];
+first.dwellers = [1, 953, 1, 954];
+first.deadDwellers = [2, 2];
+first.mrHandyList = [1, 865];
+fixable.dwellers.actors.push({serializeId:1, savedRoom:865});
+fixable.vault.rooms[1].dwellers = [1]; // Multiple rooms need human review.
+fixable.vault.rooms[1].rushTask = 767; // Tasks are outside the repair allowlist.
+fixable.dwellerSpawner.dwellersWaiting.push({charType:"Dweller", dwellerId:953});
+codec.setInteger(fixable.dwellers.dwellers[0], "savedRoom", 9007199254740993n);
+codec.setInteger(fixable.timeMgr, "timeSaveDate", 638790000000000123n);
+const fixableBefore = codec.stringify(fixable);
+assert.deepEqual(health.inspectRepairs(fixable).repairs.map(({type, count}) => [type, count]), [
+  ["missing-members", 3], ["repeated-members", 2], ["remembered-rooms", 2]
+]);
+const missing = health.prepareRepair(fixable, "missing-members");
+const cleaned = codec.parse(missing.after);
+assert.deepEqual(missing.rows.map(row => row.id), ["953", "954", "865"]);
+assert.deepEqual(cleaned.vault.rooms[0].dwellers, [1, 1]);
+assert.deepEqual(cleaned.vault.rooms[0].mrHandyList, [1]);
+const repeated = health.prepareRepair(cleaned, "repeated-members");
+const remembered = health.prepareRepair(codec.parse(repeated.after), "remembered-rooms");
+assert.deepEqual(remembered.rows.map(row => row.id), ["9007199254740993", "865"]);
+const expected = codec.parse(fixableBefore);
+expected.vault.rooms[0].dwellers = [1];
+expected.vault.rooms[0].deadDwellers = [2];
+expected.vault.rooms[0].mrHandyList = [1];
+expected.dwellers.actors[0].savedRoom = -1;
+expected.dwellers.dwellers[0].savedRoom = -1;
+assert.equal(remembered.after, codec.stringify(expected), "only the links offered for repair change");
+assert.equal(codec.stringify(fixable), fixableBefore);
+assert.equal(health.inspectRepairs(expected).repairs.length, 0);
+assert.equal(health.inspect(expected).total, 3, "cross-room, expedition and task checks remain advisory");
+
+const incompleteRepair = codec.parse(fixableBefore);
+delete incompleteRepair.dwellers.dwellers;
+assert.deepEqual(health.inspectRepairs(incompleteRepair).repairs.map(({type, count}) => [type, count]), [
+  ["missing-members", 1], ["remembered-rooms", 1]
+]);
+incompleteRepair.vault.rooms[1].deserializeID = incompleteRepair.vault.rooms[0].deserializeID;
+assert.deepEqual(health.inspectRepairs(incompleteRepair).repairs, []);
+const noncanonical = codec.parse(fixableBefore.replace("[1,953,1,954]", "[1.0,953,1,954]"));
+assert.deepEqual(health.prepareRepair(noncanonical, "missing-members").rows.map(row => row.id), ["865"]);
+fixable.vault.emergencyData.active = true;
+assert.match(health.inspectRepairs(fixable).restriction, /incident/);
+assert.throws(() => health.prepareRepair(fixable, "missing-members"), /incident/);
+fixable.vault.emergencyData.active = false;
+fixable.seasonId = "Season";
+assert.throws(() => health.prepareRepair(fixable, "missing-members"), /Normal/);
+
+console.log("PASS: typed save health, exact repair previews, ambiguous and incomplete registries, runtime guards");

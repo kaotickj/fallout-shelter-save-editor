@@ -15,11 +15,16 @@ async function main(){
       const page=await browser.newPage({viewport:{width,height:844},acceptDownloads:true});
       const errors=[];page.on("pageerror",e=>errors.push(e.message));page.on("dialog",d=>d.accept());
       await page.goto("http://127.0.0.1:"+server.address().port);
-      const fixture=JSON.parse(fs.readFileSync(path.join(root,"presets/NewSave.json"),"utf8"));
+      const fixture=JSON.parse(fs.readFileSync(path.join(root,"presets/PlannerStarter.json"),"utf8"));
       fixture.appVersion="2.7.0";
-      fixture.objectiveMgr.slotArray[2].objective={objectiveID:"Power1",incrementLevel:1,completed:false,requirements:[
-        {requirementID:"r2",satisfied:false,gainedRes:{Energy:38.5,Nuka:0,Food:0}}
-      ]};
+      fixture.objectiveMgr.slotArray=[
+        {incLevel:1,lottery:[false,true,false,true,true],objective:{objectiveID:"LevelUp1",incrementLevel:1,completed:false,
+          requirements:[{requirementID:"r1",satisfied:false,currentDwellers:1}]}},
+        {incLevel:0,lottery:[false,true,true,true,true],objective:{objectiveID:"Water1",incrementLevel:0,completed:false,
+          requirements:[{requirementID:"r4",satisfied:false,gainedRes:{Water:0}}]}},
+        {incLevel:1,lottery:[false,true,true,true,true],objective:{objectiveID:"Power1",incrementLevel:1,completed:false,
+          requirements:[{requirementID:"r2",satisfied:false,gainedRes:{Energy:38.5,Nuka:0,Food:0}}]}}
+      ];
       const first="SecretAgentQuestline_01_Quest_01",second="SecretAgentQuestline_01_Quest_02";
       fixture.completedQuestDataManager={completedQuests:[first,second],foundClues:[]};
       const now=Date.now();fixture.timeMgr.timeGameBegin=Number(621355968000000000n+BigInt(now-86400000)*10000n);fixture.timeMgr.timeSaveDate=Number(621355968000000000n+BigInt(now+86400000)*10000n);
@@ -47,7 +52,52 @@ async function main(){
       await page.getByText("In progress · 38 / 210",{exact:true}).waitFor();
       await page.locator("#session-redo").click();
       await page.getByText("In progress · 180 / 210",{exact:true}).waitFor();
+      async function exported(){
+        const promised=page.waitForEvent("download");
+        await page.getByRole("button",{name:"Save vault",exact:true}).click();
+        const file=await promised,raw=fs.readFileSync(await file.path(),"utf8");
+        const exact=await page.evaluate(data=>sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(
+          new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(data),iv)),raw);
+        return {raw,exact};
+      }
+      const beforeReplacement=await exported();
+      const replace=page.getByRole("button",{name:"Replace objective 1",exact:true});
+      const selector=page.getByRole("combobox",{name:"Replacement objective",exact:true});
+      const reviewReplacement=page.getByRole("button",{name:"Preview objective replacement",exact:true});
+      const applyReplacement=page.getByRole("button",{name:"Apply objective replacement",exact:true});
+      const currentObjective=id=>page.getByRole("cell",{name:id,exact:true});
+      await replace.click();
+      assert.equal(await selector.getByRole("option",{name:/ · (Water1|Power1|Food2|LevelUp1|CollectJunk1)$/}).count(),0);
+      await selector.selectOption({label:"Collect food · Food1"});
+      await reviewReplacement.click();
+      await page.getByText("Collect food · Tier 1 · Goal 210",{exact:true}).waitFor();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),
+        "objective replacement preview fits "+width+"px");
+      await selector.selectOption({label:"Collect caps · CollectCaps1"});
+      assert.equal(await applyReplacement.count(),0,"selection invalidates the preview");
+      await selector.selectOption({label:"Collect food · Food1"});
+      await reviewReplacement.click();
+      await applyReplacement.click();
+      await currentObjective("Food1").waitFor();
+      await page.getByText("[OK] Objective replaced. Undo restores the previous objective and its progress.",{exact:true}).waitFor();
+      await page.locator("#session-undo").click();
+      await currentObjective("LevelUp1").waitFor();
+      await page.getByText("In progress · 1 / 4",{exact:true}).waitFor();
+      assert.equal((await exported()).exact,beforeReplacement.exact,"Undo restores the exact prior encrypted export contents");
+      await page.locator("#session-redo").click();
+      await currentObjective("Food1").waitFor();
+      const replacementExport=await exported();
+      const expectedReplacement={objectiveID:"Food1",requirements:[],completed:false,incrementLevel:1};
+      assert.deepEqual(JSON.parse(replacementExport.exact).objectiveMgr.slotArray[0].objective,expectedReplacement);
+      const priorObjective=JSON.parse(beforeReplacement.exact).objectiveMgr.slotArray[0].objective;
+      assert.equal(replacementExport.exact,beforeReplacement.exact.replace(JSON.stringify(priorObjective),JSON.stringify(expectedReplacement)),
+        "the encrypted export changes exactly the selected objective record");
+      await page.locator("#sav_file").setInputFiles({name:"ReplacedMission.sav",mimeType:"text/plain",buffer:Buffer.from(replacementExport.raw)});
+      await page.getByRole("button",{name:"Missions",exact:true}).click();
+      await currentObjective("Food1").waitFor();
+      assert.equal((await exported()).exact,replacementExport.exact,"reimport retains the exact replacement");
       await page.getByRole("button",{name:"Complete objective 1",exact:true}).click();
+      assert.equal(await replace.count(),0,"completed objectives are unavailable for replacement");
       await page.getByText("Complete",{exact:true}).filter({visible:true}).first().waitFor();
       await page.getByRole("button",{name:"Reset objective 1",exact:true}).click();
       await page.getByText("[OK] Objective progress reset.",{exact:true}).waitFor();
@@ -64,10 +114,7 @@ async function main(){
         const violations=await page.evaluate(async()=>(await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa"]}})).violations.map(x=>({id:x.id,nodes:x.nodes.map(n=>n.target)})));
         assert.deepEqual(violations,[]);
       }
-      const promised=page.waitForEvent("download");
-      await page.getByRole("button",{name:"Save vault",exact:true}).click();
-      const file=await promised,raw=fs.readFileSync(await file.path(),"utf8");
-      const result=await page.evaluate(data=>JSON.parse(sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(data),iv))),raw);
+      const result=JSON.parse((await exported()).exact);
       assert.deepEqual(result.completedQuestDataManager.completedQuests,[first]);
       assert.equal(result.objectiveMgr.slotArray[0].objective.completed,false);assert.deepEqual(result.objectiveMgr.slotArray[0].objective.requirements,[]);
       assert.equal(result.objectiveMgr.slotArray[1].objective.completed,true);

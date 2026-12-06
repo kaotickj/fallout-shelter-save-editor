@@ -185,13 +185,41 @@ var overseerOps = (function(){
     var entries=(old||[]).slice(),seen=new Set(entries.map(x=>x.slice(1)));
     codes(c,key).forEach(x=>{if(typeof x==="string"&&x&&!seen.has(x)){entries.push("N"+x);seen.add(x);}});s.survivalW[key]=entries;
   }
+  function encodeCSV(rows) {
+    function cell(value) {
+      var text = String(value ?? "");
+      if (/^\s*[=+@-]/.test(text) || /^[\t\r\n]/.test(text)) text = "'" + text;
+      return '"' + text.replace(/"/g, '""') + '"';
+    }
+    return rows.map(row => row.map(cell).join(",")).join("\r\n") + "\r\n";
+  }
   function csv(s){
-    function cell(x){var v=String(x==null?"":x);if(/^\s*[=+@-]/.test(v)||/^[\t\r\n]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';}
     var rows=[["ID","First name","Last name","Rarity","Level","Health","Happiness","S","P","E","C","I","A","L"]];
     s.dwellers.dwellers.forEach(d=>rows.push([d.serializeId,d.name,d.lastName,d.rarity,d.experience&&d.experience.currentLevel,d.health&&d.health.healthValue,d.happiness&&d.happiness.happinessValue].concat(Array.from({length:7},(_,i)=>d.stats&&d.stats.stats&&d.stats.stats[i+1]&&d.stats.stats[i+1].value))));
-    return rows.map(r=>r.map(cell).join(",")).join("\r\n")+"\r\n";
+    return encodeCSV(rows);
   }
-  return {choices:choices,makeItem:slot,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,
+  function inventoryCsv(save, catalog, indices) {
+    var items = inventory(save);
+    check(Array.isArray(indices) && new Set(indices).size === indices.length &&
+      indices.every(index => Number.isSafeInteger(index) && index >= 0 && index < items.length),
+      "The shown inventory changed. Review the list before exporting again.");
+    var groups = {Weapon: "weapons", Outfit: "outfits", Junk: "junk", Pet: "pets"};
+    var names = new Map(Object.entries(groups).map(([type, key]) =>
+      [type, new Map((catalog?.[key] || []).map(item => [item.id, item.name]))]));
+    var rows = [["Slot", "Type", "Item ID", "Catalog name", "Pet name", "Pet bonus", "Bonus value"]];
+    var text = value => typeof value === "string" ? value : "";
+    for (var index of indices) {
+      var item = items[index];
+      var type = text(item?.type), id = text(item?.id);
+      var extra = type === "Pet" ? item.extraData : null;
+      var bonusValue = typeof extra?.bonusValue === "number" && typeof saveJSON !== "undefined"
+        ? saveJSON.numberToken(extra, "bonusValue") : extra?.bonusValue;
+      rows.push([index + 1, type, id, text(names.get(type)?.get(id)), text(extra?.uniqueName),
+        text(extra?.bonus), Number.isFinite(bonusValue) || typeof bonusValue === "string" ? bonusValue : ""]);
+    }
+    return encodeCSV(rows);
+  }
+  return {choices:choices,makeItem:slot,count:count,inventory:inventory,remove:remove,create:create,duplicate:duplicate,collect:collect,csv:csv,inventoryCsv:inventoryCsv,
     equipResident:equipResident,maxSpecial:maxSpecial,maxHappiness:maxHappiness,healAll:healAll,
     acceptWaiting:acceptWaiting,eligibleWaiting:eligibleWaiting,unlockRooms:unlockRooms};
 })();

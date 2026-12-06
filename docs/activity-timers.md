@@ -1,0 +1,15 @@
+# Crafting and training timers
+
+In Management, open **Crafting and training timers**, choose an activity, and enter a percentage of work to leave. A lower percentage brings the activity closer to completion. A higher percentage rewinds it. Review the exact saved progress, apply the change, and use **Save vault** to export. Undo and Redo use the same vault history as other editor changes.
+
+The editor supports active weapon, outfit, and theme crafting jobs and active slots in all seven SPECIAL training rooms in Normal Fallout Shelter 2.7.0 vaults. Rooms must be powered and working, and each activity must have one active task with a valid owner and saved clock interval. Finished crafts, pending or maxed training, and recipes without a verified duration are shown as unavailable. Resolve active vault incidents in the game before editing timers.
+
+Crafting edits `CompletedTime` in base-recipe seconds. The game advances that counter using the actual worker-adjusted duration and completes the job on its own work callback. Training edits `stats.stats[stat].exp` ahead of the next SPECIAL level, keeping the saved stat level and the slot's collection state. Level-one percentages start at zero XP because genuine new residents can enter training with zero. Subsequent levels start at their saved cumulative threshold. The edited value stays below the next threshold at native single precision. Power, happiness, staffing, pets, and offline catch-up still affect the elapsed time the game shows.
+
+The exact edit changes one saved number. Craft ingredients, inventory, recipes, task timestamps, task IDs, reward state, and other dwellers' data retain their imported values. The game handles completion and collection after opening the export.
+
+## Offline Steam data
+
+`js/activity-timer-data.js` comes from `sharedassets261.assets` in `FalloutShelter_Data/data.unity3d`, Steam build 25639016. `LevelTables` at path ID 5140 provides the ten SPECIAL thresholds in its second level array. `GameParameters` at path ID 5103 provides the normal weapon, outfit, and theme records and the ordered `CraftParameter.ItemMappingData` array. Its raw object contains outfit records at byte offset 924, weapon records at 85256, themes at 203412, and the 40-entry mapping array at 210700. Only craftable records with a matching positive duration contribute to the table. The weapon rows match by average damage, outfits by positive SPECIAL bonus total capped at 8, and themes by their saved ID. The conversion follows `CraftParameter.GetBaseCraftTime` and floors each subdivision of the configured single-precision day count to whole seconds. The resulting table covers 238 weapons, 138 outfits, and 12 themes. Server or season-specific recipe timings are outside this table.
+
+`tests/activity-timer.test.js` exercises all workshop categories and SPECIAL room types, blocked states, and exact saved-field changes. `tests/activity-timer.browser.test.js` loads a synthetic encrypted vault in Chromium, reviews and applies both edits, verifies encrypted exports after Undo and Redo, reimports the edited export, and checks that a paused task is blocked.

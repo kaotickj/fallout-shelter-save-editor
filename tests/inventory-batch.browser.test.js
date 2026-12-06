@@ -19,7 +19,7 @@ async function download(page) {
 
 withBrowser(async page => {
   const save = codec.parse(read("presets/PlannerStarter.json"));
-  save.vault.inventory.items = codec.parse('[{"id":"032Pistol","type":"Weapon","precision":9007199254740993},{"id":"AlarmClock","type":"Junk"},{"id":"032Pistol","type":"Weapon","precision":9007199254740995},{"id":"DecorationFixture","type":"Decoration"}]');
+  save.vault.inventory.items = codec.parse('[{"id":"032Pistol","type":"Weapon","precision":9007199254740993},{"id":"AlarmClock","type":"Junk"},{"id":"032Pistol","type":"Weapon","precision":9007199254740995},{"id":"DecorationFixture","type":"Decoration"},{"id":"CSVPet","type":"Pet","extraData":{"uniqueName":"=Buddy","bonus":"Health","bonusValue":0.1234567890123456789}}]');
   const original = codec.stringify(save);
   const bytes = encrypt(original);
   await page.locator("#sav_file").setInputFiles({name:"InventorySelection.sav", mimeType:"application/octet-stream", buffer:bytes});
@@ -28,6 +28,23 @@ withBrowser(async page => {
   const search = page.locator("#inv-search");
   await search.fill("032Pistol");
   assert.equal(await table.getByRole("checkbox").count(), 2);
+  const exportCSV = async () => {
+    const pending = page.waitForEvent("download");
+    await button(page, "Export shown inventory CSV").click();
+    const file = await pending;
+    assert.equal(file.suggestedFilename(), "vault-inventory.csv");
+    return fs.readFileSync(await file.path(), "utf8");
+  };
+  const filtered = await exportCSV();
+  const [header, ...rows] = filtered.trim().split("\r\n");
+  assert.match(header, /^"Slot","Type","Item ID","Catalog name"/);
+  assert.equal(rows.length, 2);
+  assert.match(rows[0], /^"1","Weapon","032Pistol","[^"]+"/);
+  assert.match(rows[1], /^"3","Weapon","032Pistol","[^"]+"/);
+  await search.fill("csvpet");
+  assert.match(await exportCSV(), /"5","Pet","CSVPet","","'=Buddy","Health","0\.1234567890123456789"/);
+  assert.ok((await download(page)).equals(bytes), "CSV reports leave the encrypted vault exact");
+  await search.fill("032Pistol");
   await table.getByRole("checkbox", {name:"Select 032Pistol item 3"}).check();
   await search.fill("AlarmClock");
   await button(page, "Select shown items").click();
@@ -44,7 +61,7 @@ withBrowser(async page => {
   await button(page, "Preview inventory removal").click();
   await button(page, "Apply inventory removal").click();
   const expected = codec.parse(original);
-  expected.vault.inventory.items = expected.vault.inventory.items.filter((_, index) => index === 0 || index === 3);
+  expected.vault.inventory.items = expected.vault.inventory.items.filter((_, index) => index === 0 || index >= 3);
   const edited = await download(page);
   assert.ok(decrypt(edited) === codec.stringify(expected), "only the chosen instances are removed");
   await page.locator("#session-undo").click();
@@ -54,7 +71,7 @@ withBrowser(async page => {
   await page.setViewportSize({width:390, height:844});
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
 }).then(() => {
-  console.log("PASS: filtered exact inventory selection, guarded preview, encrypted export, Undo and Redo, and narrow layout");
+  console.log("PASS: filtered inventory CSV, exact removal, encrypted export, Undo and Redo, and narrow layout");
 }).catch(error => {
   console.error(error);
   process.exitCode = 1;

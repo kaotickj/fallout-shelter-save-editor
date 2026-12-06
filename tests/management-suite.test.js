@@ -9,6 +9,15 @@ function runManagementTests(ops,c,preset){
  reject(()=>ops.count(s,c,"Weapon","unknown",1,true),"unknown item");
  reject(()=>ops.count(s,c,"Junk","AlarmClock",1001,true),"quantity bound");
  ops.count(s,c,"Junk","AlarmClock",2,true);var item=items[1];ops.remove(s,item);check(items.length===2,"remove one");reject(()=>ops.remove(s,item),"stale remove");
+ var inventoryReport = structuredClone(s);
+ inventoryReport.vault.inventory.items.push({id:"UnknownPet",type:"Pet",extraData:{uniqueName:'  =Buddy "Two"',bonus:"Health",bonusValue:12}});
+ var reportBefore = JSON.stringify(inventoryReport);
+ var report = ops.inventoryCsv(inventoryReport,c,[2,0]);
+ check(report.includes('"3","Pet","UnknownPet","","\'  =Buddy ""Two""","Health","12"\r\n'),"inventory report escapes names and keeps one-based slots");
+ check(report.includes('"1","Weapon","032Pistol"')&&!report.includes("AlarmClock"),"inventory report exports shown rows");
+ reject(()=>ops.inventoryCsv(inventoryReport,c,[0,0]),"duplicate rows rejected");
+ reject(()=>ops.inventoryCsv(inventoryReport,c,[3]),"stale row rejected");
+ check(JSON.stringify(inventoryReport)===reportBefore,"inventory report preserves vault");
  s.survivalW.weapons=["O0","N999999"];ops.collect(s,c,"weapons");check(s.survivalW.weapons[0]==="O0"&&s.survivalW.weapons[1]==="N999999"&&!s.survivalW.weapons.includes("N0"),"preserve existing guide");
  var n=s.survivalW.weapons.length;ops.collect(s,c,"weapons");check(n===s.survivalW.weapons.length,"guide idempotence");
  var d=ops.create(s,c,{name:"New",lastName:"Resident",gender:2,rarity:"Rare"});check(d.serializeId===10&&d.stats.stats[1].value===4&&s.dwellerSpawner.dwellersWaiting[9].dwellerId===10,"rare resident queue");
