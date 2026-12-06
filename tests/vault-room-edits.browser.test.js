@@ -164,14 +164,25 @@ async function applyRoomEdit(page, edit) {
   return expected;
 }
 
-async function applyRoomEditAndDownload(page, input, edit) {
+async function applyRoomEditsAndDownload(page, input, edits) {
   await openRoomEdits(page, input);
   const before = await snapshot(page);
   assert.ok(before.json === codec.stringify(codec.parse(decrypt(input.bytes))), "the uploaded save is read without mutation");
-  const expected = await applyRoomEdit(page, edit);
+  let after = before.json;
+  const ids = [];
+  for (const edit of edits) {
+    const expected = await applyRoomEdit(page, edit);
+    after = expected.after;
+    ids.push(expected.roomId);
+  }
   const bytes = await download(page, "Save vault", input.filename);
-  assert.ok(decrypt(bytes) === expected.after, "the encrypted download matches the exact expected save");
-  return {bytes, roomId:expected.roomId};
+  assert.ok(decrypt(bytes) === after, "the encrypted download matches the exact expected save");
+  return {bytes, ids};
+}
+
+async function applyRoomEditAndDownload(page, input, edit) {
+  const {bytes, ids:[roomId]} = await applyRoomEditsAndDownload(page, input, [edit]);
+  return {bytes, roomId};
 }
 
 async function assertBlocked(page, input, edit, reason) {
@@ -252,7 +263,7 @@ async function regression(page) {
     "building, merging and removing live rooms leave the separate blueprint intact");
 }
 
-module.exports = {applyRoomEdit, applyRoomEditAndDownload, assertBlocked, download, openRoomEdits, setEdit, snapshot};
+module.exports = {applyRoomEdit, applyRoomEditAndDownload, applyRoomEditsAndDownload, assertBlocked, download, openRoomEdits, setEdit, snapshot};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {

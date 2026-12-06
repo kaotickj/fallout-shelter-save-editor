@@ -191,12 +191,44 @@ function room(save, id) {
         [nativeType, label, 9, level]);
 
       const inspected = edits.inspect(codec.parse(built.after));
-      assert.equal(inspected.rooms.find(item => item.id === 11).movable, false);
+      assert.equal(inspected.rooms.find(item => item.id === 11).movable, true);
       const {canMerge, canUpgrade, canRemove} = inspected.roomEdits[11];
-      assert.deepEqual([canMerge, canUpgrade, canRemove], [false, false, false]);
+      assert.deepEqual([canMerge, canUpgrade, canRemove], [false, level < 3, true]);
     }
   }
   assert.equal(codec.stringify(save), before, "workshop previews preserve the original vault");
+}
+
+function workshopPlacement(type) {
+  return {type, row:1, col:10, size:3, level:2};
+}
+
+for (const [type, nativeType, label] of workshops) {
+  const save = fixture([workshopPlacement(type)]);
+  const workshop = save.vault.rooms.find(record => record.type === nativeType);
+  const id = workshop.deserializeID;
+  workshop.CraftingItemId = ""; // The game normalizes a new workshop's null recipe ID on save.
+  const before = codec.stringify(save);
+  const expected = codec.parse(before);
+
+  const moved = edits.prepare(save, id, 2, 10);
+  Object.assign(room(expected, id), {row:2, col:10});
+  assert.equal(moved.before, before);
+  assert.equal(moved.after, codec.stringify(expected), `${type} move changes only its coordinates`);
+  assert.deepEqual([moved.destination.id, moved.destination.label, moved.destination.width, moved.destination.level],
+    [id, label, 9, 2]);
+
+  const upgraded = edits.prepareUpgrade(codec.parse(moved.after), id);
+  room(expected, id).level = 3;
+  assert.equal(upgraded.before, moved.after);
+  assert.equal(upgraded.after, codec.stringify(expected), `${type} upgrade changes only its level`);
+  assert.throws(() => edits.prepareUpgrade(codec.parse(upgraded.after), id), /maximum upgrade level/);
+
+  const removed = edits.prepareRemove(codec.parse(upgraded.after), id);
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, id)), 1);
+  assert.equal(removed.before, upgraded.after);
+  assert.equal(removed.after, codec.stringify(expected), `${type} removal deletes only the selected room`);
+  assert.equal(codec.stringify(save), before, "workshop edit previews leave the source vault intact");
 }
 
 function specialtyPair(type) {
@@ -416,6 +448,135 @@ for (const [type, nativeType, , resource] of specialtyRooms.filter(([, , roomCla
   refuses(mergeConsumables, /still references/, save => { save.dwellers.dwellers[0].savedRoom = at(save, 10).deserializeID; }, pair);
   refuses(save => edits.prepareUpgrade(save, at(save, 10).deserializeID), /would merge with an adjacent room/, undefined, pair);
   refuses(save => edits.prepare(save, at(save, 13).deserializeID, 1, planner.cols - 5), /beyond the vault grid/, undefined, pair);
+}
+
+{
+  const layout = [workshopPlacement("weapon")];
+  const workshopAt = (save, row = 1) => save.vault.rooms.find(record => record.row === row && record.col === 10);
+  const id = save => workshopAt(save).deserializeID;
+  const moveWorkshop = save => edits.prepare(save, id(save), 2, 10);
+  const upgradeWorkshop = save => edits.prepareUpgrade(save, id(save));
+  const removeWorkshop = save => edits.prepareRemove(save, id(save));
+  refuses(save => edits.prepare(save, id(save), 2, 18), /beyond the vault grid/, undefined, layout);
+  refuses(moveWorkshop, /overlaps rocks or reserved terrain/, save => { save.vault.rocks.push({r:2,c:18}); }, layout);
+  refuses(moveWorkshop, /destination floor with no assigned robot/, save => {
+    save.vault.rooms.find(record => record.type === "Elevator" && record.row === 2).mrHandyList.push(55);
+  }, layout);
+  refuses(moveWorkshop, /disconnect another room/, undefined, [...layout, {type:"storage", row:1, col:19, size:1, level:1}]);
+  refuses(removeWorkshop, /disconnect another room/, undefined, [...layout, {type:"storage", row:1, col:19, size:1, level:1}]);
+  refuses(moveWorkshop, /unsupported geometry/, save => { workshopAt(save).mergeLevel = 2; }, layout);
+  refuses(removeWorkshop, /still references/, save => { save.dwellers.dwellers[0].savedRoom = id(save); }, layout);
+  refuses(removeWorkshop, /assigned decorations/, save => { workshopAt(save).assignedDecoration = "123"; }, layout);
+  refuses(removeWorkshop, /Repair the workshop|Repair the room/, save => { workshopAt(save).roomHealth.damageValue = 1; }, layout);
+  refuses(save => edits.prepareMerge(save, id(save), workshopAt(save, 2).deserializeID), /fixed nine-column width/i, undefined,
+    [...layout, {...workshopPlacement("weapon"), row:2}]);
+
+  for (const operation of [moveWorkshop, upgradeWorkshop, removeWorkshop]) {
+    refuses(operation, /room or upgrade record|unsupported upgrade record/, save => { workshopAt(save).class = "Facility"; }, layout);
+    refuses(operation, /support|eligible room/i, save => { workshopAt(save).type = "UltraciteWeaponFactory"; }, layout);
+    refuses(operation, /powered/, save => { workshopAt(save).power = false; }, layout);
+    refuses(operation, /Resolve the vault incident/, save => { save.vault.emergencyData.active = true; }, layout);
+  }
+
+  refuses(removeWorkshop, /craft|workshop/i, save => { workshopAt(save).IngredientItemIds.push("ToyCar"); }, layout);
+  refuses(removeWorkshop, /craft|workshop/i, save => { workshopAt(save).CraftingItemId = "BBGun"; }, layout);
+  refuses(removeWorkshop, /craft|workshop/i, save => { workshopAt(save).CompletedTime = 1; }, layout);
+  refuses(removeWorkshop, /craft|workshop/i, save => {
+    const workshop = workshopAt(save);
+    const progress = codec.stringify(workshop).replace('"CompletedTime":0', '"CompletedTime":1e-1000');
+    save.vault.rooms.splice(save.vault.rooms.indexOf(workshop), 1, codec.parse(progress));
+  }, layout);
+}
+
+function activeWorkshop() {
+  const fixtureSave = fixture([workshopPlacement("weapon")]);
+  const save = codec.parse(codec.stringify(fixtureSave).replace('"CompletedTime":0', '"CompletedTime":7.01234567890123456789'));
+  const workshop = save.vault.rooms.find(record => record.type === "WeaponFactory");
+  const worker = save.dwellers.dwellers[0];
+  workshop.dwellers.push(worker.serializeId);
+  save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(item => item.dwellerId !== worker.serializeId);
+  workshop.currentStateName = "Working";
+  workshop.currentState = {taskId:81, notificationId:"-1"};
+  workshop.CraftingItemId = "BBGun";
+  workshop.IngredientItemIds = ["ToyCar", "ToyCar"];
+  save.taskMgr.tasks.push(codec.parse(
+    '{"id":81,"startTime":20.01234567890123456789,"endTime":109.9876543210987654321,"paused":false,"rescheduleToOldest":true}'));
+  save.taskMgr.id = 81;
+  return {save, workshop, worker};
+}
+
+{
+  const {save, workshop, worker} = activeWorkshop();
+  const id = workshop.deserializeID;
+  const before = codec.stringify(save);
+  const moved = edits.prepare(save, id, 2, 10);
+  const expected = codec.parse(before);
+  Object.assign(room(expected, id), {row:2, col:10});
+  assert.equal(moved.before, before);
+  assert.equal(moved.after, codec.stringify(expected), "move keeps the recipe, ingredients, progress, worker and task exactly");
+  assert.equal(codec.stringify(save), before);
+  assert.throws(() => edits.prepareRemove(save, id), /craft|vacate/i);
+
+  worker.savedRoom = id;
+  workshop.currentState.notificationId = 19;
+  const upgradeBefore = codec.stringify(save);
+  const upgraded = edits.prepareUpgrade(save, id);
+  const expectedUpgrade = codec.parse(upgradeBefore);
+  room(expectedUpgrade, id).level = 3;
+  assert.equal(upgraded.before, upgradeBefore);
+  assert.equal(upgraded.after, codec.stringify(expectedUpgrade), "upgrade keeps the recipe, ingredients, progress, worker and task exactly");
+  assert.throws(() => edits.prepare(save, id, 2, 10), /worker assignment/);
+  assert.equal(codec.stringify(save), upgradeBefore);
+}
+
+{
+  const {save, workshop, worker} = activeWorkshop();
+  const id = workshop.deserializeID;
+  workshop.dwellers = [];
+  workshop.currentStateName = "Idle";
+  workshop.currentState = {};
+  save.taskMgr.tasks.pop();
+  const before = codec.stringify(save);
+
+  const moved = edits.prepare(save, id, 2, 10);
+  const expectedMove = codec.parse(before);
+  Object.assign(room(expectedMove, id), {row:2, col:10});
+  assert.equal(moved.after, codec.stringify(expectedMove), "move preserves a queued craft in a vacant idle workshop");
+
+  const upgraded = edits.prepareUpgrade(save, id);
+  const expectedUpgrade = codec.parse(before);
+  room(expectedUpgrade, id).level = 3;
+  assert.equal(upgraded.after, codec.stringify(expectedUpgrade), "upgrade preserves a queued craft in a vacant idle workshop");
+  assert.throws(() => edits.prepareRemove(save, id), /craft|workshop/i);
+  assert.equal(codec.stringify(save), before);
+
+  workshop.CraftingItemId = "";
+  workshop.IngredientItemIds = [];
+  workshop.CompletedTime = 0;
+  workshop.dwellers = [worker.serializeId];
+  assert.throws(() => edits.prepareRemove(save, id), /vacate the workshop/i);
+}
+
+for (const corrupt of [
+  ({workshop}) => { workshop.CraftingItemId = " "; },
+  ({workshop}) => { workshop.IngredientItemIds = [12]; },
+  ({workshop}) => { workshop.IngredientItemIds = []; },
+  ({workshop}) => { workshop.CompletedTime = -1; },
+  ({workshop}) => { workshop.currentState.notificationId = {}; },
+  ({workshop}) => { workshop.currentState.unknownTask = 12; },
+  ({workshop}) => { workshop.currentStateName = "RoomSkipingTime"; },
+  ({save}) => { save.taskMgr.tasks.find(task => task.id === 81).paused = true; },
+  ({save}) => { save.taskMgr.tasks.pop(); },
+  ({save}) => { save.vault.roomConsumption.taskIdOnline = "81"; }
+]) {
+  const input = activeWorkshop();
+  corrupt(input);
+  const {save, workshop} = input;
+  const id = workshop.deserializeID;
+  const before = codec.stringify(save);
+  assert.throws(() => edits.prepare(save, id, 2, 10), /craft|workshop|idle or working/i);
+  assert.throws(() => edits.prepareUpgrade(save, id), /craft|workshop|idle or working/i);
+  assert.equal(codec.stringify(save), before, "blocked edits leave the malformed workshop save intact");
 }
 
 {

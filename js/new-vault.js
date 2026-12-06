@@ -32,6 +32,7 @@
   };
   const roomLabels = new Map(Object.entries(supported).map(([key, {type}]) => [type, planner.catalog[key].label]));
   const trainingTypes = Object.freeze(Object.values(supported).filter(room => room.class === "Training").map(room => room.type));
+  const workshopTypes = Object.freeze(Object.values(supported).filter(room => room.class === "Crafting").map(room => room.type));
   const starterTypes = {Entrance:"entrance", Elevator:"elevator"};
   const epochTicks = 621355968000000000n;
   const location = room => "floor " + (room.row + 1) + ", column " + (room.col + 1);
@@ -225,6 +226,7 @@
     createRoom,
     roomLabel: type => roomLabels.get(type),
     trainingTypes,
+    workshopTypes,
     buildTypes: Object.freeze(Object.keys(supported))
   });
 }));
