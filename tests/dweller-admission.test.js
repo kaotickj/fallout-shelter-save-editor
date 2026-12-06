@@ -7,7 +7,7 @@ const path = require("node:path");
 const read = file => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
 const {codec, overseerOps} = new Function(read("js/save-json.js") + "\n" + read("js/overseer-ops.js") +
   "\nreturn {codec: saveJSON, overseerOps};")();
-const {inspect, prepare} = require("../js/dweller-admission.js")(codec, overseerOps);
+const {inspect, prepare, inspectStaffing, prepareStaffing} = require("../js/dweller-admission.js")(codec, overseerOps);
 const planner = require("../js/vault-plan.js");
 const newVault = require("../js/new-vault.js")(planner, codec);
 const starter = read("presets/PlannerStarter.json");
@@ -190,4 +190,51 @@ const special = {mode:"special"};
   rejectUnchanged(save, [1, 2], manual, /unavailable/);
 }
 
-console.log("PASS: selected entrance admissions, optimal SPECIAL matching, exact edits, room/vault limits and refusal guards");
+{
+  const save = fixture("power", "living", "diner", "water");
+  const [power, diner, water] = save.vault.rooms.filter(room => room.class === "Production");
+  const living = save.vault.rooms.find(room => room.type === "LivingQuarters");
+  water.power = false;
+  power.dwellers.push(4);
+  living.children = [{dwellerID:5}];
+  save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(row => [2, 3, 7].includes(row.dwellerId));
+  save.vault.wasteland.teams.push({dwellers:[6], actors:[]});
+  save.dwellers.dwellers[6].pregnant = true;
+  const values = [[10, 9], [10, 1], [4, 8]];
+  values.forEach(([strength, agility], index) => {
+    const {stats} = save.dwellers.dwellers[index].stats;
+    stats[1].value = strength;
+    stats[6].value = agility;
+  });
+
+  const before = codec.stringify(save);
+  assert.deepEqual(inspectStaffing(save).people.map(({id, waiting}) => [id, waiting]), [[1, false], [2, true], [3, true]]);
+  const plan = prepareStaffing(save);
+  assert.equal(plan.admitted, 2);
+  assert.deepEqual(plan.assignments.map(row => [row.id, row.roomId, row.score]), [
+    [1, diner.deserializeID, 9], [2, power.deserializeID, 10], [3, diner.deserializeID, 8]
+  ], "fill all three openings and maximize combined SPECIAL without moving the existing worker");
+  const next = codec.parse(plan.after);
+  assert.deepEqual(next.vault.rooms.find(room => room.type === "Geothermal").dwellers, [4, 2]);
+  assert.deepEqual(next.dwellerSpawner.dwellersWaiting.map(row => row.dwellerId), [7]);
+  assert.equal(codec.stringify(save), before, "planning never mutates the original");
+
+  const single = prepareStaffing(save, power.deserializeID);
+  assert.deepEqual(single.assignments.map(row => row.id), [1], "an unassigned resident wins a SPECIAL tie with a recruit");
+  assert.equal(single.admitted, 0);
+  assert.throws(() => prepareStaffing(save, water.deserializeID), /open worker slots/);
+}
+
+{
+  const save = fixture("power");
+  const power = save.vault.rooms.find(room => room.type === "Geothermal");
+  assert.throws(() => prepareStaffing(save), /vault is full/);
+  save.dwellerSpawner.dwellersWaiting.shift();
+  const plan = prepareStaffing(save, power.deserializeID);
+  assert.deepEqual(plan.assignments.map(row => row.id), [1], "unassigned residents do not require new places");
+  assert.equal(plan.admitted, 0);
+  assert.equal(codec.stringify(codec.parse(plan.after).dwellerSpawner.dwellersWaiting),
+    codec.stringify(save.dwellerSpawner.dwellersWaiting));
+}
+
+console.log("PASS: selected entrance admissions and automatic staffing, optimal SPECIAL fitting, exact edits and capacity guards");

@@ -21,6 +21,11 @@
 .batch-panel h3 { margin-top: 0; }
 .batch-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .batch-fields select { width: 100%; }
+.gear-filters { margin-bottom: 12px; }
+.gear-filter-choice { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin: 4px 0 0; }
+.gear-filter-choice input { margin: 0; }
+.gear-favorite.btn { margin-top: 6px; }
+.gear-favorite[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }
 .batch-loadouts { min-width: 0; padding: 12px 16px 0; margin-bottom: 16px; border: 1px solid var(--line); }
 .batch-loadouts legend { width: auto; padding: 0 6px; margin-bottom: 0; border: 0; color: var(--bright); font-size: 1rem; }
 .batch-loadouts > .batch-reason { margin: 0 0 12px; }

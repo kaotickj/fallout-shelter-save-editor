@@ -226,6 +226,129 @@
     return findBest(0, groups.map(() => 0)).destinations;
   }
 
+  function inspectStaffing(save) {
+    const {rooms, quarters, roster, memberships, unavailable, arrivals, queued, away} = scanVault(save, "Auto-staff");
+    addRoomReferences(save, unavailable);
+    for (const id of roomHappiness(save, unavailable)) unavailable.add(id);
+    const capacity = roomCapacity.livingCapacity(quarters);
+    const population = roomCapacity.countPopulation(roster, queued, away);
+    const eligible = (id, dweller) => !memberships.has(id) && !unavailable.has(id) && !away.has(id) &&
+      ordinaryResident(dweller) && integer(dweller.experience, "currentLevel", 1, 50) &&
+      !own(dweller, "dwellerRoom") && !own(dweller, "dwellerPosition");
+    const people = [];
+    for (const [id, dweller] of roster) {
+      if (queued.has(id) || !eligible(id, dweller)) continue;
+      const person = describeResident(dweller);
+      if (person) people.push({...person, waiting: false});
+    }
+    for (const {id, dweller} of arrivals) {
+      if (!eligible(id, dweller)) continue;
+      const person = describeResident(dweller);
+      if (person) people.push({...person, waiting: true});
+    }
+    return {people, rooms: rooms.filter(room => room.remaining), population, capacity, remaining: Math.max(0, capacity - population)};
+  }
+
+  function staffingMatches(people, rooms, vacancies) {
+    const groups = new Map();
+    for (const room of rooms) {
+      if (!groups.has(room.stat)) groups.set(room.stat, {stat: room.stat, slots: [], node: []});
+      const slots = groups.get(room.stat).slots;
+      for (let count = 0; count < room.remaining && slots.length < people.length; count++) slots.push(room);
+    }
+    const source = [], waiting = [], sink = [];
+    const candidates = people.map(person => ({person, node: []}));
+
+    function connect(from, to, capacity, cost) {
+      const forward = {to, capacity, cost};
+      const reverse = {to: from, capacity: 0, cost: -cost, reverse: forward};
+      forward.reverse = reverse;
+      from.push(forward);
+      to.push(reverse);
+      return forward;
+    }
+
+    // Send one dweller per path. Reverse edges let a later match free an earlier
+    // slot, so filling the most spots takes priority over the combined SPECIAL.
+    const scoreWeight = people.length + 1;
+    connect(source, waiting, vacancies, 0);
+    for (const candidate of candidates) {
+      const {person, node} = candidate;
+      connect(person.waiting ? waiting : source, node, 1, person.waiting ? 1 : 0);
+      candidate.choices = [...groups.values()].map(group => ({
+        group, edge: connect(node, group.node, 1, -person.stats[group.stat] * scoreWeight)
+      }));
+    }
+    for (const group of groups.values()) connect(group.node, sink, group.slots.length, 0);
+
+    function fillNextSlot() {
+      const distance = new Map([[source, 0]]);
+      const previous = new Map();
+      const queue = [source];
+      const queued = new Set(queue);
+      for (let index = 0; index < queue.length; index++) {
+        const node = queue[index];
+        queued.delete(node);
+        for (const edge of node) {
+          const cost = distance.get(node) + edge.cost;
+          if (!edge.capacity || cost >= (distance.get(edge.to) ?? Infinity)) continue;
+          previous.set(edge.to, edge);
+          distance.set(edge.to, cost);
+          if (!queued.has(edge.to)) {
+            queued.add(edge.to);
+            queue.push(edge.to);
+          }
+        }
+      }
+      if (!previous.has(sink)) return false;
+      for (let node = sink; node !== source;) {
+        const edge = previous.get(node);
+        edge.capacity--;
+        edge.reverse.capacity++;
+        node = edge.reverse.to;
+      }
+      return true;
+    }
+
+    while (fillNextSlot()) {
+      // Continue until capacity or eligible dwellers run out.
+    }
+    const matches = [];
+    for (const {person, choices} of candidates) {
+      const choice = choices.find(row => row.edge.reverse.capacity);
+      if (choice) matches.push({person, room: choice.group.slots.shift()});
+    }
+    return matches;
+  }
+
+  function applyAssignments(save, matches) {
+    const before = codec.stringify(save);
+    const next = codec.parse(before);
+    const admitted = new Set(matches.filter(({person}) => person.waiting).map(({person}) => person.id));
+    if (admitted.size) {
+      next.dwellerSpawner.dwellersWaiting = next.dwellerSpawner.dwellersWaiting.filter(entry => !admitted.has(entry.dwellerId));
+    }
+    const nextRooms = new Map(next.vault.rooms.map(room => [room.deserializeID, room]));
+    const assignments = matches.map(({person, room}) => {
+      nextRooms.get(room.id).dwellers.push(person.id);
+      return {id: person.id, name: person.name, roomId: room.id, roomName: room.name,
+        stat: room.stat, score: person.stats[room.stat]};
+    });
+    return {before, after: codec.stringify(next), assignments};
+  }
+
+  function prepareStaffing(save, roomId = null) {
+    const {people, rooms, population, capacity, remaining} = inspectStaffing(save);
+    const destinations = roomId === null ? rooms : rooms.filter(room => room.id === roomId);
+    check(destinations.length, "Choose a supported production room with open worker slots.");
+    // A Normal vault supports up to 200 residents and ten entrance positions.
+    check(people.length <= 210, "The eligible roster exceeds the supported vault and entrance limits.");
+    const matches = staffingMatches(people, destinations, remaining);
+    check(matches.length, "There are no eligible dwellers or the vault is full for waiting recruits.");
+    const admitted = matches.filter(({person}) => person.waiting).length;
+    return {...applyAssignments(save, matches), population, capacity, admitted};
+  }
+
   function prepare(save, ids, request) {
     check(Array.isArray(ids) && ids.length > 0, "Select at least one waiting dweller.");
     check(ids.length <= 10 && new Set(ids).size === ids.length, "Select up to ten distinct waiting dwellers.");
@@ -245,17 +368,8 @@
       destinations = matchSpecial(recruits, rooms);
     }
 
-    const before = codec.stringify(save);
-    const next = codec.parse(before);
-    next.dwellerSpawner.dwellersWaiting = next.dwellerSpawner.dwellersWaiting.filter(entry =>
-      !selected.has(entry.dwellerId));
-    const assignments = recruits.map((person, index) => {
-      const room = destinations[index];
-      next.vault.rooms.find(target => target.deserializeID === room.id).dwellers.push(person.id);
-      return {id: person.id, name: person.name, roomId: room.id, roomName: room.name,
-        stat: room.stat, score: person.stats[room.stat]};
-    });
-    return {before, after: codec.stringify(next), assignments, population, capacity};
+    const matches = recruits.map((person, index) => ({person: {...person, waiting: true}, room: destinations[index]}));
+    return {...applyAssignments(save, matches), population, capacity};
   }
 
   function prepareMove(save, ids, roomId) {
@@ -287,5 +401,5 @@
     return {before, after: codec.stringify(next), assignments};
   }
 
-  return {inspect, prepare, inspectMoves, prepareMove};
+  return {inspect, prepare, inspectMoves, prepareMove, inspectStaffing, prepareStaffing};
 }));

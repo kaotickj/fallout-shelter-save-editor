@@ -159,10 +159,76 @@ var missionObjectiveCatalog = (function () {
       ["UpgradeRoom4", 4, 1, 1], ["UpgradeRoom5", 5, 1, 1],
     ]],
   ];
+  // The ordinary prefabs in level265 use the ID's last digit for their
+  // difficulty tier. The assignment requisite is a native population range.
+  const populationRanges = [
+    [0, Infinity, "WastelandCollectCaps Food CollectOutfits Power Water CollectWeapons KillCreature ExtinguishFire Radaway Wasteland StopIncidents"],
+    [0, 100, "Stimpack CollectCaps LevelUp RushRoom"],
+    [0, 150, "Babies Pregnant MergeTwoRooms UpgradeRoom"],
+    [0, 200, "WastelandLevelUp"],
+    [10, Infinity, "CollectJunk"],
+    [15, Infinity, "MysteriousStranger ScrapItems ExploreLocation"],
+    [20, Infinity, "QuestCollectCaps QuestCollectContainers QuestPerformCriticalHit QuestWinBattles CompleteQuestInOverseer CompleteQuestInWasteland SellJunk"],
+    [22, Infinity, "CraftWeapons"],
+    [25, Infinity, "MakeFriend"],
+    [30, Infinity, "StimpackHardcore QuestPerformPerfectCriticalHit SellItemHarcore"],
+    [32, Infinity, "CraftOutfits"],
+    [45, Infinity, "ExtinguishFireHardcore"],
+    [50, Infinity, "CollectRareWeapons CollectRareOutfits"],
+    [55, Infinity, "CraftRareWeapons"],
+    [60, 100, "KillCreatureHardcore RushRoomHardcore"],
+    [60, Infinity, "CollectWeaponsHardcore CollectOutfitsHardcore StopIncidentsHardcore"],
+    [65, Infinity, "CraftRareOutfits"],
+    [10000, Infinity, "CollectPets WastelandWithPet"],
+  ];
+  const ranges = new Map();
+  for (const [min, max, stems] of populationRanges) {
+    for (const stem of stems.split(" ")) ranges.set(stem, {min, max});
+  }
+  // Native coexistence compares requirement classes. Resource requirements
+  // additionally compare the resource, so food, water, power and Stimpaks
+  // may coexist. These labels share a class with another catalog group.
+  const sharedClasses = new Map([
+    ["Collect caps in the wasteland", "Collect caps"],
+    ["Level up exploring dwellers", "Level up dwellers"],
+    ["Upgrade rooms", "Merge rooms"],
+    ["Sell weapons or outfits", "Sell junk"],
+  ]);
   const catalog = new Map();
   for (const [label, counter, requirement, flag, resource, rows] of groups) {
-    for (const [id, base, step, cap] of rows)
-      catalog.set(id, Object.freeze({label, counter, requirement, flag, resource, base, step, cap}));
+    for (const [id, base, step, cap] of rows) {
+      const range = ranges.get(id.slice(0, -1));
+      const population = range && Object.freeze({
+        min:range.min, max:id === "KillCreatureHardcore5" ? Infinity : range.max
+      });
+      catalog.set(id, Object.freeze({label, counter, requirement, flag, resource, base, step, cap,
+        tier:Number(id.slice(-1)), population,
+        coexistenceClass:resource ? "RequirementDeltaResources" : sharedClasses.get(label) || label}));
+    }
   }
   return catalog;
+})();
+
+// These other Normal prefabs use different requirement classes from every
+// replacement choice. They can remain in adjacent slots without a counter edit.
+var missionObjectiveCompatiblePeers = (function () {
+  "use strict";
+  const unlocks = [
+    "Armory", "Bar", "BarberShop", "Cardio", "Class", "DecorationFactory", "DesignFactory", "Dojo", "GameRoom",
+    "Gym", "Hydroponic", "Medbay", "Nukacola", "OutfitFactory", "Overseer", "PowerPlant", "RadioStation",
+    "Sciencelab", "Storage", "Waterroom", "WeaponFactory"
+  ];
+  const ranked = [
+    "BarberShopUse", "CollectFoodWithinOneMin", "CollectPowerWithinOneMin", "CollectWaterWithinOneMin",
+    "Couple", "DailyRewards", "DwellerHappy", "ExploreWastelandDays", "ExploreWastelandHours",
+    "KillRandomEnemyUnarmedHardcore", "Outfits", "OutfitsHardcore", "RaiseSpecialLevel", "RaiseSpecificSpecialLevel",
+    "RightRoom", "SurviveDeathclawNoCasualties", "SurviveGhoulNoCasualties", "SurviveMoleratNoCasualties",
+    "SurviveRadscorpionNoCasualties", "Weapons", "WeaponsHardcore"
+  ];
+  const unnumberedFirst = ["BaldDwellersInVault", "EquipRandomWeapon", "RandomEnemyKilledUnarmed"];
+  return new Set([
+    ...unlocks.map(stem => stem + "Unlock"),
+    ...ranked.flatMap(stem => [1, 2, 3, 4, 5].map(tier => stem + tier)),
+    ...unnumberedFirst.flatMap(stem => ["", 2, 3, 4, 5].map(tier => stem + tier))
+  ]);
 })();

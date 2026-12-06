@@ -40,6 +40,17 @@ app.controller("inventoryBatchController", function ($scope, $filter) {
     selectionChanged();
   };
   state.clearSelection = clearSelection;
+  state.exportCsv = function (search) {
+    state.error = "";
+    try {
+      requireReady();
+      const indices = state.shown(search).map(row => row.index);
+      const csv = overseerOps.inventoryCsv($scope.save, $scope.overseerCatalog, indices);
+      saveAs(new Blob([csv], {type:"text/csv;charset=utf-8"}), "vault-inventory.csv");
+    } catch (error) {
+      state.error = error.message;
+    }
+  };
 
   state.review = function () {
     clearPreview();

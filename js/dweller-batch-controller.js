@@ -1,5 +1,5 @@
 /* Batch selection and preview stay separate from the current vault. */
-app.controller("dwellerBatchController", function ($scope, $element, $filter, $timeout) {
+app.controller("dwellerBatchController", function ($scope, $element, $filter, $timeout, $window) {
   "use strict";
 
   const catalog = dwellerBatchCatalog.choices($scope.overseerCatalog);
@@ -23,6 +23,58 @@ app.controller("dwellerBatchController", function ($scope, $element, $filter, $t
     open: false, fields: {}, count: 0, preview: null, status: "", error: "", rosterError: "",
     outfits, weapons: catalog.weapons, supportedVersion: false
   };
+  const individual = {
+    outfit: Object.entries($scope.dwelleroutfitslist).map(([id, name]) => ({id, name})),
+    weapon: Object.entries($scope.dwellerweaponlist).map(([id, name]) => ({id, name}))
+  };
+  const favoriteStore = gearFavorites.create(() => $window.localStorage, {
+    outfit: [...individual.outfit, ...outfits],
+    weapon: [...individual.weapon, ...catalog.weapons]
+  });
+  const gear = $scope.gear = {query: "", only: false, error: "", storageError: "", views: {}};
+  let favorites = {outfit: new Set(), weapon: new Set()};
+
+  function refreshGear() {
+    const choose = (items, kind, id) => gearFavorites.choices(items, favorites[kind], gear.query || "", gear.only, id);
+    gear.views = {
+      batchOutfits: choose(outfits, "outfit", state.fields.outfit),
+      batchWeapons: choose(catalog.weapons, "weapon", state.fields.weapon),
+      individualOutfits: choose(individual.outfit, "outfit", $scope.management.outfitId),
+      individualWeapons: choose(individual.weapon, "weapon", $scope.management.weaponId)
+    };
+  }
+
+  function readFavorites() {
+    try {
+      favorites = favoriteStore.list();
+      gear.storageError = "";
+    } catch (error) {
+      gear.storageError = error.message;
+    }
+    refreshGear();
+  }
+
+  gear.known = favoriteStore.known;
+  gear.has = (kind, id) => favorites[kind].has(id);
+  gear.toggle = (kind, id) => {
+    gear.error = "";
+    try {
+      favoriteStore.toggle(kind, id);
+      readFavorites();
+    } catch (error) {
+      gear.error = error.message;
+    }
+  };
+
+  function storageChanged(event) {
+    if (event.key === null || event.key.startsWith(gearFavorites.prefix)) $scope.$evalAsync(readFavorites);
+  }
+
+  $window.addEventListener("storage", storageChanged);
+  $scope.$on("$destroy", () => $window.removeEventListener("storage", storageChanged));
+  $scope.$watchGroup(["gear.query", "gear.only", "batch.fields.outfit", "batch.fields.weapon",
+    "management.outfitId", "management.weaponId"], refreshGear);
+  readFavorites();
 
   function discard(message) {
     if (prepared && message) state.status = message;

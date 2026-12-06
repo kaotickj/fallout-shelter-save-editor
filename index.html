@@ -576,15 +576,29 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <h3 class="section-heading" id="dweller-placement-heading">Dweller placement</h3>
           <div class="batch-actions">
             <button type="button" class="btn btn-primary" ng-click="acceptdwellersWaiting()">Accept eligible dwellers on reload</button>
-            <button type="button" class="btn btn-default" ng-click="admission.toggle()" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; !admission.moving}}">Admit to room</button>
-            <button type="button" class="btn btn-default" ng-click="admission.toggle(true)" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; admission.moving}}">Move dwellers between rooms</button>
+            <button type="button" class="btn btn-default" ng-click="admission.toggle()" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; !admission.moving &amp;&amp; !admission.staffing}}">Admit to room</button>
+            <button type="button" class="btn btn-default" ng-click="admission.toggle('move')" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; admission.moving}}">Move dwellers between rooms</button>
+            <button type="button" class="btn btn-default" ng-click="admission.toggle('staff')" aria-controls="admission" ng-attr-aria-expanded="{{admission.open &amp;&amp; admission.staffing}}">Auto-staff rooms</button>
           </div>
           <div id="admission" class="batch-panel" ng-show="admission.open">
             <p class="batch-error" ng-if="admission.unavailable" role="alert">{{admission.unavailable}}</p>
             <div ng-if="admission.report">
               <p ng-if="!admission.moving">Vault population {{admission.report.population}} / {{admission.report.capacity}} · {{admission.report.remaining}} open places</p>
-              <p ng-if="!admission.report.people.length">{{admission.moving ? 'No eligible dwellers are assigned to production rooms.' : 'No eligible dwellers are waiting at the entrance.'}}</p>
-              <div ng-if="admission.report.people.length">
+              <div ng-if="admission.staffing">
+                <p>Fill open production and medical room slots by base SPECIAL with unassigned residents and eligible waiting recruits. Current room assignments stay in place.</p>
+                <div class="form-group" ng-if="admission.report.rooms.length">
+                  <label for="auto-staff-room">Rooms to staff</label>
+                  <select class="form-control" id="auto-staff-room" ng-model="admission.roomId" ng-change="admission.changed()" ng-disabled="session.loading"
+                    ng-options="room.id as room.label for room in admission.report.rooms">
+                    <option value="">All eligible rooms</option>
+                  </select>
+                </div>
+                <p ng-if="!admission.report.rooms.length">No eligible rooms have open worker slots.</p>
+                <p ng-if="!admission.report.eligibleCount">No unassigned residents or waiting recruits can fill these slots.</p>
+                <button type="button" class="btn btn-primary" ng-click="admission.review()" ng-disabled="session.loading || !admission.report.eligibleCount || !admission.report.rooms.length">Preview staffing</button>
+              </div>
+              <p ng-if="!admission.staffing &amp;&amp; !admission.report.people.length">{{admission.moving ? 'No eligible dwellers are assigned to production rooms.' : 'No eligible dwellers are waiting at the entrance.'}}</p>
+              <div ng-if="!admission.staffing &amp;&amp; admission.report.people.length">
                 <div class="batch-fields">
                   <div ng-if="!admission.moving">
                     <label for="admission-mode">Room assignment</label>
@@ -626,10 +640,11 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             <p class="batch-error" role="alert" ng-if="admission.error">{{admission.error}}</p>
             <div class="batch-preview" id="admission-preview" ng-if="admission.preview" aria-labelledby="admission-preview-heading">
               <h4 id="admission-preview-heading" tabindex="-1">Proposed room assignments</h4>
+              <p ng-if="admission.staffing &amp;&amp; admission.admitted">{{admission.admitted}} from the entrance queue</p>
               <ul class="batch-preview-rows">
                 <li ng-repeat="assignment in admission.preview track by assignment.id">{{assignment.name}}<span ng-if="assignment.sourceLabel"> · {{assignment.sourceLabel}}</span> → {{assignment.roomLabel}} · {{assignment.stat}} {{assignment.score}}</li>
               </ul>
-              <button type="button" class="btn btn-primary" ng-click="admission.apply()" ng-disabled="session.loading">{{admission.moving ? 'Apply move' : 'Apply admission'}}</button>
+              <button type="button" class="btn btn-primary" ng-click="admission.apply()" ng-disabled="session.loading">{{admission.staffing ? 'Apply staffing' : admission.moving ? 'Apply move' : 'Apply admission'}}</button>
             </div>
             <p id="admission-status" role="status" tabindex="-1" ng-if="admission.status">{{admission.status}}</p>
           </div>
@@ -678,6 +693,12 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <p class="batch-error" role="alert" ng-if="batch.rosterError">{{batch.rosterError}}</p>
         <form name="batchForm" ng-if="batch.open" ng-submit="batchForm.$valid && batch.review()" novalidate>
           <p>Fill in the fields you want to change.</p>
+          <div class="gear-filters" data-history-controls>
+            <label for="batch-gear-search">Find an outfit or weapon</label>
+            <input id="batch-gear-search" class="form-control" type="search" maxlength="120" ng-model="gear.query" placeholder="Item name or ID">
+            <label class="gear-filter-choice"><input type="checkbox" ng-model="gear.only"> Favorites only</label>
+            <p class="batch-error" role="alert" ng-if="gear.error || gear.storageError">{{gear.error || gear.storageError}}</p>
+          </div>
           <div class="batch-fields">
             <div>
               <label for="batch-surname">Surname</label>
@@ -690,11 +711,15 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             </div>
             <div>
               <label for="batch-outfit">Outfit</label>
-              <select id="batch-outfit" class="form-control" ng-model="batch.fields.outfit" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.label for item in batch.outfits | orderBy:'name'"><option value="">Keep current outfit</option></select>
+              <select id="batch-outfit" class="form-control" ng-model="batch.fields.outfit" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.label for item in gear.views.batchOutfits"><option value="">Keep current outfit</option></select>
+              <button type="button" class="btn btn-default gear-favorite" ng-click="gear.toggle('outfit', batch.fields.outfit)"
+                ng-attr-aria-pressed="{{gear.has('outfit', batch.fields.outfit)}}" ng-disabled="!gear.known('outfit', batch.fields.outfit) || !!gear.storageError">Favorite outfit</button>
             </div>
             <div>
               <label for="batch-weapon">Weapon</label>
-              <select id="batch-weapon" class="form-control" ng-model="batch.fields.weapon" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.name for item in batch.weapons | orderBy:'name'"><option value="">Keep current weapon</option></select>
+              <select id="batch-weapon" class="form-control" ng-model="batch.fields.weapon" ng-change="batch.changed()" ng-disabled="!batch.supportedVersion" ng-options="item.id as item.name for item in gear.views.batchWeapons"><option value="">Keep current weapon</option></select>
+              <button type="button" class="btn btn-default gear-favorite" ng-click="gear.toggle('weapon', batch.fields.weapon)"
+                ng-attr-aria-pressed="{{gear.has('weapon', batch.fields.weapon)}}" ng-disabled="!gear.known('weapon', batch.fields.weapon) || !!gear.storageError">Favorite weapon</button>
             </div>
           </div>
           <fieldset class="batch-loadouts" ng-controller="dwellerLoadoutsController">
@@ -848,16 +873,26 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
 
           <div class="form-group row">
-            <div class="col-sm-4">
+            <div class="col-sm-12 gear-filters" data-history-controls>
+              <label for="dweller-gear-search">Find an outfit or weapon</label>
+              <input id="dweller-gear-search" class="form-control" type="search" maxlength="120" ng-model="gear.query" placeholder="Item name or ID">
+              <label class="gear-filter-choice"><input type="checkbox" ng-model="gear.only"> Favorites only</label>
+              <p class="batch-error" role="alert" ng-if="gear.error || gear.storageError">{{gear.error || gear.storageError}}</p>
+            </div>
+            <div class="col-sm-6">
               <label for="field-26">Equipped Outfit</label>
               <select id="field-26" class="form-control" name="equipedOutfit" ng-model="management.outfitId"
-                ng-options="label as value for (label,value) in dwelleroutfitslist" ng-change="setDwellerEquipment('Outfit')"></select>
+                ng-options="item.id as item.name for item in gear.views.individualOutfits" ng-change="setDwellerEquipment('Outfit')"></select>
+              <button type="button" class="btn btn-default gear-favorite" ng-click="gear.toggle('outfit', management.outfitId)"
+                ng-attr-aria-pressed="{{gear.has('outfit', management.outfitId)}}" ng-disabled="!gear.known('outfit', management.outfitId) || !!gear.storageError">Favorite outfit</button>
             </div>
           
-            <div class="col-sm-4">
+            <div class="col-sm-6">
               <label for="field-27">Equipped Weapon</label>
               <select id="field-27" class="form-control" name="equipedWeaponid" ng-model="management.weaponId"
-                ng-options="label as value for (label,value) in dwellerweaponlist" ng-change="setDwellerEquipment('Weapon')"></select>
+                ng-options="item.id as item.name for item in gear.views.individualWeapons" ng-change="setDwellerEquipment('Weapon')"></select>
+              <button type="button" class="btn btn-default gear-favorite" ng-click="gear.toggle('weapon', management.weaponId)"
+                ng-attr-aria-pressed="{{gear.has('weapon', management.weaponId)}}" ng-disabled="!gear.known('weapon', management.weaponId) || !!gear.storageError">Favorite weapon</button>
             </div>
 
           </div>
@@ -984,6 +1019,44 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
         </div>
       </div>
+      <section id="family-timers" class="family-card family-timers" ng-if="fileName" ng-controller="familyTimersController" aria-labelledby="family-timers-title">
+        <h3 id="family-timers-title">Pregnancy and grow-up</h3>
+        <p ng-if="familyTimer.unavailable" ng-bind="familyTimer.unavailable"></p>
+        <p ng-if="!familyTimer.unavailable && !familyTimer.rows.length">No saved pregnancies or children have family timer records.</p>
+        <div ng-if="familyTimer.rows.length">
+          <div class="family-picker">
+            <label for="family-timer-person">Family timer</label>
+            <select id="family-timer-person" class="form-control" ng-model="familyTimer.selected"
+              ng-options="row as row.label for row in familyTimer.rows" ng-change="familyTimer.select()"></select>
+          </div>
+          <p ng-if="familyTimer.selected.reason" ng-bind="familyTimer.selected.reason"></p>
+          <div ng-if="familyTimer.selected && !familyTimer.selected.reason">
+            <p>At the save point {{familyTimer.selected.remaining | number:1}} seconds remain. The game counts elapsed time when it loads the save.</p>
+            <div class="family-picker">
+              <label for="family-timer-seconds">New remaining seconds</label>
+              <input id="family-timer-seconds" class="form-control" type="number" min="1" step="1"
+                ng-model="familyTimer.seconds" ng-change="familyTimer.change()">
+            </div>
+            <div class="family-timer-actions">
+              <button type="button" class="btn btn-default" ng-click="familyTimer.review()" ng-disabled="session.loading || session.error || !familyTimer.seconds">Preview timer change</button>
+              <button type="button" class="btn btn-default" ng-click="familyTimer.review('finish')" ng-disabled="session.loading || session.error">{{familyTimer.selected.kind === 'birth' ? 'Preview birth readiness' : 'Preview grow-up'}}</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-default family-timer-restore" ng-if="familyTimer.selected.restoreAvailable"
+            ng-click="familyTimer.review('restore')" ng-disabled="session.loading || session.error">Preview imported timer restore</button>
+        </div>
+        <div ng-if="familyTimer.preview" class="family-timer-preview" aria-labelledby="family-timer-preview">
+          <h4 id="family-timer-preview" tabindex="-1">{{familyTimer.preview.label}}</h4>
+          <p>Remaining time changes from {{familyTimer.preview.from | number:1}} to {{familyTimer.preview.to}} seconds.</p>
+          <p ng-if="familyTimer.preview.restore">This restores the selected timer to its imported value and keeps your other edits.</p>
+          <p ng-if="!familyTimer.preview.restore && familyTimer.preview.kind === 'birth'">The game shows the birth icon when the timer ends. Delivery still follows in-game capacity and incident rules.</p>
+          <p ng-if="!familyTimer.preview.restore && familyTimer.preview.kind === 'growth'">The game grows the child into an adult when the timer ends.</p>
+          <button type="button" class="btn btn-primary" ng-click="familyTimer.apply()" ng-disabled="session.loading || session.error">Apply family timer change</button>
+          <button type="button" class="btn btn-default" ng-click="familyTimer.change()">Cancel</button>
+        </div>
+        <p role="alert" ng-if="familyTimer.error" ng-bind="familyTimer.error"></p>
+        <p id="family-timer-status" role="status" tabindex="-1" ng-if="familyTimer.status" ng-bind="familyTimer.status"></p>
+      </section>
     </section>
 
     <div class="row box detail-panel" ng-show="section == 'Others'" ng-controller="handyController">
@@ -1134,6 +1207,8 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <button type="button" class="btn btn-default" ng-click="storedItems.selectShown(management.search)" ng-disabled="session.loading || !storedItems.shown(management.search).length">Select shown items</button>
         <button type="button" class="btn btn-default" ng-click="storedItems.clearSelection()" ng-disabled="!storedItems.count">Clear selection</button>
         <button type="button" class="btn btn-primary" ng-click="storedItems.review()" ng-disabled="session.loading || !storedItems.count">Preview inventory removal</button>
+        <button type="button" class="btn btn-default" ng-click="storedItems.exportCsv(management.search)"
+          ng-disabled="session.loading">Export shown inventory CSV</button>
         <span aria-live="polite">{{storedItems.count}} selected</span>
       </div>
       <p class="batch-error" role="alert" ng-if="storedItems.error">{{storedItems.error}}</p>
@@ -1160,12 +1235,14 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div class="panel-heading"><span class="eyebrow">12 / MISSION RECORDS</span><h2>Objectives and quest records</h2><p>Edit objective progress, explore quest paths, and inspect the vault clock.</p></div>
       <p class="help-block">Keep an original backup. Changes affect the working save only until you export. In-game behavior has not yet been verified.</p>
       <h3 class="section-heading">Active objectives</h3>
-      <p>Adjust supported progress counters, mark an objective ready to collect in game, or reset its progress.</p>
+      <p>Adjust supported progress counters, replace an eligible unfinished objective, or mark an objective ready to collect in game.</p>
       <p ng-if="!missionSlots().length">No supported objective slots found.</p>
       <div class="inventory-scroll" ng-if="missionSlots().length" role="region" aria-label="Objective slots" tabindex="0">
         <table class="terminal-table"><thead><tr><th scope="col">Objective</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead><tbody>
           <tr ng-repeat="slot in missionSlots() track by $index"><td>{{slot.objective.objectiveID || 'Unknown'}}</td><td>{{slot.objective.completed ? 'Complete' : 'In progress'}}<span ng-if="!slot.objective.completed &amp;&amp; missionObjectiveProgress($index).goal"> · {{missionObjectiveProgress($index).current}} / {{missionObjectiveProgress($index).goal}}</span></td><td>
             <button type="button" class="btn btn-default" ng-if="missionObjectiveProgress($index).editable" ng-disabled="session.loading" ng-attr-aria-label="Edit progress for objective {{$index + 1}}" ng-click="editMissionProgress($index)">Edit progress</button>
+            <button type="button" class="btn btn-default" ng-if="canReplaceMissionObjective($index)" ng-disabled="session.loading"
+              ng-attr-aria-label="Replace objective {{$index + 1}}" ng-click="replaceMissionObjective($index)">Replace</button>
             <button type="button" class="btn btn-default" ng-disabled="slot.objective.completed" ng-attr-aria-label="Complete objective {{$index + 1}}" ng-click="completeMissionObjective($index)">Complete</button>
             <button type="button" class="btn btn-default" ng-attr-aria-label="Reset objective {{$index + 1}}" ng-click="resetMissionObjective($index)">Reset</button>
           </td></tr>
@@ -1185,6 +1262,25 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <p>{{mission.progress.preview.from}} → {{mission.progress.preview.to}} of {{mission.progress.goal}}</p>
           <p ng-if="mission.progress.preview.completes">The objective will be ready to collect in game.</p>
           <button type="button" class="btn btn-primary" ng-click="applyMissionProgress()" ng-disabled="session.loading">Apply objective progress</button>
+        </div>
+      </div>
+      <div class="batch-panel" ng-if="mission.replacement" aria-labelledby="mission-replacement-heading">
+        <h4 id="mission-replacement-heading">Replace {{mission.replacement.current}}</h4>
+        <label for="mission-replacement">Replacement objective</label>
+        <select id="mission-replacement" class="form-control" ng-model="mission.replacement.selected"
+          ng-options="option.id as (option.label + ' · ' + option.id) for option in mission.replacement.options"
+          ng-change="changeMissionReplacement()" ng-disabled="session.loading" data-history-controls>
+          <option value="">Select an objective</option>
+        </select>
+        <div class="batch-actions">
+          <button type="button" class="btn btn-primary" ng-click="previewMissionReplacement()"
+            ng-disabled="session.loading || !mission.replacement.selected">Preview objective replacement</button>
+          <button type="button" class="btn btn-default" ng-click="closeMissionReplacement()">Cancel</button>
+        </div>
+        <div class="batch-preview" ng-if="mission.replacement.preview" id="mission-replacement-preview">
+          <p>{{mission.replacement.preview.label}} · Tier {{mission.replacement.preview.tier}} · Goal {{mission.replacement.preview.goal}}</p>
+          <p>The previous objective’s progress will be discarded. The replacement starts at zero with the game’s usual reward.</p>
+          <button type="button" class="btn btn-primary" ng-click="applyMissionReplacement()" ng-disabled="session.loading">Apply objective replacement</button>
         </div>
       </div>
       <h3 class="section-heading">Completed quest archive</h3>
@@ -1228,6 +1324,35 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             </li>
           </ul>
         </div>
+      </section>
+      <section id="daily-rewards" ng-if="fileName &amp;&amp; section == 'missions'" ng-controller="dailyRewardController"
+        data-history-controls aria-labelledby="daily-reward-heading">
+        <h3 class="section-heading" id="daily-reward-heading">Reward schedule</h3>
+        <div ng-if="dailyRewards.schedule.kind == 'report' &amp;&amp; dailyRewards.schedule.remaining != null">
+          <p id="daily-report-remaining">Next daily report at last save · {{dailyRewards.schedule.remaining | number}} seconds remaining</p>
+          <p>Reports this week · {{dailyRewards.schedule.recorded}} of 7 · {{dailyRewards.schedule.pending}} rewards to collect in game</p>
+        </div>
+        <div ng-if="dailyRewards.schedule.kind == 'chip' &amp;&amp; !dailyRewards.schedule.reason">
+          <p ng-if="dailyRewards.schedule.ready">Daily Spin to Win chip · Ready to award in game</p>
+          <p ng-if="!dailyRewards.schedule.ready">Next daily Spin to Win chip · {{dailyRewards.schedule.next | date:'medium'}}</p>
+        </div>
+        <p class="help-block" ng-if="dailyRewards.schedule.reason">{{dailyRewards.schedule.reason}}</p>
+        <form ng-if="dailyRewards.schedule.kind == 'report' &amp;&amp; !dailyRewards.schedule.reason"
+          class="batch-panel" ng-submit="dailyRewards.review()">
+          <label for="daily-report-seconds">Remaining seconds at last save</label>
+          <input type="number" class="form-control" id="daily-report-seconds" ng-model="dailyRewards.seconds"
+            ng-attr-min="{{dailyRewards.schedule.minimum}}" ng-attr-max="{{dailyRewards.schedule.maximum}}"
+            step="1" ng-change="dailyRewards.change()" aria-describedby="daily-report-limits" ng-disabled="session.loading">
+          <p class="help-block" id="daily-report-limits">Enter {{dailyRewards.schedule.minimum | number}} to {{dailyRewards.schedule.maximum | number}} seconds.</p>
+          <button type="submit" class="btn btn-primary" ng-disabled="session.loading || session.error || dailyRewards.seconds == null">Preview daily report timer</button>
+        </form>
+        <div ng-if="dailyRewards.preview" id="daily-report-preview" class="batch-preview">
+          <h4 id="daily-report-preview-heading" tabindex="-1">Daily report timer preview</h4>
+          <p>{{dailyRewards.preview.previous | number}} → {{dailyRewards.preview.seconds | number}} seconds remaining at last save</p>
+          <button type="button" class="btn btn-primary" ng-click="dailyRewards.apply()" ng-disabled="session.loading || session.error">Apply daily report timer</button>
+        </div>
+        <p ng-if="dailyRewards.error" role="alert" class="batch-error">{{dailyRewards.error}}</p>
+        <p id="daily-report-status" tabindex="-1" role="status">{{dailyRewards.status}}</p>
       </section>
       <h3 class="section-heading">Clock diagnostics</h3>
       <p>{{mission.clock.message}}</p><p ng-if="mission.clock.ok && mission.clock.future">Future offset: {{mission.clock.seconds}} seconds.</p>
@@ -1362,6 +1487,35 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <button type="button" class="btn btn-primary" ng-click="collectGuide()">Add missing collection entries</button><p class="help-block">Preserves existing entries and recipes. Marks additions as NEW.</p>
       <h3 class="section-heading">Statistics</h3>
       <button type="button" class="btn btn-default" ng-click="exportStatistics()">Export dweller statistics CSV</button>
+      <section id="activity-timers" ng-if="fileName &amp;&amp; section == 'management'" ng-controller="activityTimerController" data-history-controls aria-labelledby="activity-timers-heading">
+        <h3 id="activity-timers-heading" class="section-heading">Crafting and training timers</h3>
+        <p>Set the remaining work for an active job. The game finishes the craft or awards the next SPECIAL level through normal play.</p>
+        <p ng-if="activityTimers.unavailable" role="status">{{activityTimers.unavailable}}</p>
+        <p ng-if="!activityTimers.unavailable &amp;&amp; !activityTimers.rows.length" role="status">No active crafts or training slots found.</p>
+        <div ng-if="activityTimers.available.length">
+          <label for="activity-timer-slot">Active craft or training</label>
+          <select id="activity-timer-slot" class="form-control" ng-model="activityTimers.key" ng-change="activityTimers.changed()" ng-options="row.key as (row.label + (row.recipe ? ' · ' + row.recipe : '') + ' · ' + (row.remaining | number:2) + '% left') for row in activityTimers.available">
+            <option value="">Choose an activity</option>
+          </select>
+          <label for="activity-timer-percent">Remaining work (%)</label>
+          <input type="number" id="activity-timer-percent" class="form-control" min="0.01" max="100" step="0.01" ng-model="activityTimers.percent" ng-change="activityTimers.changed()" aria-describedby="activity-timer-help">
+          <p id="activity-timer-help" class="help-block">Enter 0.01 to 100. Staffing, room bonuses and offline time affect the duration in the game.</p>
+          <button type="button" class="btn btn-default" ng-click="activityTimers.review()" ng-disabled="!activityTimers.key || activityTimers.percent == null || session.loading">Preview timer</button>
+        </div>
+        <ul class="list-unstyled" ng-if="activityTimers.rows.length > activityTimers.available.length">
+          <li ng-repeat="row in activityTimers.rows track by row.key" ng-if="row.reason">{{row.label}} — {{row.reason}}</li>
+        </ul>
+        <div ng-if="activityTimers.preview" id="activity-timer-preview" class="session-panel">
+          <h4 id="activity-timer-preview-heading" tabindex="-1">Review timer change</h4>
+          <p>{{activityTimers.preview.label}}<span ng-if="activityTimers.preview.recipe"> · {{activityTimers.preview.recipe}}</span><span ng-if="activityTimers.preview.special"> · upcoming level {{activityTimers.preview.nextLevel}}</span></p>
+          <p>{{activityTimers.preview.remaining | number:2}}% → {{activityTimers.preview.targetRemaining | number:2}}% remaining.</p>
+          <p>Saved progress changes from {{activityTimers.preview.saved | number:2}} to {{activityTimers.preview.target | number:2}} {{activityTimers.preview.unit}}.</p>
+          <button type="button" class="btn btn-primary" ng-click="activityTimers.apply()" ng-disabled="session.loading">Apply timer change</button>
+          <button type="button" class="btn btn-default" ng-click="activityTimers.changed()">Cancel preview</button>
+        </div>
+        <p id="activity-timer-status" tabindex="-1" role="status">{{activityTimers.status}}</p>
+        <p class="text-danger" ng-if="activityTimers.error" role="alert">{{activityTimers.error}}</p>
+      </section>
       <section id="save-health" ng-if="fileName &amp;&amp; section == 'management'" ng-controller="saveHealthController" aria-labelledby="save-health-heading">
         <h3 id="save-health-heading" class="section-heading">Save health</h3>
         <p>Check saved links between dwellers, robots, rooms, expeditions and tasks.</p>
@@ -1373,6 +1527,28 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
             {{issue.message}} <code class="session-filename">{{issue.path}}</code>
           </li>
         </ul>
+        <div data-history-controls>
+          <p class="help-block" ng-if="saveHealthView.report.total &amp;&amp; saveHealthView.report.restriction">{{saveHealthView.report.restriction}}</p>
+          <div class="batch-actions" ng-if="saveHealthView.report.repairs.length">
+            <button type="button" class="btn btn-default" ng-repeat="repair in saveHealthView.report.repairs track by repair.type"
+              ng-click="saveHealthView.review(repair.type)" ng-disabled="session.loading">{{repair.label}} ({{repair.count}})</button>
+          </div>
+          <div class="batch-preview" id="save-health-preview" ng-if="saveHealthView.preview" aria-labelledby="save-health-preview-heading">
+            <h4 id="save-health-preview-heading" tabindex="-1">{{saveHealthView.preview.title}}</h4>
+            <p ng-if="saveHealthView.preview.count > saveHealthView.preview.rows.length">Showing {{saveHealthView.preview.rows.length}} of {{saveHealthView.preview.count}} links.</p>
+            <ul class="batch-preview-rows">
+              <li ng-repeat="row in saveHealthView.preview.rows track by row.path">
+                <code class="session-filename">{{row.path}}</code> · {{row.id}} → {{saveHealthView.preview.clearRoom ? 'no remembered room' : 'remove entry'}}
+              </li>
+            </ul>
+            <div class="batch-actions">
+              <button type="button" class="btn btn-primary" ng-click="saveHealthView.apply()" ng-disabled="session.loading">Apply repair</button>
+              <button type="button" class="btn btn-default" ng-click="saveHealthView.cancel()">Cancel repair</button>
+            </div>
+          </div>
+          <p class="batch-error" role="alert" ng-if="saveHealthView.error">{{saveHealthView.error}}</p>
+          <p id="save-health-status" role="status" tabindex="-1" ng-if="saveHealthView.status">{{saveHealthView.status}}</p>
+        </div>
       </section>
     </div>
 
@@ -1494,6 +1670,33 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
 
         </form>
+
+        <section id="wasteland-travel" ng-if="section == 'wastelandD' &amp;&amp; team.dweller" ng-controller="wastelandTravelController" aria-labelledby="wasteland-travel-heading" data-history-controls>
+          <h3 id="wasteland-travel-heading" class="section-heading">Wasteland travel</h3>
+          <p class="help-block" ng-if="wastelandTravelView.unavailable">{{wastelandTravelView.unavailable}}</p>
+          <div ng-if="wastelandTravelView.report.action === 'recall'">
+            <p>Recall {{wastelandTravelView.report.name}} with {{wastelandTravelView.report.seconds | number:0}} seconds of return travel.</p>
+            <button type="button" class="btn btn-default" ng-click="wastelandTravelView.review()" ng-disabled="session.loading">Preview recall</button>
+          </div>
+          <div ng-if="wastelandTravelView.report.action === 'shorten'">
+            <p>Saved return time is {{wastelandTravelView.report.seconds | number:0}} seconds.</p>
+            <label for="wasteland-return-seconds">New time remaining (seconds)</label>
+            <input id="wasteland-return-seconds" class="form-control" type="number" min="1" ng-attr-max="{{wastelandTravelView.report.seconds - 1}}" step="1"
+              ng-model="wastelandTravelView.seconds" ng-change="wastelandTravelView.changed()" ng-disabled="session.loading">
+            <button type="button" class="btn btn-default" ng-click="wastelandTravelView.review()"
+              ng-disabled="!wastelandTravelView.seconds || session.loading">Preview return time</button>
+          </div>
+          <div id="wasteland-travel-preview" class="batch-preview" ng-if="wastelandTravelView.preview" aria-labelledby="wasteland-travel-preview-heading">
+            <h4 id="wasteland-travel-preview-heading" tabindex="-1">Review travel change</h4>
+            <p ng-if="wastelandTravelView.preview.action === 'recall'">{{wastelandTravelView.preview.name}} begins returning with {{wastelandTravelView.preview.seconds | number:0}} seconds left.</p>
+            <p ng-if="wastelandTravelView.preview.action === 'shorten'">{{wastelandTravelView.preview.name}}'s return time changes from {{wastelandTravelView.preview.was | number:0}} to {{wastelandTravelView.preview.seconds | number:0}} seconds.</p>
+            <p class="help-block">Fallout Shelter handles arrival and loot collection when you load the export.</p>
+            <button type="button" class="btn btn-primary" ng-click="wastelandTravelView.apply()" ng-disabled="session.loading">Apply travel change</button>
+            <button type="button" class="btn btn-default" ng-click="wastelandTravelView.changed()">Cancel travel preview</button>
+          </div>
+          <p class="batch-error" role="alert" ng-if="wastelandTravelView.error">{{wastelandTravelView.error}}</p>
+          <p id="wasteland-travel-status" role="status" tabindex="-1" ng-if="wastelandTravelView.status">{{wastelandTravelView.status}}</p>
+        </section>
 
         <section id="explorer-carried" ng-controller="dwellerCarryController" aria-labelledby="explorer-carried-heading" data-history-controls>
           <h3 id="explorer-carried-heading" class="section-heading">Carried inventory</h3>
@@ -1763,7 +1966,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
           <div class="faq-answer">
             <h3>Can I complete objectives or replay quests?</h3>
-            <p>Missions can complete or reset supported existing objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded progress adjustments for five challenges for the supported Steam season. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
+            <p>Missions can edit or replace supported objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded progress adjustments for five challenges for the supported Steam season. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
           </div>
           <div class="faq-answer">
             <h3>Does it support version 2.7.0 and Experimental vaults?</h3>
@@ -1775,7 +1978,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
           <div class="faq-answer">
             <h3>Can I build rooms or plan a vault layout?</h3>
-            <p>You can unlock supported room types, remove rocks and prepare emergency clearing. Building, moving or resizing rooms and designing vault layouts are not currently included. The <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/development-roadmap.md">development roadmap</a> tracks the remaining room, resident and quest tools.</p>
+            <p><strong>New Vault</strong> exports a playable Normal vault with a starting crew. In <strong>Vault Planner</strong>, use <strong>Edit existing vault</strong> to build, move, merge, upgrade or remove eligible rooms. Blueprint mode lets you draft and share layouts. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/vault-planner.md">Vault Planner guide</a> for supported rooms and save formats.</p>
           </div>
           <div class="faq-answer">
             <h3>Can I use the editor offline?</h3>
@@ -1820,9 +2023,11 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/objective-catalog.js"></script>
   <script src="js/mission-ops.js"></script>
   <script src="js/save-json.js"></script>
+  <script src="js/vault-tasks.js"></script>
   <script src="js/inventory-batch.js"></script>
   <script src="js/save-health.js"></script>
   <script src="js/family-ops.js"></script>
+  <script src="js/family-timers.js"></script>
   <script src="js/dweller-batch.js"></script>
   <script src="js/dweller-location.js"></script>
   <script src="js/vault-room-capacity.js"></script>
@@ -1831,6 +2036,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/pet-customization.js"></script>
   <script src="js/dweller-batch-catalog.js"></script>
   <script src="js/dweller-loadouts.js"></script>
+  <script src="js/gear-favorites.js"></script>
   <script src="js/backup-files.js"></script>
   <script src="js/edit-history.js"></script>
   <script src="js/vault-json.js"></script>
@@ -1841,7 +2047,12 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/shelter.js"></script>
   <script src="js/inventory-batch-controller.js"></script>
   <script src="js/save-health-controller.js"></script>
+  <script src="js/activity-timer-data.js"></script>
+  <script src="js/activity-timer-ops.js"></script>
+  <script src="js/activity-timer-controller.js"></script>
   <script src="js/dweller-carry-controller.js"></script>
+  <script src="js/wasteland-travel.js"></script>
+  <script src="js/wasteland-travel-controller.js"></script>
   <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>
   <script src="js/new-vault-assignments.js"></script>
@@ -1850,10 +2061,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/vault-plan-ui.js"></script>
   <script src="js/vault-room-move-controller.js"></script>
   <script src="js/mission-controller.js"></script>
+  <script src="js/daily-reward-ops.js"></script>
+  <script src="js/daily-reward-controller.js"></script>
   <script src="js/quest-paths-controller.js"></script>
   <script src="js/season-controller.js"></script>
   <script src="js/handy-controller.js"></script>
   <script src="js/family-controller.js"></script>
+  <script src="js/family-timers-controller.js"></script>
   <script src="js/dweller-batch-controller.js"></script>
   <script src="js/dweller-admission-controller.js"></script>
   <script src="js/dweller-loadouts-controller.js"></script>

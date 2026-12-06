@@ -382,13 +382,74 @@ async function loadoutRegression(page) {
   assert.equal(await saved.filter({hasText:"Patrol kit"}).count(), 1);
 }
 
+async function favoritesRegression(page) {
+  const filename = "FavoriteGear.sav";
+  const original = fixture(), bytes = encrypt(original);
+  await upload(page, filename, bytes);
+  await openBatch(page);
+  const before = await sessionSnapshot(page);
+  const search = page.locator("#batch-gear-search");
+  const picker = page.locator("#batch-weapon");
+  await search.fill("rifle hunting");
+  assert.equal(await picker.getByRole("option", {name:"Hunting Rifle", exact:true}).count(), 1);
+  assert.equal(await picker.getByRole("option", {name:"Pipe Pistol", exact:true}).count(), 0);
+  await fillGear(page, {weapon:"HuntingRifle"});
+  const favorite = button(page, "Favorite weapon");
+  await favorite.click();
+  assert.equal(await favorite.getAttribute("aria-pressed"), "true");
+  await search.fill("military jumpsuit");
+  assert.match(await picker.inputValue(), /HuntingRifle$/);
+  await page.getByRole("checkbox", {name:"Favorites only"}).check();
+  await search.fill("");
+  await resident(page, 1).check();
+  await preview(page);
+  await search.fill("this search matches no equipment");
+  await page.locator("#batch-preview").waitFor();
+  assert.equal(await picker.getByRole("option").count(), 2, "a nonmatching selected weapon stays in the draft");
+  assert.deepEqual(await sessionSnapshot(page), before);
+  assert.ok((await download(page, filename)).equals(bytes), "favorites and search do not change encrypted vault data");
+
+  await search.fill("");
+  await useGearLoadout(page, "Patrol kit");
+  assert.match(await page.locator("#batch-outfit").inputValue(), /MilitaryJumpsuit$/);
+  assert.match(await picker.inputValue(), /HuntingRifle$/);
+  await button(page, "Back to individual editing").click();
+  await button(page, "Candidate One Example").click();
+  const individual = page.locator("#field-27");
+  assert.equal(await individual.getByRole("option", {name:"Hunting Rifle", exact:true}).count(), 1, "both gear pickers share favorites");
+  const individualSearch = page.locator("#dweller-gear-search");
+  const equipped = await individual.inputValue();
+  await individualSearch.fill("no matching equipment");
+  assert.equal(await individual.inputValue(), equipped, "filtering retains an equipped item");
+  assert.deepEqual(await sessionSnapshot(page), before, "changing a filter never equips an item");
+
+  await page.reload();
+  await upload(page, filename, bytes);
+  await openBatch(page);
+  await page.getByRole("checkbox", {name:"Favorites only"}).check();
+  const allowed = picker.getByRole("option", {name:"Hunting Rifle", exact:true});
+  assert.equal(await allowed.count(), 1);
+  const keys = await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("fsse-gear-favorite-v1:"))
+    .map(key => [key, localStorage.getItem(key)]));
+  assert.deepEqual(keys, [["fsse-gear-favorite-v1:weapon:HuntingRifle", "1"]]);
+  await fillGear(page, {weapon:"HuntingRifle"});
+  await button(page, "Favorite weapon").click();
+  assert.equal(await favorite.getAttribute("aria-pressed"), "false");
+  await picker.selectOption("");
+  assert.equal(await allowed.count(), 0, "unfavoriting removes the item from the filtered catalog");
+  await page.setViewportSize({width:390, height:844});
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+  assert.ok((await download(page, filename)).equals(bytes));
+}
+
 module.exports = {withBrowser, exportSelected, exportLoadout};
 
 if (require.main === module) {
   withBrowser(async page => {
     await regression(page);
     await loadoutRegression(page);
+    await favoritesRegression(page);
   }).then(() => {
-    console.log("PASS: batch editing, exact encrypted exports, and reusable loadout persistence, application and removal");
+    console.log("PASS: batch editing, exact exports, reusable loadouts, shared equipment favorites, and search");
   }).catch(error => { console.error(error); process.exitCode = 1; });
 }

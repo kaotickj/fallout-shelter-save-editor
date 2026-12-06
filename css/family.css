@@ -31,6 +31,12 @@
 .family-grandparents { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .family-children { grid-template-columns: repeat(auto-fit, minmax(min(165px, 100%), 1fr)); }
 .family-card p:last-child { margin-bottom: 0; }
+.family-timers { margin-top: 18px; }
+.family-timers h3 { margin-top: 0; }
+.family-timer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.family-timer-restore { margin-top: 8px; }
+.family-timer-preview { margin-top: 18px; }
+.family-timers > p[role] { margin-top: 12px; }
 .family-children + p { margin-top: 12px; }
 .family-partners { margin: 0; }
 .family-partners dd + dt { margin-top: 12px; }

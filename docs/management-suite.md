@@ -22,6 +22,8 @@ selection. Review **Preview inventory removal**, then apply it as one Undo
 step. Identical items retain separate selections and the other stored records
 keep their original values and order.
 
+**Export shown inventory CSV** downloads one row per instance in the filtered list. Each row includes the item's storage slot, saved ID, type, catalog name when available, and stored pet details. Clear the filter to export the entire inventory.
+
 Choose a solo explorer in **Explorers**, or use **View expedition inventory**
 from that dweller's record. In **Carried inventory**, add catalog weapons,
 outfits or junk and select specific carried items to remove. The preview
@@ -40,6 +42,14 @@ storage. Both exports passed explicit saves, cold reload and a second save.
 Open **Management → Save health** to inspect the working vault. The report identifies duplicate IDs, duplicate room or expedition membership and missing references in room rosters, the entrance queue, expeditions, training, nurseries and supported task fields. Each finding identifies its field with a JSON pointer.
 
 Save health refreshes as the working vault changes. Undo, Redo and reimport refresh the report as well. Unavailable checks are listed separately. The report reads the vault in place and lets **Save vault** export the current data as usual.
+
+Normal Fallout Shelter 2.7.0 vaults without an active incident can preview three repairs. Each preview lists the affected field and ID.
+
+- Remove missing dweller and robot IDs from room rosters when the corresponding registry is complete.
+- Remove repeated dweller IDs within a single living or deceased room roster, keeping the first entry.
+- Clear a dweller or robot's remembered room when that room is absent from the vault.
+
+Each repair is one undoable edit. Conflicting room assignments, missing tasks and incomplete registries remain advisory.
 
 ## Selected dweller batch editing
 
@@ -64,6 +74,10 @@ In **Dwellers → Batch edit**, choose an outfit, a weapon, or both. Enter a nam
 Select the dwellers and run **Preview batch edit** before applying the batch. Resident eligibility and equipment compatibility checks apply to loaded gear. Your browser stores the loadout name and gear IDs, so you can reuse it after reopening the editor or opening a different vault in that browser. Use **Delete loadout** to remove the selected preset.
 
 A saved Wasteland Gear and Hunting Rifle loadout changed exactly four gear IDs for two selected dwellers in the browser download. Both dwellers kept the gear after explicit save, quit, reopen and a second save in the disposable offline Steam 2.7.0 vault (build 25639016). The 22 controls kept their gear, and all residents kept their names and levels.
+
+### Equipment favorites
+
+Search by name or saved item ID in the individual or batch gear picker. Choose gear and use **Favorite outfit** or **Favorite weapon** to toggle its favorite status. Favorites appear first in both pickers. **Favorites only** narrows the list and keeps the current selection available. Favorite IDs belong to your browser and carry over when you open a different vault.
 
 ## Admit waiting dwellers to a room
 
@@ -90,6 +104,12 @@ Under **Vault → Dweller placement**, choose **Move dwellers between rooms**. S
 This tool supports living adults assigned to powered production rooms in Normal Fallout Shelter 2.7.0 saves. It uses the same production rooms and slot counts as entrance admission. A saved happiness effect for working in the right room limits the dweller to destinations using the same SPECIAL stat. Pet, partnership, expedition, training, and other linked states can require moving the dweller in game.
 
 The browser download changed exactly two room rosters in a game-saved Normal vault. In offline Steam build 25639016, the sole Power Generator worker moved to Water Treatment. The game cleared the old production task, kept the generator's stored Energy, and produced Water in the destination. The assignment, a Diner worker and five waiting recruits persisted through saving, quitting, reopening and saving again.
+
+## Auto-staff open rooms
+
+Open **Vault → Dweller placement → Auto-staff rooms**. Choose one room or all eligible rooms, then preview the placements. Auto-staffing fills as many openings as capacity allows, maximizes the combined base SPECIAL score, and prefers existing unassigned residents when scores tie. It uses powered production and medical rooms in Normal 2.7.0 saves. Waiting recruits require a free population place. Assigned workers, travelers, children and dwellers with linked activity or pet states stay in place.
+
+**Apply staffing** records the placements and any admissions as one undoable edit. Use **Save vault** to download the encrypted vault.
 
 ## Limits and next work
 
