@@ -99,7 +99,8 @@ async function choose(control, value) {
 }
 
 async function amount(control, value) {
-  if (await control.evaluate(element => element.tagName) === "SELECT") await choose(control, value);
+  if (!(await control.isEnabled())) assert.equal(await control.inputValue(), String(value), "the fixed edit field has the expected value");
+  else if (await control.evaluate(element => element.tagName) === "SELECT") await choose(control, value);
   else await control.fill(String(value));
 }
 

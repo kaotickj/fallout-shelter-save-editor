@@ -26,7 +26,10 @@
     lounge: Object.freeze({label:"Lounge", trainingStat:"Charisma", tiles:3, maxSize:3, maxLevel:3}),
     classroom: Object.freeze({label:"Classroom", trainingStat:"Intelligence", tiles:3, maxSize:3, maxLevel:3}),
     athletics: Object.freeze({label:"Athletics room", trainingStat:"Agility", tiles:3, maxSize:3, maxLevel:3}),
-    game: Object.freeze({label:"Game room", trainingStat:"Luck", tiles:3, maxSize:3, maxLevel:3})
+    game: Object.freeze({label:"Game room", trainingStat:"Luck", tiles:3, maxSize:3, maxLevel:3}),
+    weapon: Object.freeze({label:"Weapon workshop", tiles:3, minSize:3, maxSize:3, maxLevel:3}),
+    outfit: Object.freeze({label:"Outfit workshop", tiles:3, minSize:3, maxSize:3, maxLevel:3}),
+    theme: Object.freeze({label:"Theme workshop", tiles:3, minSize:3, maxSize:3, maxLevel:3})
   });
   const entrance = Object.freeze({id:1, type:"entrance", row:0, col:3, size:1, level:1});
   const width = room => catalog[room.type].tiles * room.size;
@@ -52,7 +55,7 @@
       const rule = catalog[r.type];
       check(Number.isSafeInteger(r.id) && r.id >= 1 && !ids.has(r.id), "Room IDs must be unique positive integers.");
       ids.add(r.id);
-      check(Number.isInteger(r.size) && r.size >= 1 && r.size <= rule.maxSize &&
+      check(Number.isInteger(r.size) && r.size >= (rule.minSize ?? 1) && r.size <= rule.maxSize &&
         Number.isInteger(r.level) && r.level >= 1 && r.level <= rule.maxLevel, "Invalid room size or upgrade level.");
       check(Number.isInteger(r.row) && Number.isInteger(r.col) && r.row >= 0 &&
         r.row < rows && r.col >= 0 && r.col + width(r) <= cols, "The room would extend beyond the planning grid.");

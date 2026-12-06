@@ -264,6 +264,15 @@
   for (const type of Object.keys(core.catalog)) {
     if (type !== "entrance") el("type").add(option(core.optionLabel(type), type));
   }
+  el("type").addEventListener("change", () => {
+    const {minSize = 1, maxSize} = core.catalog[el("type").value];
+    const size = el("size");
+    const fixedWorkshopSize = minSize > 1 && minSize === maxSize;
+    if (fixedWorkshopSize || size.disabled) size.value = String(minSize);
+    size.min = String(minSize);
+    size.max = String(maxSize);
+    size.disabled = fixedWorkshopSize;
+  });
   el("selected").addEventListener("change", () => chooseRoom(n("selected"), true));
   el("add").addEventListener("click", () => attempt(() => {
     const room = {type:el("type").value, row:n("row") - 1, col:n("col") - 1, size:n("size"), level:n("level")};

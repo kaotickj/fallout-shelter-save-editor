@@ -25,7 +25,10 @@
     lounge: {type:"Bar", class:"Training"},
     classroom: {type:"Classroom", class:"Training"},
     athletics: {type:"Dojo", class:"Training"},
-    game: {type:"Casino", class:"Training"}
+    game: {type:"Casino", class:"Training"},
+    weapon: {type:"WeaponFactory", class:"Crafting"},
+    outfit: {type:"OutfitFactory", class:"Crafting"},
+    theme: {type:"DesignFactory", class:"Crafting"}
   };
   const roomLabels = new Map(Object.entries(supported).map(([key, {type}]) => [type, planner.catalog[key].label]));
   const trainingTypes = Object.freeze(Object.values(supported).filter(room => room.class === "Training").map(room => room.type));
@@ -147,6 +150,10 @@
     } else if (kind.class === "Training") {
       record.slots = [];
       record.dwellerWithPendingCompleteTraining = [];
+    } else if (kind.class === "Crafting") {
+      record.IngredientItemIds = [];
+      record.CraftingItemId = null;
+      record.CompletedTime = 0;
     } else if (room.type === "living") {
       record.partners = [];
       record.children = [];

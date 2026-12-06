@@ -79,4 +79,9 @@ const trainingId = training.rooms.find(room => room.type === "weight").id;
 assert.deepEqual(newVault.assignmentOptions(starterText, training).rooms, view.rooms);
 assert.throws(() => normal([{dwellerId:1, roomId:trainingId}], training), /eligible production room/);
 
+const workshop = add(plan, "weapon", 1, 13, 3);
+const workshopId = workshop.rooms.find(room => room.type === "weapon").id;
+assert.deepEqual(newVault.assignmentOptions(starterText, workshop).rooms, view.rooms);
+assert.throws(() => normal([{dwellerId:1, roomId:workshopId}], workshop), /eligible production room/);
+
 console.log("PASS: optional starting crew, draft-to-save IDs, production and consumable assignments, exact queue and worker limits");

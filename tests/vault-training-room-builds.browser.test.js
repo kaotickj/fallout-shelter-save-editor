@@ -30,7 +30,7 @@ const training = [
 ].map(([type, savedType, name, stat, row, col, size, level]) =>
   ({type, savedType, name, stat, row, col, size, level, roomClass:"Training"}));
 const build = (room, changes = {}) => ({action:"build", ...room, ...changes});
-const optionLabel = room => room.name + " (" + room.stat + ")";
+const optionLabel = room => room.stat ? `${room.name} (${room.stat})` : room.name;
 
 function appendExpected(save, room, dwellers = []) {
   const id = ++save.constructMgr.roomDeserializeID;
@@ -43,6 +43,10 @@ function appendExpected(save, room, dwellers = []) {
   if (room.roomClass === "Training") {
     record.slots = [];
     record.dwellerWithPendingCompleteTraining = [];
+  } else if (room.roomClass === "Crafting") {
+    record.IngredientItemIds = [];
+    record.CraftingItemId = null;
+    record.CompletedTime = 0;
   } else if (room.roomClass === "Production") {
     const zeros = Object.fromEntries(Object.keys(save.vault.storage.resources).map(name => [name, 0]));
     record.storage = {resources:zeros, bonus:zeros};
@@ -56,7 +60,7 @@ function appendExpected(save, room, dwellers = []) {
   return id;
 }
 
-async function exportNewVault(page, vaultNumber, checkGuards = false) {
+async function exportNewVault(page, vaultNumber, checkGuards = false, rooms = training) {
   if (!(await control(page, "load-starter").isVisible())) await button(page, "Vault planner").click();
   await control(page, "load-starter").click();
   if (checkGuards) {
@@ -68,8 +72,8 @@ async function exportNewVault(page, vaultNumber, checkGuards = false) {
     await control(page, "undo").click();
   }
   const ids = {};
-  for (const room of [...controls, ...training]) {
-    if (room.stat) assert.equal(await control(page, "type").locator(`option[value="${room.type}"]`).textContent(), optionLabel(room));
+  for (const room of [...controls, ...rooms]) {
+    if (room.name) assert.equal(await control(page, "type").locator(`option[value="${room.type}"]`).textContent(), optionLabel(room));
     ids[room.type] = await addRoom(page, room);
     assert.match(await control(page, "status").innerText(), /room added/i);
   }
@@ -85,7 +89,7 @@ async function exportNewVault(page, vaultNumber, checkGuards = false) {
 
   expected.vault.VaultName = vaultNumber;
   expected.dwellerSpawner.dwellersWaiting = expected.dwellerSpawner.dwellersWaiting.filter(entry => entry.dwellerId !== worker);
-  const additions = [...controls, ...training].sort((a, b) => a.row - b.row || a.col - b.col);
+  const additions = [...controls, ...rooms].sort((a, b) => a.row - b.row || a.col - b.col);
   for (const room of additions) appendExpected(expected, room, room.type === "power" ? [worker] : []);
   const shift = codec.exactInteger(exported.timeMgr, "timeSaveDate") - codec.exactInteger(expected.timeMgr, "timeSaveDate");
   for (const [record, key] of [
@@ -93,15 +97,15 @@ async function exportNewVault(page, vaultNumber, checkGuards = false) {
     [expected.vault.emergencyData, "lastWaveTime"], [expected.StatsWindow.vaultData, "measuringSince"]
   ]) codec.setInteger(record, key, codec.exactInteger(record, key) + shift);
   assert.ok(json === codec.stringify(expected),
-    "the new-vault download has the exact training records, checked-in starter controls and requested starting crew");
+    "the new-vault download has the exact room records, checked-in starter controls and requested starting crew");
   return bytes;
 }
 
-async function exportExistingVault(page, input) {
+async function exportExistingVault(page, input, rooms = training) {
   await openRoomEdits(page, input);
   const expected = codec.parse(decrypt(input.bytes));
   const ids = [];
-  for (const room of training) {
+  for (const room of rooms) {
     const before = await snapshot(page);
     assert.ok(before.json === codec.stringify(expected), "the working save matches the expected state");
     await setEdit(page, build(room));
@@ -116,7 +120,7 @@ async function exportExistingVault(page, input) {
     await button(page, "Apply room build").click();
     ids.push(appendExpected(expected, room));
     const after = await snapshot(page);
-    assert.equal(after.count, before.count + 1, "each training room build adds one history step");
+    assert.equal(after.count, before.count + 1, "each room build adds one history step");
     assert.ok(after.json === codec.stringify(expected), "the only changes are the room record and allocated ID");
   }
   const bytes = await download(page, "Save vault", input.filename);
@@ -160,7 +164,7 @@ async function regression(page) {
     "the training room catalog fits a narrow screen");
 }
 
-module.exports = {exportNewVault, exportExistingVault};
+module.exports = {fixture, exportNewVault, exportExistingVault};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {
