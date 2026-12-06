@@ -26,9 +26,10 @@ and choose **Preview room move**. The map shows the proposed footprint.
 layout draft.
 
 Existing-vault moves support eligible powered production rooms, Medbays,
-Science Labs, SPECIAL training rooms, Storage and Living Quarters in Normal
-Fallout Shelter 2.7.0, including merged and upgraded rooms. The planner checks
-bounds, rocks, reserved terrain, overlaps and adjacent rooms that could merge.
+Science Labs, SPECIAL training rooms, crafting workshops, Storage and Living
+Quarters in Normal Fallout Shelter 2.7.0, including merged and upgraded rooms.
+The planner checks bounds, rocks, reserved terrain, overlaps and adjacent
+rooms that could merge.
 The moved room and any previously connected rooms must still have a route to
 the entrance.
 Active incidents, robot patrols on affected floors and unsupported worker or
@@ -65,10 +66,10 @@ then select **Save vault** to download the encrypted save.
 
 These actions support Normal Fallout Shelter 2.7.0 saves and preserve Caps,
 unlock records and objectives in the export. The planner checks terrain,
-overlaps, connectivity and unintended merges. Merge and removal cover the
-same room types as moving. The rooms must be idle, vacant and free of active
-references, uncollected production, training records and nursery or partnership
-records.
+overlaps, connectivity and unintended merges. Merge and removal require idle,
+vacant rooms free of active references, uncollected production, training
+records and nursery or partnership records. A [crafting workshop](#edit-crafting-workshops-in-an-existing-vault)
+must also be free of crafting jobs before removal.
 Resolve any vault incident and move robot patrols off the affected floor before
 editing.
 
@@ -329,3 +330,35 @@ crafting progress. The original room assignments, six waiting dwellers,
 terrain and inventory persisted. Workshop power declined as the disposable
 vaults ran low on Energy. The browser exports preserved Caps, and the second
 pair of game runs recorded a 300-Cap season reward after loading.
+
+### Edit crafting workshops in an existing vault
+
+Use **Move room**, **Upgrade room**, or **Remove room** for Weapon, Outfit,
+and Theme Workshops. All three use their fixed nine-column footprint at
+every level. A move changes the floor and column. An upgrade raises the room
+one level, up to level 3.
+
+A move or upgrade keeps the room ID, workers, recipe, reserved ingredients,
+progress, and supported crafting timer in the export. To remove a workshop,
+finish and collect the craft or cancel it in-game, then vacate the room.
+Preview and apply the edit before choosing **Save vault**.
+
+Three Chromium downloads from the same game-saved Normal vault passed
+in-game saves, clean exits and fresh-process reloads in offline Steam build
+25639016. Each tested one edit across all three workshop types.
+
+| Edit | Rooms after reload | Verified result |
+| --- | ---: | --- |
+| Move | 11 | All three workshops kept their IDs, widths, and levels at their new positions. |
+| Upgrade | 11 | All three workshops advanced from level 2 to level 3 with their IDs and footprints intact. |
+| Remove | 8 | All three selected workshops stayed absent. |
+
+Each case kept the original dwellers, room assignments, six waiting entries,
+Caps, inventory, and terrain. Some workshops lost power as the disposable
+vaults used their Energy reserves.
+
+Two additional Chromium exports moved and upgraded a staffed Weapon
+Workshop. Both exports kept the original working state and timer. In Steam,
+the BB Gun craft advanced after each edit. The workshop then lost power,
+and the recipe, reserved ingredient, worker and progress persisted in its
+idle state through a cold reload.

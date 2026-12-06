@@ -78,7 +78,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     const permissions = state.report?.roomEdits?.[state.roomId];
     if (state.action === "upgrade") return permissions?.upgradeReason;
     if (state.action === "merge" && permissions && !state.mergeRooms.length)
-      return permissions.editReason || permissions.mergeReason || "Select a room with an eligible adjacent merge partner.";
+      return permissions.mergeReason || permissions.editReason || "Select a room with an eligible adjacent merge partner.";
     if (state.action === "remove") return permissions?.editReason || permissions?.removeReason;
   };
 

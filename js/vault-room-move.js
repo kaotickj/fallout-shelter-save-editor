@@ -24,7 +24,9 @@
   const consumableTypes = new Set(["MedBay", "ScienceLab"]);
   const facilityTypes = new Set(["LivingQuarters", "Storage"]);
   const trainingTypes = new Set(roomFactory?.trainingTypes);
-  const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, Storage and Living Quarters.";
+  const workshopTypes = new Set(roomFactory?.workshopTypes);
+  const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, crafting workshops, Storage and Living Quarters.";
+  const workshopMergeReason = "Crafting workshops have a fixed nine-column width.";
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
@@ -40,6 +42,7 @@
   const productionFields = new Set([...roomFields, "storage", "numberOfProductionCycle", "ExperienceRewardIsDirty"]);
   const trainingFields = new Set([...roomFields, "slots", "dwellerWithPendingCompleteTraining"]);
   const slotFields = new Set(["needLvUp", "dwellerID", "taskID"]);
+  const workshopFields = new Set([...roomFields, "IngredientItemIds", "CraftingItemId", "CompletedTime"]);
   const facilityFields = new Map([
     ["Storage", new Set(roomFields)], ["LivingQuarters", new Set([...roomFields, "children", "partners"])]
   ]);
@@ -184,6 +187,7 @@
     if (consumableTypes.has(type)) return "Consumable";
     if (workRoomLabels.has(type)) return "Production";
     if (trainingTypes.has(type)) return "Training";
+    if (workshopTypes.has(type)) return "Crafting";
   }
 
   function reasonFor(room, vault, grid, entry, workers, tasks) {
@@ -226,6 +230,14 @@
       Object.keys(health).every(key => ["damageValue", "initialValue"].includes(key));
   }
 
+  function validRoomTask(owner, key, tasks) {
+    const id = owner[key];
+    const task = tasks.byId.get(id);
+    return integer(owner, key, 0) && task?.paused === false &&
+      Number.isFinite(task.startTime) && Number.isFinite(task.endTime) && task.endTime > task.startTime &&
+      tasks.references.get(id) === 1;
+  }
+
   function trainingStateReason(room, workers, tasks) {
     const {slots, dwellerWithPendingCompleteTraining:pending} = room;
     if (Object.keys(room).some(key => !trainingFields.has(key)) || room.roomVisibility !== false ||
@@ -246,13 +258,34 @@
           !room.dwellers.includes(slot.dwellerID) || trainees.has(slot.dwellerID) || pending.includes(slot.dwellerID))
         return "This room has an unsupported training slot.";
       trainees.add(slot.dwellerID);
-      const id = slot.taskID;
-      const task = tasks.byId.get(id);
-      if (!integer(slot, "taskID", 0) || task?.paused !== false ||
-          !Number.isFinite(task.startTime) || !Number.isFinite(task.endTime) || task.endTime <= task.startTime ||
-          tasks.references.get(id) !== 1)
+      if (!validRoomTask(slot, "taskID", tasks))
         return "This room has an unsupported training timer.";
     }
+    return "";
+  }
+
+  function craftingStateReason(room, tasks) {
+    const {CraftingItemId:recipe, IngredientItemIds:ingredients, CompletedTime:progress, currentState} = room;
+    if (Object.keys(room).some(key => !workshopFields.has(key)) || room.roomVisibility !== false ||
+        typeof room.assignedDecoration !== "string" || !knownHealth(room.roomHealth))
+      return "This workshop has unsupported saved state.";
+    if ((recipe !== null && (typeof recipe !== "string" || recipe.trim() !== recipe)) ||
+        !Array.isArray(ingredients) || ingredients.some(id => typeof id !== "string" || !id || id.trim() !== id) ||
+        !Number.isFinite(progress) || progress < 0)
+      return "This workshop has an unsupported recipe, ingredient list, or crafting progress.";
+    // The game resets a craft if its recipe and reserved ingredients disagree.
+    if (recipe ? !ingredients.length : ingredients.length || !zero(room, "CompletedTime"))
+      return "This workshop's recipe does not match its ingredients or crafting progress.";
+    if (room.currentStateName === "Idle")
+      return Object.keys(currentState).length ? "This idle workshop has unsupported saved state." : "";
+    if (!recipe || !room.dwellers.length ||
+        Object.keys(currentState).some(key => key !== "taskId" && key !== "notificationId"))
+      return "This workshop's crafting state does not match its recipe or assignments.";
+    if (own(currentState, "notificationId") && currentState.notificationId !== "-1" &&
+        !integer(currentState, "notificationId", -1, 2147483647))
+      return "This workshop has an unsupported crafting notification.";
+    if (!validRoomTask(currentState, "taskId", tasks))
+      return "This workshop has an unsupported crafting timer.";
     return "";
   }
 
@@ -262,6 +295,7 @@
         !room.dwellers.every(id => workerAvailable(id, workers, allowedSavedRoom)))
       return "This room has a deceased or unsupported worker assignment.";
     if (trainingTypes.has(room.type)) return trainingStateReason(room, workers, tasks);
+    if (workshopTypes.has(room.type)) return craftingStateReason(room, tasks);
     if (room.currentStateName === "Working") {
       const id = room.currentState.taskId;
       const task = tasks.byId.get(id);
@@ -334,21 +368,25 @@
 
   function editReason(room, source, references) {
     const supportedClass = editableClass(room.type);
-    if (!supportedClass) return "Merging and removing support " + editableRoomTypes;
+    if (!supportedClass) return "Select an eligible room for merging or removal.";
     if (source.reason) return source.reason;
     const facility = supportedClass === "Facility";
     const training = supportedClass === "Training";
+    const workshop = supportedClass === "Crafting";
     const occupied = room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length;
     if (training && (occupied || room.slots.length || room.dwellerWithPendingCompleteTraining.length))
       return "Finish pending training and vacate the room in the game before merging or removing it.";
+    if (workshop && room.CraftingItemId)
+      return "Finish and collect the craft or cancel it, then vacate the workshop before removing it.";
     if (occupied)
-      return "Vacate the room and finish production in the game before merging or removing it.";
+      return workshop ? "Vacate the workshop before removing it." :
+        "Vacate the room and finish production in the game before merging or removing it.";
     if (references.has(source.id)) return "A dweller, happiness event, or objective still references this room.";
-    if (facility || training ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
+    if (facility || training || workshop ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
       return "Clear assigned decorations in the game before editing this room.";
     if (!zero(room.roomHealth, "damageValue"))
       return "Repair the room in the game before merging or removing it.";
-    if (training) return "";
+    if (training || workshop) return "";
     if (facility) {
       if (room.type === "LivingQuarters" && (room.children.length || room.partners.length))
         return "This Living Quarters still has a child or partnership record.";
@@ -449,9 +487,10 @@
       const reason = reasons.get(room.id);
       const entry = entries.get(room.id);
       const removeReason = reason || capacityReason([entry.room]);
+      const workshop = workshopTypes.has(room.type);
       const mergeTargets = [];
       let blockedMerge = "";
-      if (!reason) {
+      if (!reason && !workshop) {
         for (const other of rooms) {
           if (reasons.get(other.id) || other.type !== room.type || room.size + other.size > 3 || !touching(room, other)) continue;
           const destination = mergedRoom(room, other);
@@ -461,7 +500,7 @@
           else mergeTargets.push(other.id);
         }
       }
-      const mergeReason = reason || (mergeTargets.length ? "" : blockedMerge);
+      const mergeReason = workshop ? workshopMergeReason : reason || (mergeTargets.length ? "" : blockedMerge);
       const blockedUpgrade = upgradeReason(entry, {...room, level:room.level + 1}, save.vault, current);
       return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!removeReason, editReason:reason,
         mergeTargets, removeReason, mergeReason, canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
@@ -545,9 +584,10 @@
     return {before, after:codec.stringify(next), destination};
   }
 
-  function selectEditable(layout, id, references) {
+  function selectEditable(layout, id, references, action) {
     const source = layout.rooms.find(room => room.id === id);
     requireValid(source, "Select a room in the current vault.");
+    requireValid(action !== "merge" || !workshopTypes.has(source.type), workshopMergeReason);
     const entry = layout.grid.entries.find(({room}) => room.deserializeID === id);
     const reason = editReason(entry.room, source, references);
     requireValid(!reason, reason);
@@ -557,8 +597,8 @@
   function prepareMerge(save, roomId, otherId) {
     const current = layout(save);
     const references = referencedRooms(save);
-    const {source, entry} = selectEditable(current, roomId, references);
-    const {source:other, entry:partner} = selectEditable(current, otherId, references);
+    const {source, entry} = selectEditable(current, roomId, references, "merge");
+    const {source:other, entry:partner} = selectEditable(current, otherId, references, "merge");
     requireValid(source.type === other.type && touching(source, other),
       "Choose an adjacent room of the same type on this floor.");
     requireValid(source.size + other.size <= 3, "A merged room can have at most three units.");
@@ -576,7 +616,7 @@
 
   function prepareRemove(save, roomId) {
     const current = layout(save);
-    const {source, entry} = selectEditable(current, roomId, referencedRooms(save));
+    const {source, entry} = selectEditable(current, roomId, referencedRooms(save), "remove");
     const before = codec.stringify(save);
     const next = codec.parse(before);
     next.vault.rooms.splice(entry.index, 1);
