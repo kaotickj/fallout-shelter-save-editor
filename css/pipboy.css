@@ -40,16 +40,28 @@ html { font-size: 100%; }
 .terminal-shell {
   position: relative; width: min(1480px, calc(100% - 48px)); margin: 24px auto;
   padding: 16px 34px 18px;
-  background: repeating-linear-gradient(100deg, #ffffff08 0 1px, transparent 1px 4px), linear-gradient(145deg, #d5c1a2, #c3ab86 28%, #ad916c 68%, #baa180);
-  border: 3px solid #574433; border-radius: 38px 38px 48px 48px;
-  box-shadow: inset 0 2px 2px #fae9c980, inset 0 0 0 6px #e7d2af55, inset 0 -8px 14px #59412b99, 0 0 0 1px #967c60, 0 18px 60px #000a;
+  background-color: #765c41;
+  /* A soft warm reflection sits on the shoulder; the rim catches the light
+     separately so the paint reads as a rounded, clear-coated surface. */
+  background-image:
+    radial-gradient(ellipse 310px 108px at 78px 1px, #e8c9a64d, #d4a9781f 45%, transparent 100%),
+    linear-gradient(90deg, #34231988, transparent 25px, transparent calc(100% - 25px), #34231980),
+    linear-gradient(180deg, #c3966826, transparent 145px, transparent calc(100% - 110px), #34231966);
+  border: 3px solid #342319; border-radius: 38px 38px 48px 48px;
+  box-shadow: inset 0 3px 5px #d9ac796b, inset 3px 0 5px #c99d6952,
+   inset -3px 0 6px #34231971, inset 0 -8px 12px #342319ae,
+   0 0 0 1px #8c6a47, 0 18px 60px #000a;
 }
-.chassis-screw { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #514033; background: linear-gradient(135deg, #bdaa8a, #746049); box-shadow: inset 0 1px 1px #eddabe66, 0 1px 1px #0009; }
+.chassis-screw { position: absolute; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #342319; box-shadow: inset 0 1px 1px #eddabe99, 0 1px 1px #0009;
+  background-image: linear-gradient(151deg, #e8c9a6 0%, #8c6a47 47%, #342319 100%);
+}
 .chassis-screw::after { content: ""; position: absolute; width: 8px; height: 2px; top: 4px; left: 1px; background: #3c2c22; transform: rotate(-35deg); }
 .screw-tl { left: 13px; top: 17px; }.screw-tr { right: 13px; top: 17px; }.screw-bl { left: 16px; bottom: 18px; }.screw-br { right: 16px; bottom: 18px; }
-.terminal-bezel-label { padding: 0 8px 12px; font: 700 .75rem/1.4 "Courier New", monospace; color: #33251b; letter-spacing: .12em; }
+.terminal-bezel-label { padding: 0 8px 12px; font: 700 .75rem/1.4 "Courier New", monospace; color: #fff3db; letter-spacing: .12em;
+  text-shadow: 0 1px 2px #342319;
+}
 .hardware-strip { display: flex; justify-content: space-between; gap: 20px; align-items: center; padding: 0 4px 18px; }
-.device-wordmark { flex: none; color: #33251b; font: 900 2rem/1 Arial, sans-serif; font-stretch: condensed; letter-spacing: -.07em; text-shadow: 0 1px 0 #f6e5c999; }
+.device-wordmark { flex: none; color: #fff3db; font: 900 2rem/1 Arial, sans-serif; font-stretch: condensed; letter-spacing: -.07em; text-shadow: 0 1px 2px #342319; }
 .device-wordmark span { display: block; margin-top: 7px; font: 700 .65rem/1.2 "Courier New", monospace; letter-spacing: .11em; }
 .hardware-controls { display: flex; gap: 9px; align-items: center; flex-wrap: wrap; justify-content: flex-end; font: 700 .875rem/1.4 "Courier New", monospace; text-shadow: none; }
 .hardware-button, .device-settings summary {
@@ -80,7 +92,7 @@ html { font-size: 100%; }
   min-height: calc(100vh - 200px); padding: 28px 34px 12px;
   background: radial-gradient(ellipse at 50% 25%, var(--panel-raised), var(--bg) 78%);
   border: 8px solid #30241c; border-radius: 24px 24px 30px 30px;
-  box-shadow: 0 0 0 2px #ddc5a0, 0 0 0 6px #7f6248, inset 0 0 48px #0009, 0 5px 9px #201711bb;
+  box-shadow: 0 0 0 2px #8c6a47, 0 0 0 6px #342319, inset 0 0 48px #0009, 0 5px 9px #201711bb;
 }
 .terminal-screen::after { background: repeating-linear-gradient(0deg, #00000015 0 1px, transparent 1px 4px); border-radius: inherit; box-shadow: inset 0 0 35px #0007; }
 .terminal-scroll :is(input, select, textarea):focus { scroll-margin-block: 8px; }
@@ -194,7 +206,7 @@ select:not([multiple]) { appearance: none; background-image: linear-gradient(45d
 .vault-landscape figcaption { text-align: center; font-size: .75rem; line-height: 1.6; padding: 10px; color: var(--muted); border-top: 1px solid var(--line); }
 .site-footer { border-top: 1px solid var(--line); margin-top: 16px; padding: 20px 0 10px; font-size: .875rem; }
 .footer-links { gap: 12px 20px; }.footer-dot { background: var(--green); }
-.terminal-bezel-bottom { align-items: center; padding: 20px 8px 0; font-size: .7rem; gap: 16px; }
+.terminal-bezel-bottom { align-items: center; padding: 20px 8px 0; font-size: .7rem; gap: 16px; color: #fff0d8; text-shadow: 0 1px 1px #392719; }
 .speaker-grille { display: block; width: 100px; height: 18px; background: repeating-linear-gradient(0deg, #423125 0 2px, #7d644d88 2px 3px, transparent 3px 5px); border-radius: 10px; }
 .power-indicator { display: flex; gap: 8px; align-items: center; }.power-indicator i { width: 8px; height: 8px; border-radius: 50%; background: #f1c77e; box-shadow: 0 0 0 1px #654d37, 0 0 9px #f1b86077; }
 :focus-visible, .btn:focus-visible, .form-control:focus-visible, summary:focus-visible, #pipboy-volume:focus-visible { outline: 3px solid var(--amber); outline-offset: 4px; }
