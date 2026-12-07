@@ -83,13 +83,14 @@ async function main() {
       return {paint:style.backgroundColor, clearCoat:style.backgroundImage};
     });
     const caseFinish = await casing();
-    assert.equal(caseFinish.paint, "rgb(118, 92, 65)", "The physical casing uses the approved bronze-tan paint");
-    assert.match(caseFinish.clearCoat, /rgba\(232, 201, 166, 0\.45\)/, "The casing retains its clear-coat highlight");
+    assert.equal(caseFinish.paint, "rgb(118, 92, 65)", "The physical casing retains the chosen bronze-tan paint");
+    assert.match(caseFinish.clearCoat, /^radial-gradient\((?:ellipse )?310px 108px at 78px 1px,/, "The clear-coat reflection is localized to the upper shoulder");
     assert.equal(await page.locator(".device-wordmark").evaluate(element => getComputedStyle(element).color),
       "rgb(255, 243, 219)", "The physical casing lettering is light ivory");
     assert.equal(await page.locator(".brand h1").evaluate(element => getComputedStyle(element).color),
       "rgb(164, 250, 124)", "The default CRT title stays green");
     await visibleArtwork(page);
+    await page.screenshot({path:path.join(artifacts, "1440-pipboy-green.png")});
 
     // Use the real encrypted import path and retain an unsaved edit while every
     // terminal preference changes. Theme code must not mutate the vault model.
