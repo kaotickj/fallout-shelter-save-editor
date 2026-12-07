@@ -78,8 +78,15 @@ async function main() {
     await ready(page, url);
     assert.equal((await page.evaluate(() => PipboyAudio.getState())).enabled, false, "A first visit must be silent");
     assert.equal(await page.locator("#pipboy-sound").getAttribute("aria-pressed"), "false");
-    const caseFinish = await page.locator(".terminal-shell").evaluate(element => getComputedStyle(element).backgroundImage);
-    assert.match(caseFinish, /rgb\(213, 193, 162\)/, "The physical casing uses a tan highlight");
+    const casing = () => page.locator(".terminal-shell").evaluate(element => {
+      const style = getComputedStyle(element);
+      return {paint:style.backgroundColor, clearCoat:style.backgroundImage};
+    });
+    const caseFinish = await casing();
+    assert.equal(caseFinish.paint, "rgb(118, 92, 65)", "The physical casing uses the approved bronze-tan paint");
+    assert.match(caseFinish.clearCoat, /rgba\(232, 201, 166, 0\.45\)/, "The casing retains its clear-coat highlight");
+    assert.equal(await page.locator(".device-wordmark").evaluate(element => getComputedStyle(element).color),
+      "rgb(255, 243, 219)", "The physical casing lettering is light ivory");
     assert.equal(await page.locator(".brand h1").evaluate(element => getComputedStyle(element).color),
       "rgb(164, 250, 124)", "The default CRT title stays green");
     await visibleArtwork(page);
@@ -97,8 +104,7 @@ async function main() {
     for (const palette of ["amber", "white", "green", "amber"]) {
       await page.getByLabel("Display color", {exact:true}).selectOption(palette);
       assert.equal(await page.evaluate(() => document.documentElement.dataset.pipboyPalette), palette);
-      assert.equal(await page.locator(".terminal-shell").evaluate(element => getComputedStyle(element).backgroundImage),
-        caseFinish, "Changing the CRT palette preserves the casing");
+      assert.deepEqual(await casing(), caseFinish, "Changing the CRT palette preserves the casing");
       await noOverflow(page, "Desktop " + palette);
     }
     if (await page.evaluate(() => document.documentElement.dataset.pipboyEffects) !== "off") await page.locator("#pipboy-effects").click();
