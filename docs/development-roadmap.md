@@ -69,7 +69,7 @@ Expand diagnosis into named, bounded repairs: orphaned actors, duplicated or dan
 
 Timer tools should distinguish changing a timestamp from completing the activity it represents. Production, training, crafting, pregnancy and expeditions can involve rewards, state transitions and multiple records. A generic time shift is not a substitute for understanding those transitions. Each repair or timer operation needs its own supported shapes, preservation checks and game acceptance scope.
 
-Supported solo explorers can be recalled or have an active return trip shortened. The next daily Vault Report can be brought forward when the current report and its rewards are settled. [Wasteland travel](wasteland-travel.md) · [Daily rewards](daily-rewards.md)
+Supported solo explorers can be recalled or have an active return trip shortened. Active quest teams can shorten their outbound or return legs. The next daily Vault Report can be brought forward when the current report and its rewards are settled. [Wasteland travel](wasteland-travel.md) · [Daily rewards](daily-rewards.md)
 
 ### 5. Objectives and quests
 
