@@ -1,20 +1,25 @@
 app.controller("wastelandTravelController", function ($scope, $element, $timeout) {
   "use strict";
 
-  const view = $scope.wastelandTravelView = {report: null, seconds: null, preview: null, unavailable: "", error: "", status: ""};
+  const view = $scope.wastelandTravelView = {
+    quest: false, report: null, seconds: null, preview: null, unavailable: "", error: "", status: ""
+  };
   let prepared = null;
   let appliedSave = null;
 
-  function selected() {
-    return $scope.team?.dweller?.serializeId;
-  }
-
   function refresh() {
+    const selection = $scope.team;
+    view.quest = selection?.record?.teamType === "Quest";
     view.report = null;
     view.unavailable = "";
-    if (!$scope.fileName || selected() == null || $scope.section !== "wastelandD") return;
+    if (!$scope.fileName || !selection?.dweller || $scope.section !== "wastelandD") return;
     try {
-      view.report = wastelandTravel.inspect($scope.save, selected());
+      if (view.quest) {
+        const report = questTravel.inspect($scope.save, selection.record.questteamRandomIdentifier);
+        view.report = {...report, action: "shorten"};
+      } else {
+        view.report = wastelandTravel.inspect($scope.save, selection.dweller.serializeId);
+      }
     } catch (error) {
       view.unavailable = error.message;
     }
@@ -23,7 +28,7 @@ app.controller("wastelandTravelController", function ($scope, $element, $timeout
   function ensureReady() {
     if ($scope.session.loading) throw Error("Wait for the selected file to finish loading.");
     if ($scope.session.error) throw Error("Correct or undo the current vault edit first.");
-    if (!view.report) throw Error("Choose a supported explorer.");
+    if (!view.report) throw Error("Choose an expedition with editable travel.");
   }
 
   function focus(selector) {
@@ -44,10 +49,16 @@ app.controller("wastelandTravelController", function ($scope, $element, $timeout
     view.changed();
     try {
       ensureReady();
-      const id = selected();
-      const {before, after, preview} = wastelandTravel.prepare($scope.save, id, view.report.action, view.seconds);
-      prepared = {before, after, id, action: preview.action};
-      view.preview = preview;
+      const selection = $scope.team;
+      let result;
+      if (view.quest) {
+        result = questTravel.prepare($scope.save, selection.record.questteamRandomIdentifier, view.seconds);
+        view.preview = {...result.preview, action: "shorten", name: result.preview.title, was: result.preview.beforeSeconds};
+      } else {
+        result = wastelandTravel.prepare($scope.save, selection.dweller.serializeId, view.report.action, view.seconds);
+        view.preview = result.preview;
+      }
+      prepared = {before: result.before, after: result.after, selection, quest: view.quest, action: view.preview.action};
       focus("#wasteland-travel-preview-heading");
     } catch (error) {
       view.error = error.message;
@@ -57,16 +68,18 @@ app.controller("wastelandTravelController", function ($scope, $element, $timeout
   view.apply = function () {
     try {
       ensureReady();
-      if (!prepared || prepared.id !== selected()) throw Error("Preview the current explorer's travel change first.");
-      const {before, after, id, action} = prepared;
-      $scope.sessionApplyTransaction(before, after, action === "recall" ? "Recall Wasteland explorer" : "Shorten Wasteland return");
+      if (!prepared || prepared.selection !== $scope.team) throw Error("Preview the selected expedition's travel change first.");
+      const {before, after, selection, quest, action} = prepared;
+      const title = quest ? "Shorten quest travel" : action === "recall" ? "Recall Wasteland explorer" : "Shorten Wasteland return";
+      $scope.sessionApplyTransaction(before, after, title);
       appliedSave = $scope.save;
-      const explorer = $scope.wastelandTeams.find(team => team.dweller.serializeId === id);
+      const explorer = $scope.wastelandTeams.find(team => team.dweller.serializeId === selection.dweller.serializeId &&
+        (!quest || team.record.questteamRandomIdentifier === selection.record.questteamRandomIdentifier));
       if (explorer) $scope.editTeam(explorer);
       view.seconds = null;
       view.changed();
       refresh();
-      view.status = "Wasteland travel updated. Use Save vault to download the edited save.";
+      view.status = (quest ? "Quest travel updated." : "Wasteland travel updated.") + " Use Save vault to download the edited save.";
       focus("#wasteland-travel-status");
     } catch (error) {
       view.changed();
@@ -74,7 +87,7 @@ app.controller("wastelandTravelController", function ($scope, $element, $timeout
     }
   };
 
-  $scope.$watchGroup(["save", "team.dweller.serializeId", "section", "fileName", "session.index"], function () {
+  $scope.$watchGroup(["save", "team", "section", "fileName", "session.index"], function () {
     if (appliedSave !== $scope.save || $scope.section !== "wastelandD") {
       view.seconds = null;
       view.changed();
@@ -90,7 +103,7 @@ app.controller("wastelandTravelController", function ($scope, $element, $timeout
     if (!prepared || snapshot === prepared.before) return;
     view.changed();
     refresh();
-    view.status = "The vault changed. Preview the explorer's travel again.";
+    view.status = "The vault changed. Preview the expedition's travel again.";
   });
   $scope.$on("session:input-start", view.changed);
   $scope.$on("vault:imported", function () {

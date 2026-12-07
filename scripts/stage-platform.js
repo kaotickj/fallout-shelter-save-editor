@@ -32,6 +32,7 @@ const terminalAssets=["css/vault-plan.css","js/vault-plan.js","js/new-vault-assi
  "js/save-health.js","js/save-health-controller.js",
  "js/dweller-carry.js","js/dweller-carry-controller.js",
  "js/wasteland-travel.js","js/wasteland-travel-controller.js",
+ "js/quest-travel-catalog.js","js/quest-travel.js",
  "js/daily-reward-ops.js","js/daily-reward-controller.js",
  "js/dweller-location.js",
  "js/objective-catalog.js",

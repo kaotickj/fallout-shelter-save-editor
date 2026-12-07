@@ -56,6 +56,7 @@ jobs:
           node tests/save-health.test.js
           node tests/dweller-carry.test.js
           node tests/wasteland-travel.test.js
+          node tests/quest-travel.test.js
           node tests/dweller-location.test.js
       - name: Install pinned browser test dependency
         run: |
@@ -98,6 +99,7 @@ jobs:
           node tests/save-health.browser.test.js
           node tests/dweller-carry.browser.test.js
           node tests/wasteland-travel.browser.test.js
+          node tests/quest-travel.browser.test.js
           node tests/dweller-location.browser.test.js
       - name: Publish screenshots
         if: always()

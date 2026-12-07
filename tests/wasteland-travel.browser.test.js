@@ -57,7 +57,9 @@ async function run(page) {
   assert.match(await preview.innerText(), /from 601 to 30 seconds/);
   await button(page, "Explorer Quinn").click();
   await preview.waitFor({state: "hidden"});
-  assert.match(await panel.innerText(), /solo expedition outside an active quest/);
+  await page.waitForFunction(() => document.querySelector("#wasteland-travel-heading")?.textContent === "Quest travel");
+  assert.match(await panel.textContent(), /Choose a quest team from the current vault/);
+  assert.equal(await panel.getByRole("button", {name:"Preview quest travel", exact:true}).count(), 0);
   assert.equal(await button(page, "Preview recall").count(), 0);
   assert.deepEqual(await download(page, name), recalled, "switching expeditions does not apply the preview");
 

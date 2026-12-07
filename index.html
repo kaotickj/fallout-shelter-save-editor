@@ -1605,7 +1605,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
     </div>
 
     <div class="row box detail-panel" ng-show="section == 'wastelandD'">
-      <div class="panel-heading"><span class="eyebrow">04 / EXPLORATION</span><h2>Wasteland explorers</h2><p>Select an explorer to inspect their expedition.</p></div>
+      <div class="panel-heading"><span class="eyebrow">04 / EXPLORATION</span><h2>Wasteland explorers</h2><p>Select a dweller to inspect their expedition or quest team.</p></div>
       <div class="dwellers list-group col-sm-4 record-list" aria-label="Wasteland explorers">
         <div class="list-heading">RECORDS <span>{{ wastelandTeams.length }}</span></div>
         <p class="empty-records" ng-show="!(wastelandTeams.length)">No records found.</p>
@@ -1672,25 +1672,27 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         </form>
 
         <section id="wasteland-travel" ng-if="section == 'wastelandD' &amp;&amp; team.dweller" ng-controller="wastelandTravelController" aria-labelledby="wasteland-travel-heading" data-history-controls>
-          <h3 id="wasteland-travel-heading" class="section-heading">Wasteland travel</h3>
+          <h3 id="wasteland-travel-heading" class="section-heading">{{wastelandTravelView.quest ? 'Quest travel' : 'Wasteland travel'}}</h3>
           <p class="help-block" ng-if="wastelandTravelView.unavailable">{{wastelandTravelView.unavailable}}</p>
           <div ng-if="wastelandTravelView.report.action === 'recall'">
             <p>Recall {{wastelandTravelView.report.name}} with {{wastelandTravelView.report.seconds | number:0}} seconds of return travel.</p>
             <button type="button" class="btn btn-default" ng-click="wastelandTravelView.review()" ng-disabled="session.loading">Preview recall</button>
           </div>
           <div ng-if="wastelandTravelView.report.action === 'shorten'">
-            <p>Saved return time is {{wastelandTravelView.report.seconds | number:0}} seconds.</p>
+            <p ng-if="wastelandTravelView.quest">{{wastelandTravelView.report.title}} · {{wastelandTravelView.report.memberIds.length}} {{wastelandTravelView.report.memberIds.length === 1 ? 'dweller' : 'dwellers'}}</p>
+            <p>Saved {{wastelandTravelView.report.phase === 'outbound' ? 'outbound' : 'return'}} time is {{wastelandTravelView.report.seconds | number:0}} seconds.</p>
             <label for="wasteland-return-seconds">New time remaining (seconds)</label>
             <input id="wasteland-return-seconds" class="form-control" type="number" min="1" ng-attr-max="{{wastelandTravelView.report.seconds - 1}}" step="1"
               ng-model="wastelandTravelView.seconds" ng-change="wastelandTravelView.changed()" ng-disabled="session.loading">
             <button type="button" class="btn btn-default" ng-click="wastelandTravelView.review()"
-              ng-disabled="!wastelandTravelView.seconds || session.loading">Preview return time</button>
+              ng-disabled="!wastelandTravelView.seconds || session.loading">{{wastelandTravelView.quest ? 'Preview quest travel' : 'Preview return time'}}</button>
           </div>
           <div id="wasteland-travel-preview" class="batch-preview" ng-if="wastelandTravelView.preview" aria-labelledby="wasteland-travel-preview-heading">
             <h4 id="wasteland-travel-preview-heading" tabindex="-1">Review travel change</h4>
             <p ng-if="wastelandTravelView.preview.action === 'recall'">{{wastelandTravelView.preview.name}} begins returning with {{wastelandTravelView.preview.seconds | number:0}} seconds left.</p>
-            <p ng-if="wastelandTravelView.preview.action === 'shorten'">{{wastelandTravelView.preview.name}}'s return time changes from {{wastelandTravelView.preview.was | number:0}} to {{wastelandTravelView.preview.seconds | number:0}} seconds.</p>
-            <p class="help-block">Fallout Shelter handles arrival and loot collection when you load the export.</p>
+            <p ng-if="wastelandTravelView.preview.action === 'shorten'">{{wastelandTravelView.preview.name}}'s {{wastelandTravelView.preview.phase === 'outbound' ? 'outbound' : 'return'}} time changes from {{wastelandTravelView.preview.was | number:0}} to {{wastelandTravelView.preview.seconds | number:0}} seconds.</p>
+            <p class="help-block" ng-if="wastelandTravelView.preview.phase === 'outbound'">Fallout Shelter handles arrival. Start the quest in the game.</p>
+            <p class="help-block" ng-if="wastelandTravelView.preview.phase !== 'outbound'">Fallout Shelter handles arrival and loot collection when you load the export.</p>
             <button type="button" class="btn btn-primary" ng-click="wastelandTravelView.apply()" ng-disabled="session.loading">Apply travel change</button>
             <button type="button" class="btn btn-default" ng-click="wastelandTravelView.changed()">Cancel travel preview</button>
           </div>
@@ -2052,6 +2054,8 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/activity-timer-controller.js"></script>
   <script src="js/dweller-carry-controller.js"></script>
   <script src="js/wasteland-travel.js"></script>
+  <script src="js/quest-travel-catalog.js"></script>
+  <script src="js/quest-travel.js"></script>
   <script src="js/wasteland-travel-controller.js"></script>
   <script src="js/legacy-number.js"></script>
   <script src="js/vault-plan.js"></script>

@@ -22,7 +22,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Manage inventory and equipment, preserve existing recipe unlocks, and use guarded pet-management tools.
 - Set remaining work for an active craft or SPECIAL training session in **Management**. [Crafting and training timers](docs/activity-timers.md)
 - Export filtered inventory to CSV, preview removal of specific stored items, and edit supported solo explorers' carried gear and junk. [Inventory tools](docs/management-suite.md#selected-inventory-items)
-- Recall an eligible solo explorer or shorten an active return trip. [Wasteland travel](docs/wasteland-travel.md)
+- Recall eligible solo explorers, shorten solo returns, and shorten outbound or return travel for supported active quest teams. [Wasteland travel](docs/wasteland-travel.md)
 - Rename individual stored or equipped pets and adjust their bonus within the game's legal range. [Pet customization](docs/pet-compatibility.md#customize-an-existing-pet)
 - Delete an eligible ordinary, living and empty Mr. Handy with its one confirmed room assignment as a single undoable edit. See [supported states and game-validation scope](docs/mr-handy-tools.md).
 - Preview and move an eligible Mr. Handy to another connected floor. [Mr. Handy floor assignment](docs/mr-handy-tools.md#move-a-mr-handy-to-another-floor)
