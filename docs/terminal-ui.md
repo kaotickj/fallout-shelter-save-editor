@@ -1,6 +1,6 @@
 # CRT terminal interface
 
-The editor uses a Pip-Boy-inspired olive metal casing with bevels, screw heads, a speaker grille, hardware-style controls and a single phosphor screen. The default green display can be switched to amber or ice white. Local illustrations add a cheerful vault technician and an engraved wasteland vault entrance. Loaded vaults show a read-only resource strip. All editing remains in the existing AngularJS controllers.
+The editor uses a Pip-Boy-inspired tan metal casing with bevels, screw heads, a speaker grille, hardware-style controls and a single phosphor screen. The default green CRT can be switched to amber or ice white while the casing stays tan. Local illustrations add a cheerful vault technician and an engraved wasteland vault entrance. Loaded vaults show a read-only resource strip. All editing remains in the existing AngularJS controllers.
 
 The **Sound: off/on** button explicitly controls six short, original synthesized interface effects, initially muted at 20% volume. **CRT effects** controls scanlines, text glow and decorative screen sweeps. There is no flashing, boot delay or looping interface sound. **Display settings** contains the color selector and interface-volume slider. Preferences are stored only on the current device when local storage is available. Browsers that reject storage retain working controls for the current session.
 
