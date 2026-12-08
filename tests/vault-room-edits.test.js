@@ -117,13 +117,9 @@ function room(save, id) {
 
       const built = codec.parse(result.after);
       const inspected = edits.inspect(built);
-      assert.equal(inspected.rooms.find(item => item.id === 11).movable, false);
+      assert.equal(inspected.rooms.find(item => item.id === 11).movable, true);
       const {canMerge, canUpgrade, canRemove} = inspected.roomEdits[11];
-      assert.deepEqual([canMerge, canUpgrade, canRemove], [false, false, false]);
-      assert.throws(() => edits.prepare(built, 11, 2, 10), /Moves support/);
-      assert.throws(() => edits.prepareMerge(built, 11, 9), /eligible room/);
-      assert.throws(() => edits.prepareUpgrade(built, 11), /Upgrades support/);
-      assert.throws(() => edits.prepareRemove(built, 11), /eligible room/);
+      assert.deepEqual([canMerge, canUpgrade, canRemove], [false, level < maxLevel, true]);
     }
     assert.throws(() => edits.prepareBuild(save, {...build, type, size:minSize - 1, level:1}), /size and upgrade level/);
     assert.throws(() => edits.prepareBuild(save, {...build, type, size:maxSize + 1, level:1}), /size and upgrade level/);
@@ -139,6 +135,99 @@ function room(save, id) {
   assert.throws(() => edits.prepareBuild(codec.parse(radio.after),
     {...build, type:"radio", col:13, size:1, level:1}), /touch a room it can merge with/);
   assert.equal(codec.stringify(save), before, "room build previews preserve the original vault");
+}
+
+for (const [type, size, maximum, blockedMerge] of [
+  ["barber", 2, 2, /fixed six-column width/],
+  ["decoration", 3, 1, /fixed nine-column width/],
+  ["radio", 2, 3, null]
+]) {
+  const save = fixture([{type, row:1, col:10, size, level:1}]);
+  const service = save.vault.rooms.find(room => room.row === 1 && room.col === 10);
+  const id = service.deserializeID;
+  service.power = false;
+  if (type === "radio") service.onlyIncreaseHappiness = true;
+  if (type === "decoration") service.CraftingItemId = "";
+  const before = codec.stringify(save);
+  const expected = codec.parse(before);
+  const statuses = edits.inspect(save).roomEdits[id];
+  assert.equal(statuses.canRemove, true);
+  assert.equal(statuses.canUpgrade, maximum > 1);
+  if (blockedMerge) {
+    assert.match(statuses.mergeReason, blockedMerge);
+    assert.throws(() => edits.prepareMerge(save, id, 9), blockedMerge);
+  }
+
+  const moved = edits.prepare(save, id, 2, 10);
+  room(expected, id).row = 2;
+  assert.equal(moved.before, before);
+  assert.equal(moved.after, codec.stringify(expected), `${type} move keeps all state including the saved power flag`);
+  const movedSave = codec.parse(moved.after);
+  if (maximum === 1) {
+    assert.throws(() => edits.prepareUpgrade(movedSave, id), /Playable export supports this room at level 1/);
+  } else {
+    let input = movedSave;
+    for (let level = 2; level <= maximum; level++) {
+      const upgraded = edits.prepareUpgrade(input, id);
+      room(expected, id).level = level;
+      assert.equal(upgraded.after, codec.stringify(expected), `${type} upgrade changes only its room level`);
+      input = codec.parse(upgraded.after);
+      if (level === maximum) assert.throws(() => edits.prepareUpgrade(input, id), /maximum upgrade level/);
+    }
+  }
+  const removed = edits.prepareRemove(codec.parse(codec.stringify(expected)), id);
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, id)), 1);
+  assert.equal(removed.after, codec.stringify(expected), `${type} removal changes only the selected record`);
+  assert.equal(codec.stringify(save), before, "all previews preserve the original save");
+}
+
+{
+  const save = fixture([
+    {type:"radio", row:1, col:10, size:1, level:1},
+    {type:"radio", row:1, col:13, size:2, level:2}
+  ]);
+  const [left, right] = save.vault.rooms.filter(room => room.type === "Radio");
+  assert.match(edits.inspect(save).roomEdits[left.deserializeID].mergeReason, /same level/);
+  assert.throws(() => edits.prepareMerge(save, left.deserializeID, right.deserializeID), /same level/);
+  right.level = 1;
+  right.onlyIncreaseHappiness = true;
+  assert.match(edits.inspect(save).roomEdits[left.deserializeID].mergeReason, /same broadcast mode/);
+  assert.throws(() => edits.prepareMerge(save, left.deserializeID, right.deserializeID), /same broadcast mode/);
+  left.onlyIncreaseHappiness = true;
+  const before = codec.stringify(save);
+  const expected = codec.parse(before);
+  const merged = edits.prepareMerge(save, right.deserializeID, left.deserializeID);
+  room(expected, right.deserializeID).col = 10;
+  room(expected, right.deserializeID).mergeLevel = 3;
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, left.deserializeID)), 1);
+  assert.deepEqual(edits.inspect(save).roomEdits[right.deserializeID].mergeTargets, [left.deserializeID]);
+  assert.equal(merged.before, before);
+  assert.equal(merged.after, codec.stringify(expected), "a Radio Studio merge keeps the selected ID and its broadcast settings");
+}
+
+for (const [type, size, changes, reason] of [
+  ["barber", 2, {slots:[{dwellerID:1, taskID:12, needLvUp:false}]}, /Finish the Barbershop customization/],
+  ["barber", 2, {dwellerWithPendingCompleteTraining:[1]}, /Finish the Barbershop customization/],
+  ["decoration", 3, {CraftingItemId:"test-decoration", IngredientItemIds:["test-ingredient"]}, /Finish and collect the craft/],
+  ["decoration", 3, {CompletedTime:0.25}, /Finish and collect the craft/],
+  ["radio", 1, {newDwellerReady:true}, /Collect the Radio Studio recruit/],
+  ["radio", 1, {currentStateName:"Working", currentState:{taskId:7}}, /Radio Studio to go idle/],
+  ["radio", 1, {currentState:{taskId:7}}, /Radio Studio to go idle/],
+  ["radio", 1, {onlyIncreaseHappiness:"false"}, /unsupported settings/],
+  ["radio", 1, {power:0}, /valid power state/]
+]) {
+  const save = fixture([{type, row:1, col:10, size, level:1}]);
+  const service = save.vault.rooms.find(room => room.row === 1 && room.col === 10);
+  Object.assign(service, changes);
+  const id = service.deserializeID;
+  const before = codec.stringify(save);
+  const report = edits.inspect(save);
+  assert.match(report.rooms.find(room => room.id === id).reason, reason);
+  assert.equal(report.roomEdits[id].canRemove, false);
+  assert.equal(report.roomEdits[id].canUpgrade, false);
+  assert.throws(() => edits.prepare(save, id, 2, 10), reason);
+  assert.throws(() => edits.prepareRemove(save, id), reason);
+  assert.equal(codec.stringify(save), before, "blocked edits preserve the original save");
 }
 
 {

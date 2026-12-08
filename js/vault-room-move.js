@@ -25,7 +25,8 @@
   const facilityTypes = new Set(["LivingQuarters", "Storage"]);
   const trainingTypes = new Set(roomFactory?.editableTrainingTypes);
   const workshopTypes = new Set(roomFactory?.editableWorkshopTypes);
-  const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, crafting workshops, Storage and Living Quarters.";
+  const movableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, crafting workshops, Storage, Living Quarters, Barbershop, Decoration Workshop and Radio Studio.";
+  const upgradeableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, Weapon, Outfit and Theme Workshops, Storage, Living Quarters, Barbershop and Radio Studio.";
   const workshopMergeReason = "Crafting workshops have a fixed nine-column width.";
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
@@ -45,6 +46,11 @@
   const workshopFields = new Set([...roomFields, "IngredientItemIds", "CraftingItemId", "CompletedTime"]);
   const facilityFields = new Map([
     ["Storage", new Set(roomFields)], ["LivingQuarters", new Set([...roomFields, "children", "partners"])]
+  ]);
+  const serviceRooms = new Map([
+    ["BarberShop", {type:"barber", class:"Training", fields:trainingFields}],
+    ["DecorationFactory", {type:"decoration", class:"Crafting", fields:workshopFields}],
+    ["Radio", {type:"radio", class:"Facility", fields:new Set([...roomFields, "newDwellerReady", "onlyIncreaseHappiness"])}]
   ]);
   const record = value => !!value && typeof value === "object" && !Array.isArray(value);
   const own = (owner, key) => Object.hasOwn(owner, key);
@@ -183,6 +189,7 @@
   }
 
   function editableClass(type) {
+    if (roomFactory && serviceRooms.has(type)) return serviceRooms.get(type).class;
     if (facilityTypes.has(type)) return "Facility";
     if (consumableTypes.has(type)) return "Consumable";
     if (workRoomLabels.has(type)) return "Production";
@@ -190,17 +197,30 @@
     if (workshopTypes.has(type)) return "Crafting";
   }
 
+  function upgradeLimit(type) {
+    const service = serviceRooms.get(type);
+    return service ? roomFactory.buildMaxLevel(service.type) : 3;
+  }
+
+  function layoutStateReason(room, entry, grid) {
+    const service = serviceRooms.has(room.type);
+    const validPower = service ? typeof room.power === "boolean" : room.power === true;
+    if (grid.reachable.has(entry) && ready(room) && record(room.currentState) && validPower) return "";
+    return service ? "The room must be connected and idle with a valid power state." :
+      "The room must be connected, powered, and idle or working.";
+  }
+
   function reasonFor(room, vault, grid, entry, workers, tasks) {
     const supportedClass = editableClass(room.type);
-    if (!supportedClass) return "Moves support " + editableRoomTypes;
-    if (room.class !== supportedClass || !integer(room, "level", 1, 3) || room.roomOutline !== false)
+    if (!supportedClass) return "Moves support " + movableRoomTypes;
+    if (room.class !== supportedClass || !integer(room, "level", 1, upgradeLimit(room.type)) || room.roomOutline !== false)
       return "This room has an unsupported room or upgrade record.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before moving rooms.";
-    if (!grid.reachable.has(entry) || room.power !== true || !ready(room) || !record(room.currentState))
-      return "The room must be connected, powered, and idle or working.";
+    const layoutReason = layoutStateReason(room, entry, grid);
+    if (layoutReason) return layoutReason;
     if (grid.robotCounts.has(room.row) && grid.robotCounts.get(room.row) > 0)
       return "Move the robot off this floor in the game before changing its patrol layout.";
-    if (supportedClass === "Facility") {
+    if (facilityTypes.has(room.type)) {
       const reason = facilityStateReason(room);
       if (reason) return reason;
       return roomStateReason(room, vault, workers, tasks, room.deserializeID);
@@ -289,8 +309,39 @@
     return "";
   }
 
+  function serviceStateReason(room, service) {
+    if (Object.keys(room).some(key => !service.fields.has(key)) || room.roomVisibility !== false ||
+        typeof room.assignedDecoration !== "string" || !knownHealth(room.roomHealth))
+      return "This room has unsupported saved state.";
+
+    // These rooms can be moved while unpowered only when no native activity needs reattachment.
+    const occupied = room.currentStateName !== "Idle" || Object.keys(room.currentState).length ||
+      room.dwellers.length || room.deadDwellers.length;
+    if (room.type === "BarberShop") {
+      if (!Array.isArray(room.slots) || !Array.isArray(room.dwellerWithPendingCompleteTraining))
+        return "This Barbershop has unsupported customization records.";
+      if (occupied || room.slots.length || room.dwellerWithPendingCompleteTraining.length)
+        return "Finish the Barbershop customization and vacate the room before editing it.";
+    } else if (room.type === "DecorationFactory") {
+      if (!Array.isArray(room.IngredientItemIds) ||
+          (room.CraftingItemId !== null && typeof room.CraftingItemId !== "string") ||
+          !Number.isFinite(room.CompletedTime) || room.CompletedTime < 0)
+        return "This Decoration Workshop has an unsupported crafting record.";
+      if (occupied || room.CraftingItemId || room.IngredientItemIds.length || !zero(room, "CompletedTime"))
+        return "Finish and collect the craft or cancel it, then vacate the workshop before editing it.";
+    } else {
+      if (typeof room.newDwellerReady !== "boolean" || typeof room.onlyIncreaseHappiness !== "boolean")
+        return "This Radio Studio has unsupported settings.";
+      if (room.newDwellerReady) return "Collect the Radio Studio recruit in the game before editing it.";
+      if (occupied) return "Wait for the Radio Studio to go idle and vacate it before editing.";
+    }
+    return "";
+  }
+
   function roomStateReason(room, vault, workers, tasks, allowedSavedRoom) {
     if (!integer(room, "rushTask", -1, -1)) return "Finish the room's rush timer in the game before editing it.";
+    const service = serviceRooms.get(room.type);
+    if (service) return serviceStateReason(room, service);
     if (room.deadDwellers.length || room.dwellers.length > room.mergeLevel * 2 ||
         !room.dwellers.every(id => workerAvailable(id, workers, allowedSavedRoom)))
       return "This room has a deceased or unsupported worker assignment.";
@@ -425,6 +476,20 @@
       size:source.size + other.size, level:Math.max(source.level, other.level)};
   }
 
+  function mergeBlockReason(type) {
+    if (type === "BarberShop") return "Barbershop has a fixed six-column width.";
+    if (workshopTypes.has(type) || type === "DecorationFactory") return workshopMergeReason;
+    return "";
+  }
+
+  function mergeStateReason(first, second) {
+    if (first.type !== "Radio") return "";
+    if (first.level !== second.level) return "Radio Studios must be at the same level before merging.";
+    if (first.onlyIncreaseHappiness !== second.onlyIncreaseHappiness)
+      return "Set both Radio Studios to the same broadcast mode in the game before merging them.";
+    return "";
+  }
+
   function capacityRoom(destination) {
     return destination && {type:destination.type, level:destination.level, mergeLevel:destination.size};
   }
@@ -455,16 +520,18 @@
   function upgradeReason(entry, destination, vault, current) {
     const {room} = entry;
     const supportedClass = editableClass(room.type);
-    if (!supportedClass) return "Upgrades support " + editableRoomTypes;
-    const facility = supportedClass === "Facility";
-    if (room.class !== supportedClass || !integer(room, "level", 1, 3) ||
+    if (!supportedClass) return "Upgrades support " + upgradeableRoomTypes;
+    const limit = upgradeLimit(room.type);
+    if (room.class !== supportedClass || !integer(room, "level", 1, limit) ||
         room.roomOutline !== false || room.roomVisibility !== false)
       return "This room has an unsupported upgrade record.";
-    if (room.level === 3) return "This room is already at the maximum upgrade level.";
+    if (room.level === limit)
+      return room.type === "DecorationFactory" ? roomFactory.buildLevelReason("decoration", destination.level) :
+        "This room is already at the maximum upgrade level.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before upgrading rooms.";
-    if (!current.grid.reachable.has(entry) || room.power !== true || !ready(room) || !record(room.currentState))
-      return "The room must be connected, powered, and idle or working.";
-    if (facility && room.currentStateName !== "Idle") return "The facility must be idle before upgrading it.";
+    const layoutReason = layoutStateReason(room, entry, current.grid);
+    if (layoutReason) return layoutReason;
+    if (facilityTypes.has(room.type) && room.currentStateName !== "Idle") return "The facility must be idle before upgrading it.";
     if (room.type === "LivingQuarters" && (room.dwellers.length > 1 || !inactivePartnerships(room)))
       return "Finish active pairing in the Living Quarters before upgrading it.";
     if (typeof room.assignedDecoration !== "string" || !/^\.*$/.test(room.assignedDecoration))
@@ -487,20 +554,21 @@
       const reason = reasons.get(room.id);
       const entry = entries.get(room.id);
       const removeReason = reason || capacityReason([entry.room]);
-      const workshop = workshopTypes.has(room.type);
+      const mergeBlocked = mergeBlockReason(room.type);
       const mergeTargets = [];
       let blockedMerge = "";
-      if (!reason && !workshop) {
+      if (!reason && !mergeBlocked) {
         for (const other of rooms) {
           if (reasons.get(other.id) || other.type !== room.type || room.size + other.size > 3 || !touching(room, other)) continue;
           const destination = mergedRoom(room, other);
           if (mergeNeighbor(destination, rooms, new Set([room.id, other.id]))) continue;
-          const blocked = capacityReason([entry.room, entries.get(other.id).room], destination);
+          const otherRoom = entries.get(other.id).room;
+          const blocked = mergeStateReason(entry.room, otherRoom) || capacityReason([entry.room, otherRoom], destination);
           if (blocked) blockedMerge ||= blocked;
           else mergeTargets.push(other.id);
         }
       }
-      const mergeReason = workshop ? workshopMergeReason : reason || (mergeTargets.length ? "" : blockedMerge);
+      const mergeReason = mergeBlocked || reason || (mergeTargets.length ? "" : blockedMerge);
       const blockedUpgrade = upgradeReason(entry, {...room, level:room.level + 1}, save.vault, current);
       return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!removeReason, editReason:reason,
         mergeTargets, removeReason, mergeReason, canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
@@ -571,7 +639,7 @@
     const resources = save.vault.storage?.resources;
     requireValid(record(resources) && Object.keys(resources).length > 0, "The vault resource ledger is unavailable.");
     const room = roomFactory.createRoom({type, row, col, size, level}, counter + 1, Object.keys(resources));
-    const destination = describe(room, planner.width(plan), editableClass(room.type) ? "" : "Moves support " + editableRoomTypes);
+    const destination = describe(room, planner.width(plan), editableClass(room.type) ? "" : "Moves support " + movableRoomTypes);
     const excluded = new Set();
     checkPlacement(destination, terrain, grid);
     checkOverlap(destination, rooms, excluded);
@@ -589,7 +657,8 @@
   function selectEditable(layout, id, references, action) {
     const source = layout.rooms.find(room => room.id === id);
     requireValid(source, "Select a room in the current vault.");
-    requireValid(action !== "merge" || !workshopTypes.has(source.type), workshopMergeReason);
+    const mergeBlocked = action === "merge" && mergeBlockReason(source.type);
+    requireValid(!mergeBlocked, mergeBlocked);
     const entry = layout.grid.entries.find(({room}) => room.deserializeID === id);
     const reason = editReason(entry.room, source, references);
     requireValid(!reason, reason);
@@ -604,6 +673,8 @@
     requireValid(source.type === other.type && touching(source, other),
       "Choose an adjacent room of the same type on this floor.");
     requireValid(source.size + other.size <= 3, "A merged room can have at most three units.");
+    const mergeReason = mergeStateReason(entry.room, partner.room);
+    requireValid(!mergeReason, mergeReason);
     const destination = mergedRoom(source, other);
     requireValid(!mergeNeighbor(destination, current.rooms, new Set([roomId, otherId])),
       "The result would touch another room it can merge with.");

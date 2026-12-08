@@ -29,15 +29,15 @@
     weapon: {type:"WeaponFactory", class:"Crafting"},
     outfit: {type:"OutfitFactory", class:"Crafting"},
     theme: {type:"DesignFactory", class:"Crafting"},
-    barber: {type:"BarberShop", class:"Training", buildOnly:true},
+    barber: {type:"BarberShop", class:"Training", customRoomState:true},
     // Steam 2.7.0's upgraded Decoration Workshop prefabs are missing a machine animation.
-    decoration: {type:"DecorationFactory", class:"Crafting", buildOnly:true, playableMaxLevel:1},
-    radio: {type:"Radio", class:"Facility", buildOnly:true}
+    decoration: {type:"DecorationFactory", class:"Crafting", customRoomState:true, playableMaxLevel:1},
+    radio: {type:"Radio", class:"Facility", customRoomState:true}
   };
   const roomLabels = new Map(Object.entries(supported).map(([key, {type}]) => [type, planner.catalog[key].label]));
-  const editableRooms = Object.values(supported).filter(room => !room.buildOnly);
-  const editableTrainingTypes = Object.freeze(editableRooms.filter(room => room.class === "Training").map(room => room.type));
-  const editableWorkshopTypes = Object.freeze(editableRooms.filter(room => room.class === "Crafting").map(room => room.type));
+  const standardRooms = Object.values(supported).filter(room => !room.customRoomState);
+  const editableTrainingTypes = Object.freeze(standardRooms.filter(room => room.class === "Training").map(room => room.type));
+  const editableWorkshopTypes = Object.freeze(standardRooms.filter(room => room.class === "Crafting").map(room => room.type));
   const starterTypes = {Entrance:"entrance", Elevator:"elevator"};
   const epochTicks = 621355968000000000n;
   const location = room => "floor " + (room.row + 1) + ", column " + (room.col + 1);

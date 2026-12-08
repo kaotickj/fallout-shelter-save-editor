@@ -28,6 +28,8 @@ layout draft.
 Existing-vault moves support eligible powered production rooms, Medbays,
 Science Labs, SPECIAL training rooms, crafting workshops, Storage and Living
 Quarters in Normal Fallout Shelter 2.7.0, including merged and upgraded rooms.
+Idle [Barbershops, Decoration Workshops and Radio Studios](#edit-these-rooms-in-an-existing-vault)
+can also move, including while unpowered.
 The planner checks bounds, rocks, reserved terrain, overlaps and adjacent
 rooms that could merge.
 The moved room and any previously connected rooms must still have a route to
@@ -320,8 +322,7 @@ and apply the build before choosing **Save vault**.
 
 Each room starts empty. Barbershop has no customer, Decoration Workshop has
 no queued craft, and Radio Studio has no recruit ready. Assign dwellers and
-start activities in Fallout Shelter. In an existing save, these three rooms
-use **Build room**.
+start activities in Fallout Shelter.
 
 Blueprints can include level 2 and 3 Decoration Workshops. Playable builds
 are limited to level 1 on the tested Steam version. Level 3 crashed during
@@ -338,6 +339,42 @@ in both exports. The level 3 Radio Studio was size 3 in New Vault and size 2
 in the existing vault. All three rooms retained their positions, IDs,
 classes, sizes, levels and idle state. The Decoration Workshop stayed
 unpowered during these tests. The tests covered loading and persistence.
+
+### Edit these rooms in an existing vault
+
+Select **Vault planner → Edit existing vault**, choose an action and preview
+it. Apply the edit, then choose **Save vault**.
+
+| Room | Supported edits |
+| --- | --- |
+| Barbershop | Move or remove at either level. Upgrade from level 1 to 2. |
+| Decoration Workshop | Move or remove at level 1. |
+| Radio Studio | Move, merge, upgrade through level 3, or remove. |
+
+Vacate the room and let it go idle before editing. Finish any Barbershop
+customization, collect or cancel any Decoration Workshop craft, and collect
+any waiting Radio Studio recruit. The planner checks the layout for each
+edit. Merge and removal also check for saved dweller, happiness event and
+objective references.
+
+Merge adjacent Radio Studios at the same level and in the same broadcast
+mode. Their total size can be at most three units. The merged room keeps
+the selected room's ID and broadcast mode.
+
+Four Chromium exports from the same game-saved Normal vault passed **Save &
+Exit**, a fresh-process reload, and another **Save & Exit** in offline Steam
+build 25639016.
+
+| Edit | Game result after reload |
+| --- | --- |
+| Move | The Barbershop and Decoration Workshop moved to floor 3. Both Radio Studios moved to floor 4. All four rooms kept their IDs, sizes and levels. |
+| Merge | Two single-width level-2 Radio Studios became one double-width level-2 room with the selected ID and broadcast mode. |
+| Upgrade | The Barbershop advanced from level 1 to 2 and the selected Radio Studio from level 2 to 3. Their positions, sizes and IDs persisted. |
+| Remove | The Barbershop, Decoration Workshop and both Radio Studios stayed absent. |
+
+All four exports preserved the vault's utility rooms, original resident
+assignments, waiting queue, Caps, inventory and terrain. Energy and room
+power changed during native simulation.
 
 ## Crafting workshops
 
