@@ -74,7 +74,7 @@ app.controller("seasonController", function ($scope) {
   function vaultContext() { return $scope.fileName && $scope.save ? $scope.save : null; }
   function refresh() {
     try {
-      $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog, $scope.season.operationId);
+      $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog, $scope.season.operationId, $scope.fileName);
     } catch (error) {
       $scope.seasonReport = seasonOps.inspect(null, null, null, seasonCatalog);
       $scope.seasonReport.issues.push("Could not inspect this profile: " + error.message);

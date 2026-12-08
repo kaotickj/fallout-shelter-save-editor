@@ -54,8 +54,8 @@ function room(save, id) {
   const before = codec.stringify(save);
   const inspected = edits.inspect(save);
   assert.deepEqual(inspected.buildOptions.map(item => item.type).sort(),
-    ["bottler", "diner", "elevator", "garden", "living", "medbay", "power", "purification",
-      "reactor", "science", "storage", "water", ...trainingRooms.map(([type]) => type),
+    ["barber", "bottler", "decoration", "diner", "elevator", "garden", "living", "medbay", "power", "purification",
+      "radio", "reactor", "science", "storage", "water", ...trainingRooms.map(([type]) => type),
       ...workshops.map(([type]) => type)].sort());
   assert.ok(inspected.roomEdits[8].canRemove);
   assert.ok(!inspected.roomEdits[3].canRemove);
@@ -89,6 +89,56 @@ function room(save, id) {
   assert.equal(removed.after, codec.stringify(expected), "removal splices only the selected room");
   assert.equal(removed.source.id, 8);
   assert.equal(codec.stringify(save), before, "previews never mutate the original save");
+}
+
+{
+  const save = fixture();
+  const before = codec.stringify(save);
+  const {buildOptions} = edits.inspect(save);
+  const cases = [
+    [{type:"barber", label:"Barbershop", minSize:2, maxSize:2, maxLevel:2},
+      {type:"BarberShop", class:"Training", slots:[], dwellerWithPendingCompleteTraining:[]}],
+    [{type:"decoration", label:"Decoration workshop", minSize:3, maxSize:3, maxLevel:1},
+      {type:"DecorationFactory", class:"Crafting", IngredientItemIds:[], CraftingItemId:null, CompletedTime:0}],
+    [{type:"radio", label:"Radio studio", minSize:1, maxSize:3, maxLevel:3},
+      {type:"Radio", class:"Facility", newDwellerReady:false, onlyIncreaseHappiness:false}]
+  ];
+  for (const [option, fields] of cases) {
+    const {type, label, minSize, maxSize, maxLevel} = option;
+    assert.deepEqual(buildOptions.find(item => item.type === type), option);
+    for (const [size, level] of [[minSize, 1], [maxSize, maxLevel]]) {
+      const result = edits.prepareBuild(save, {...build, type, size, level});
+      const expected = codec.parse(edits.prepareBuild(save, {...build, size, level}).after);
+      Object.assign(room(expected, 11), fields);
+      assert.equal(result.before, before);
+      assert.equal(result.after, codec.stringify(expected), `${type} adds only the new room and advances its allocator`);
+      assert.deepEqual([result.destination.type, result.destination.label, result.destination.width, result.destination.level],
+        [fields.type, label, size * 3, level]);
+
+      const built = codec.parse(result.after);
+      const inspected = edits.inspect(built);
+      assert.equal(inspected.rooms.find(item => item.id === 11).movable, false);
+      const {canMerge, canUpgrade, canRemove} = inspected.roomEdits[11];
+      assert.deepEqual([canMerge, canUpgrade, canRemove], [false, false, false]);
+      assert.throws(() => edits.prepare(built, 11, 2, 10), /Moves support/);
+      assert.throws(() => edits.prepareMerge(built, 11, 9), /eligible room/);
+      assert.throws(() => edits.prepareUpgrade(built, 11), /Upgrades support/);
+      assert.throws(() => edits.prepareRemove(built, 11), /eligible room/);
+    }
+    assert.throws(() => edits.prepareBuild(save, {...build, type, size:minSize - 1, level:1}), /size and upgrade level/);
+    assert.throws(() => edits.prepareBuild(save, {...build, type, size:maxSize + 1, level:1}), /size and upgrade level/);
+  }
+  for (const level of [2, 3]) {
+    assert.throws(() => edits.prepareBuild(save, {...build, type:"decoration", size:3, level}),
+      /Playable export supports this room at level 1 on Steam 2\.7\.0/);
+  }
+  assert.throws(() => edits.prepareBuild(save, {...build, type:"barber", size:2, level:3}), /size and upgrade level/);
+  assert.throws(() => edits.prepareBuild(save, {...build, type:"decoration", size:3, level:4}), /size and upgrade level/);
+  assert.throws(() => edits.prepareBuild(save, {...build, type:"radio", size:1, level:4}), /size and upgrade level/);
+  const radio = edits.prepareBuild(save, {...build, type:"radio", size:1, level:1});
+  assert.throws(() => edits.prepareBuild(codec.parse(radio.after),
+    {...build, type:"radio", col:13, size:1, level:1}), /touch a room it can merge with/);
+  assert.equal(codec.stringify(save), before, "room build previews preserve the original vault");
 }
 
 {

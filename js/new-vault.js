@@ -28,19 +28,30 @@
     game: {type:"Casino", class:"Training"},
     weapon: {type:"WeaponFactory", class:"Crafting"},
     outfit: {type:"OutfitFactory", class:"Crafting"},
-    theme: {type:"DesignFactory", class:"Crafting"}
+    theme: {type:"DesignFactory", class:"Crafting"},
+    barber: {type:"BarberShop", class:"Training", buildOnly:true},
+    // Steam 2.7.0's upgraded Decoration Workshop prefabs are missing a machine animation.
+    decoration: {type:"DecorationFactory", class:"Crafting", buildOnly:true, playableMaxLevel:1},
+    radio: {type:"Radio", class:"Facility", buildOnly:true}
   };
   const roomLabels = new Map(Object.entries(supported).map(([key, {type}]) => [type, planner.catalog[key].label]));
-  const trainingTypes = Object.freeze(Object.values(supported).filter(room => room.class === "Training").map(room => room.type));
-  const workshopTypes = Object.freeze(Object.values(supported).filter(room => room.class === "Crafting").map(room => room.type));
+  const editableRooms = Object.values(supported).filter(room => !room.buildOnly);
+  const editableTrainingTypes = Object.freeze(editableRooms.filter(room => room.class === "Training").map(room => room.type));
+  const editableWorkshopTypes = Object.freeze(editableRooms.filter(room => room.class === "Crafting").map(room => room.type));
   const starterTypes = {Entrance:"entrance", Elevator:"elevator"};
   const epochTicks = 621355968000000000n;
   const location = room => "floor " + (room.row + 1) + ", column " + (room.col + 1);
   const placementKey = room => room.type + ":" + room.row + ":" + room.col;
   const tileKey = (row, col) => row * planner.cols + col;
+  const buildMaxLevel = type => supported[type].playableMaxLevel ?? planner.catalog[type].maxLevel;
 
   function requireValid(condition, message) {
     if (!condition) throw new Error(message);
+  }
+
+  function buildLevelReason(type, level) {
+    const limit = buildMaxLevel(type);
+    return level > limit ? "Playable export supports this room at level " + limit + " on Steam 2.7.0." : "";
   }
 
   function starter(text) {
@@ -105,6 +116,10 @@
       for (const room of additions) {
         const warn = message => issues.push({roomId:room.id, message});
         if (!Object.hasOwn(supported, room.type)) warn("Available in blueprints only.");
+        else {
+          const levelReason = buildLevelReason(room.type, room.level);
+          if (levelReason) warn(levelReason);
+        }
         const width = planner.width(room);
         const crossed = new Set();
         for (let col = room.col; col < room.col + width; col++) {
@@ -158,6 +173,9 @@
     } else if (room.type === "living") {
       record.partners = [];
       record.children = [];
+    } else if (room.type === "radio") {
+      record.newDwellerReady = false;
+      record.onlyIncreaseHappiness = false;
     } else if (room.type === "elevator") {
       record.withHole = false;
     }
@@ -225,8 +243,10 @@
     compile,
     createRoom,
     roomLabel: type => roomLabels.get(type),
-    trainingTypes,
-    workshopTypes,
+    editableTrainingTypes,
+    editableWorkshopTypes,
+    buildMaxLevel,
+    buildLevelReason,
     buildTypes: Object.freeze(Object.keys(supported))
   });
 }));

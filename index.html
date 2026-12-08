@@ -1460,7 +1460,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
       <div ng-show="season.view === 'Pass rewards'">
         <h3 class="section-heading">Pass rewards</h3>
-        <p>Reward claims are recorded per vault. Seasonal rank, challenge claims and pass reward delivery are separate. Eligibility and delivery are decided in game.</p>
+        <p>Reward claims are recorded per vault. {{seasonReport.summary.rewardSlot ? 'Status shown for Vault' + seasonReport.summary.rewardSlot + '.' : 'Open a file named Vault1 through Vault4 to see its slot status.'}} Eligibility and delivery are decided in game.</p>
         <div ng-repeat="track in ['free','premium']">
           <h4>{{track === 'free' ? 'Free track' : 'Premium track'}}</h4>
           <div class="inventory-scroll" role="region" ng-attr-aria-label="{{track === 'free' ? 'Free' : 'Premium'}} pass rewards" tabindex="0">

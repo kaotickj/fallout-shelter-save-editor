@@ -54,7 +54,7 @@ function fixtures(){
     schemaVersion:2,currentSeason:season,saveTime:"__synthetic_spd_ticks__",currentLevel:2,currentTokens:0,
     allSeasonChallenges:challenges,
     completed:[],claimed:[],
-    seasonsData:{[season]:{freeRewardsList:[{levelRequired:1,claimedList:[0,3]}],premiumRewardsList:[{levelRequired:1,claimedList:[1]}],maxRankAchieved:2}},
+    seasonsData:{[season]:{freeRewardsList:[{levelRequired:1,claimedList:[0,3]},{levelRequired:2,claimedList:[2]}],premiumRewardsList:[{levelRequired:1,claimedList:[1]}],maxRankAchieved:2}},
     syntheticPreservation:{integer:"__synthetic_large_integer__",fraction:"__synthetic_fraction__",text:"Synthetic companion: Café 测试 😀",array:["__synthetic_large_integer__",3]}
   };
   const flags={season:{id:season,type:0},syntheticPreservation:{integer:"__synthetic_large_integer__",text:"Synthetic flags only"}};
@@ -179,6 +179,28 @@ async function reviewPanels(page,width){
   assert.match(await free.innerText(),/Vault\s*4/);
   assert.match(await premium.innerText(),/Vault\s*2/);
   assert.doesNotMatch(await premium.innerText(),/Vault\s*4/);
+  await page.getByRole("button",{name:"Challenges",exact:true}).click();
+}
+async function reviewRewardSlots(page,vaultText) {
+  for (const [filename,slot,freeRankOne,freeRankTwo,premium] of [
+    ["Vault1.sav",1,"Claimed","Eligibility unknown","Eligibility unknown"],
+    ["Vault2.sav",2,"Eligibility unknown","Eligibility unknown","Claimed"],
+    ["Vault3.sav",3,"Eligibility unknown","Claimed","Eligibility unknown"],
+    ["RenamedVault.sav",null,"Vault slot unknown","Vault slot unknown","Vault slot unknown"],
+    ["Vault4.sav",4,"Claimed","Eligibility unknown","Eligibility unknown"]
+  ]) {
+    await inputVault(page,filename,vaultText);
+    await openSeason(page);
+    await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+    const statusLabel=slot ? "Status shown for Vault"+slot+"." : "Open a file named Vault1 through Vault4";
+    await page.getByText(statusLabel,{exact:false}).waitFor();
+    const free=page.getByRole("region",{name:"Free pass rewards",exact:true}).locator("tbody tr");
+    const premiumRows=page.getByRole("region",{name:"Premium pass rewards",exact:true}).locator("tbody tr");
+    assert.equal((await free.nth(0).locator(".season-meta").textContent()).trim(),freeRankOne,filename);
+    assert.equal((await free.nth(1).locator(".season-meta").textContent()).trim(),freeRankTwo,filename);
+    assert.equal((await premiumRows.first().locator(".season-meta").textContent()).trim(),premium,filename);
+    assert.match(await free.nth(0).innerText(),/Vault1, Vault4/,"recorded claims still list all matching slots");
+  }
   await page.getByRole("button",{name:"Challenges",exact:true}).click();
 }
 async function selectOperation(page,operation){
@@ -307,6 +329,7 @@ async function main(){
       await blocked(page,"unacknowledged context");
       assert.equal(await page.locator("#season-context-confirm").isDisabled(),false,"Supported synthetic context should permit explicit acknowledgement");
       await reviewPanels(page,width);
+      if(width===1440)await reviewRewardSlots(page,vaultText);
       await prepare(page,49);
       await verifyCompanionDownload(page,profileText,49);
       await noOverflow(page,width+"px prepared companion");
