@@ -53,7 +53,7 @@ function runSeasonTests(ops, catalog, codec, assert) {
   assert.equal(catalog.rewards.premium.length, 25);
 
   var state = fixture(), original = codec.stringify(state.profile), vaultOriginal = codec.stringify(state.vault), flagsOriginal = codec.stringify(state.nvf);
-  var view = ops.inspect(state.profile, state.vault, state.nvf, catalog);
+  var view = ops.inspect(state.profile, state.vault, state.nvf, catalog, undefined, "Vault4.sav");
   assert.equal(view.supported, true);
   assert.equal(view.edit.ok, true, view.edit.reasons.join(" "));
   assert.equal(view.challenges.length, 32);
@@ -73,6 +73,27 @@ function runSeasonTests(ops, catalog, codec, assert) {
   assert.deepEqual(view.rewards.premium[0].claimedSlots, [1]);
   assert.equal(view.rewards.premium[0].status, "Eligibility unknown");
   assert.equal(view.rewards.free.find(function (reward) { return reward.levelRequired > 2; }).status, "Locked by rank");
+  assert.equal(view.summary.rewardSlot, 4);
+  for (var slot of [1, 2, 3, 4]) {
+    var slotState = fixture();
+    var rewardRecord = slotState.profile.seasonsData[season];
+    rewardRecord.freeRewardsList[0].claimedList = [slot - 1];
+    rewardRecord.premiumRewardsList[0].claimedList = [(slot % 4)];
+    var namedRewards = ops.inspect(slotState.profile, slotState.vault, slotState.nvf, catalog, undefined, "Vault" + slot + ".sav");
+    assert.equal(namedRewards.summary.rewardSlot, slot);
+    assert.equal(namedRewards.rewards.free[0].status, "Claimed");
+    assert.equal(namedRewards.rewards.free[0].claimText, "Claimed in Vault" + slot);
+    assert.equal(namedRewards.rewards.premium[0].status, "Eligibility unknown");
+    assert.equal(namedRewards.summary.testedSlot, 4, "display does not change the qualified write context");
+  }
+  for (var filename of [undefined, "renamed.sav", "Vault14.sav", "Vault4-extra.sav"]) {
+    var unknownSlot = ops.inspect(state.profile, state.vault, state.nvf, catalog, undefined, filename);
+    assert.equal(unknownSlot.summary.rewardSlot, null);
+    assert.equal(unknownSlot.rewards.free[0].status, "Vault slot unknown");
+    assert.equal(unknownSlot.rewards.free[0].claimText, "Claimed in Vault1, Vault4");
+  }
+  assert.equal(ops.inspect(state.profile, null, state.nvf, catalog, undefined, "Vault4.sav").summary.rewardSlot, null);
+  assert.equal(ops.inspect(state.profile, state.vault, state.nvf, catalog, undefined, "vault2.sav.bkp").rewards.premium[0].status, "Claimed");
   assert.equal(view.events[0].status, "Claimed");
   assert.equal(view.events[0].quests[3].status, "Completed");
   assert.equal(view.events[1].status, "Recorded current event");

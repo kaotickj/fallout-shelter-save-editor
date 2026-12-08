@@ -52,9 +52,12 @@ function appendExpected(save, room, dwellers = []) {
     record.storage = {resources:zeros, bonus:zeros};
     record.numberOfProductionCycle = 0;
     record.ExperienceRewardIsDirty = false;
-  } else {
+  } else if (room.type === "living") {
     record.partners = [];
     record.children = [];
+  } else if (room.type === "radio") {
+    record.newDwellerReady = false;
+    record.onlyIncreaseHappiness = false;
   }
   save.vault.rooms.push(record);
   return id;

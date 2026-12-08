@@ -19,6 +19,17 @@ const trainingRooms = [
 const workshops = [
   ["weapon", "WeaponFactory"], ["outfit", "OutfitFactory"], ["theme", "DesignFactory"]
 ];
+const additionalRooms = [
+  ["barber", [2], [1, 2], {
+    type:"BarberShop", class:"Training", slots:[], dwellerWithPendingCompleteTraining:[]
+  }],
+  ["decoration", [3], [1], {
+    type:"DecorationFactory", class:"Crafting", IngredientItemIds:[], CraftingItemId:null, CompletedTime:0
+  }],
+  ["radio", [1, 2, 3], [1, 2, 3], {
+    type:"Radio", class:"Facility", newDwellerReady:false, onlyIncreaseHappiness:false
+  }]
+];
 const date = new Date("2026-12-04T16:48:00.000Z");
 const options = {vaultNumber:"123", slot:3, date};
 const add = (plan, type, row, col, size = 1, level = 1) =>
@@ -81,7 +92,8 @@ assert.deepEqual(newVault.buildTypes, [
   "elevator", "living", "power", "diner", "water", "storage",
   "reactor", "garden", "purification", "bottler", "medbay", "science",
   ...trainingRooms.map(([draftType]) => draftType),
-  ...workshops.map(([draftType]) => draftType)
+  ...workshops.map(([draftType]) => draftType),
+  ...additionalRooms.map(([draftType]) => draftType)
 ]);
 
 for (const [draftType, nativeType] of Object.entries({
@@ -160,6 +172,38 @@ for (const [draftType, type] of workshops) {
   assert.throws(() => add(starterPlan, draftType, 0, 18, 3), /extend beyond the planning grid/);
 }
 
+for (const [draftType, sizes, levels, fields] of additionalRooms) {
+  for (const size of sizes) {
+    for (const level of levels) {
+      const layout = add(starterPlan, draftType, 0, 10, size, level);
+      const compiled = normal(planner.decode(JSON.stringify(layout))).save;
+      const expected = normal(add(starterPlan, "storage", 0, 10, size, level)).save;
+      Object.assign(expected.vault.rooms[5], fields);
+      assert.equal(codec.stringify(compiled), codec.stringify(expected),
+        `${draftType} adds exactly one idle native room at size ${size} and level ${level}`);
+    }
+  }
+  assert.throws(() => add(starterPlan, draftType, 0, 10, sizes[0] - 1), /room size or upgrade level/);
+  assert.throws(() => add(starterPlan, draftType, 0, 10, sizes.at(-1) + 1), /room size or upgrade level/);
+}
+for (const level of [2, 3]) {
+  const layout = add(starterPlan, "decoration", 0, 10, 3, level);
+  const blueprint = JSON.stringify(layout);
+  const decoded = planner.decode(blueprint);
+  assert.equal(JSON.stringify(decoded), blueprint, `Decoration Workshop level ${level} round-trips as a blueprint`);
+  assert.deepEqual(newVault.layoutRules(text).review(decoded).issues, [{
+    roomId:5, message:"Playable export supports this room at level 1 on Steam 2.7.0."
+  }]);
+  assert.throws(() => normal(decoded), /Decoration workshop.*Playable export supports this room at level 1/);
+}
+assert.throws(() => add(starterPlan, "barber", 0, 10, 2, 3), /room size or upgrade level/);
+assert.throws(() => add(starterPlan, "decoration", 0, 10, 3, 4), /room size or upgrade level/);
+assert.throws(() => add(starterPlan, "radio", 0, 10, 1, 4), /room size or upgrade level/);
+const adjacentRadio = add(add(starterPlan, "radio", 0, 10), "radio", 0, 13);
+assert.throws(() => normal(adjacentRadio), /same type and level/);
+const mergedRadio = planner.edit(adjacentRadio, {action:"merge", id:5, other:6});
+assert.equal(normal(mergedRadio).save.vault.rooms[5].mergeLevel, 2);
+
 const adjacentTraining = add(add(starterPlan, "weight", 0, 10, 1, 2), "weight", 0, 13, 2, 2);
 assert.throws(() => normal(adjacentTraining), /same type and level/);
 const [first, second] = adjacentTraining.rooms.filter(room => room.type === "weight");
@@ -192,4 +236,4 @@ const coversElevator = add(moved, "living", 1, 7);
 const warnings = rules.review(coversElevator).issues;
 assert(warnings.some(issue => issue.roomId === null && /floor 2/.test(issue.message)));
 assert(warnings.some(issue => issue.roomId === 3 && /covers a required starter elevator/i.test(issue.message)));
-console.log("PASS: exact new-vault exports, native training and workshop records, starter state and placement guards");
+console.log("PASS: exact new-vault room exports, starter state and placement guards");

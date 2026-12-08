@@ -206,7 +206,7 @@ var seasonOps = (function () {
       return row;
     });
   }
-  function rewardRows(profile, catalog, joined, track, issues) {
+  function rewardRows(profile, catalog, joined, track, issues, vaultSlot) {
     var season = joined && object(profile.seasonsData) && object(profile.seasonsData[SEASON]) ? profile.seasonsData[SEASON] : null;
     var saved = season && season[track + "RewardsList"], records = new Map(), duplicate = new Set(), validRanks = true;
     if (joined && !Array.isArray(saved)) add(issues, "The " + track + " reward claim list is absent or unsupported.");
@@ -236,7 +236,10 @@ var seasonOps = (function () {
       row.claimedSlots = Array.from(slots);
       row.claimText = row.claimedSlots.length ? "Claimed in " + row.claimedSlots.map(function (slot) { return "Vault" + (slot + 1); }).join(", ") : "No recorded vault claims";
       var rank = exact(profile, "currentLevel");
-      row.status = slots.has(3) ? "Claimed" : rank === null ? "Unknown" : rank < BigInt(definition.levelRequired) ? "Locked by rank" : "Eligibility unknown";
+      if (vaultSlot !== null && slots.has(vaultSlot - 1)) row.status = "Claimed";
+      else if (rank !== null && rank < BigInt(definition.levelRequired)) row.status = "Locked by rank";
+      else if (vaultSlot === null) row.status = "Vault slot unknown";
+      else if (rank !== null) row.status = "Eligibility unknown";
       return row;
     });
   }
@@ -274,8 +277,12 @@ var seasonOps = (function () {
       return row;
     });
   }
-  function inspect(profile, vault, nvf, catalog, objectiveId = DEFAULT_OPERATION) {
+  function inspect(profile, vault, nvf, catalog, objectiveId = DEFAULT_OPERATION, vaultFilename) {
     var operation = operationFor(objectiveId);
+    // Reward claims use zero-based slots. The imported filename supplies the
+    // display context without changing the qualified challenge export slot.
+    var slotName = vault && typeof vaultFilename === "string" && /^Vault([1-4])\.(?:sav(?:\.bkp)?|bkp|json)$/i.exec(vaultFilename);
+    var rewardSlot = slotName ? Number(slotName[1]) : null;
     var issues = [], validCatalog = catalogOK(catalog), joined = profileMatches(profile, catalog), vaultJoined = vaultMatches(vault, catalog);
     if (!validCatalog) add(issues, "The qualified Enclave catalog is unavailable.");
     if (profile && !joined) add(issues, "The seasonal profile's schema or current season is unsupported; catalog progress and claims are not joined.");
@@ -294,7 +301,7 @@ var seasonOps = (function () {
       seasonTitle:validCatalog && (!profile || joined) ? catalog.season.title : null, schemaVersion:integerText(profile, "schemaVersion"), appVersion:version(vault),
       rank:joined ? integerText(profile, "currentLevel") : null, tokens:joined ? integerText(profile, "currentTokens") : null,
       saveTime:saved === null ? null : saved.toString(), vaultSaveTime:vaultSaved === null ? null : vaultSaved.toString(), pairGapSeconds:gap,
-      testedBuild:validCatalog ? catalog.support.steamBuild : null, testedSlot:validCatalog ? catalog.support.vaultSlot : null,
+      testedBuild:validCatalog ? catalog.support.steamBuild : null, testedSlot:validCatalog ? catalog.support.vaultSlot : null, rewardSlot:rewardSlot,
       pendingCount:pendingSummary ? pendingSummary.size : null,
       claimedCount:claimedSummary ? claimedSummary.size : null},
       challenges:[], rewards:{free:[], premium:[]}, events:[], edit:{ok:!reasons.length, reasons:reasons,
@@ -303,8 +310,8 @@ var seasonOps = (function () {
         oneAway:operation.oneAway, action:operation.action}};
     if (validCatalog) {
       result.challenges = challengeRows(profile, catalog, joined, issues);
-      result.rewards.free = rewardRows(profile, catalog, joined, "free", issues);
-      result.rewards.premium = rewardRows(profile, catalog, joined, "premium", issues);
+      result.rewards.free = rewardRows(profile, catalog, joined, "free", issues, rewardSlot);
+      result.rewards.premium = rewardRows(profile, catalog, joined, "premium", issues, rewardSlot);
       result.events = eventRows(vault, catalog, vaultJoined, issues);
     }
     return result;

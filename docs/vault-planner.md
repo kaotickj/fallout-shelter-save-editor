@@ -51,13 +51,14 @@ Open **Vault planner → Edit existing vault** and choose an **Action**. The
 preview marks the affected footprint. Apply the edit to record one Undo step,
 then select **Save vault** to download the encrypted save.
 
-- **Build room** places any of the 22 types supported by New Vault. Choose
+- **Build room** places any of the 25 types supported by New Vault. Choose
   Elevator, Living Quarters, Storage, Power Generator, Diner, Water Treatment,
   Nuclear Reactor, Garden, Water Purification, Nuka-Cola Bottler, Medbay,
   Science Lab, one of the seven [SPECIAL training rooms](#special-training-rooms),
-  or a [crafting workshop](#crafting-workshops). Choose a location and the
-  size and level supported by the room type. Each new room receives a new
-  room ID.
+  a [crafting workshop](#crafting-workshops), or a [Barbershop, Decoration
+  Workshop or Radio Studio](#barbershop-decoration-workshop-and-radio-studio).
+  Choose a location and the size and level supported by the room type. Each
+  new room receives a new room ID.
 - **Merge rooms** combines two adjacent, empty rooms of the same supported
   type and at most three units in total. The merged room uses the higher
   upgrade level and keeps the selected room's ID, which is shown in the preview.
@@ -178,7 +179,9 @@ through the reload.
    Water Treatment, Nuclear Reactors, Gardens, Water Purification, Nuka-Cola
    Bottlers, Medbays, Science Labs and all seven [SPECIAL training rooms](#special-training-rooms).
    [Crafting workshops](#crafting-workshops) also support levels 1–3 and have
-   a fixed size of three.
+   a fixed size of three. See [Barbershop, Decoration Workshop and Radio
+   Studio](#barbershop-decoration-workshop-and-radio-studio) for their size
+   and level ranges.
    When neighbors of the same type and level have a combined size of three or
    less, merge them in the plan or separate them before exporting. Avoid rocks
    and the reserved area to the left of the entrance.
@@ -302,6 +305,39 @@ Two more Chromium downloads moved or upgraded a staffed Fitness Room from a
 native save with active Endurance training. Both kept the original trainee,
 training slot and task ID through the same save and reload checks. Endurance
 training progress increased in both cases.
+
+## Barbershop, Decoration Workshop and Radio Studio
+
+Add these rooms in **New Vault** and choose **Download playable vault**. In a
+loaded Normal vault, choose **Edit existing vault → Build room**, then preview
+and apply the build before choosing **Save vault**.
+
+| Room | Size in room units | Build level |
+| --- | ---: | ---: |
+| Barbershop | 2 | 1–2 |
+| Decoration Workshop | 3 | 1 |
+| Radio Studio | 1–3 | 1–3 |
+
+Each room starts empty. Barbershop has no customer, Decoration Workshop has
+no queued craft, and Radio Studio has no recruit ready. Assign dwellers and
+start activities in Fallout Shelter. In an existing save, these three rooms
+use **Build room**.
+
+Blueprints can include level 2 and 3 Decoration Workshops. Playable builds
+are limited to level 1 on the tested Steam version. Level 3 crashed during
+loading in Steam build 25639016 because its wheel-machine animation was
+missing. Level 2 has the same missing animation reference in that build.
+The level 1 room displays its controls and persists in the save. Its surface
+renders magenta. This Steam build ships the room with empty material
+references and omits it from the in-game build menu.
+
+Both Chromium exports passed an in-game save and exit, a fresh-process
+reload, and another save and exit in offline Steam build 25639016. The
+Barbershop was size 2 at level 2 and the Decoration Workshop size 3 at level 1
+in both exports. The level 3 Radio Studio was size 3 in New Vault and size 2
+in the existing vault. All three rooms retained their positions, IDs,
+classes, sizes, levels and idle state. The Decoration Workshop stayed
+unpowered during these tests. The tests covered loading and persistence.
 
 ## Crafting workshops
 

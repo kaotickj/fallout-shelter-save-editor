@@ -14,7 +14,7 @@ The reader distinguishes **Claimed**, **Ready to claim**, and saved progress. Pe
 
 The power-within-one-minute challenge has no saved rolling accumulator. Its target and recorded status can be shown, but its current live progress cannot be reconstructed. Unsupported seasons and inconsistent records are shown as unknown or diagnostic information, not joined silently to the known season.
 
-Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). Rank, challenge claims and pass reward delivery are different records. The viewer does not verify purchases or grant items.
+Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The viewer does not verify purchases or grant items.
 
 ## Guarded challenge adjustments
 

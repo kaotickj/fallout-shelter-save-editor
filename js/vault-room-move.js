@@ -23,15 +23,15 @@
   ]);
   const consumableTypes = new Set(["MedBay", "ScienceLab"]);
   const facilityTypes = new Set(["LivingQuarters", "Storage"]);
-  const trainingTypes = new Set(roomFactory?.trainingTypes);
-  const workshopTypes = new Set(roomFactory?.workshopTypes);
+  const trainingTypes = new Set(roomFactory?.editableTrainingTypes);
+  const workshopTypes = new Set(roomFactory?.editableWorkshopTypes);
   const editableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, crafting workshops, Storage and Living Quarters.";
   const workshopMergeReason = "Crafting workshops have a fixed nine-column width.";
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
   const buildOptions = Object.freeze((roomFactory?.buildTypes || []).map(type => {
-    const {minSize = 1, maxSize, maxLevel} = planner.catalog[type];
-    return Object.freeze({type, label:planner.optionLabel(type), minSize, maxSize, maxLevel});
+    const {minSize = 1, maxSize} = planner.catalog[type];
+    return Object.freeze({type, label:planner.optionLabel(type), minSize, maxSize, maxLevel:roomFactory.buildMaxLevel(type)});
   }));
   const roomFields = [
     "emergencyDone", "type", "class", "mergeLevel", "row", "col", "power", "roomHealth", "mrHandyList",
@@ -559,8 +559,10 @@
     requireValid(option, "Select a supported room type to build.");
     const {type, row, col, size, level} = plan;
     requireValid(Number.isInteger(size) && size >= option.minSize && size <= option.maxSize &&
-      Number.isInteger(level) && level >= 1 && level <= option.maxLevel,
+      Number.isInteger(level) && level >= 1 && level <= planner.catalog[type].maxLevel,
       "Choose a supported room size and upgrade level.");
+    const levelReason = roomFactory.buildLevelReason(type, level);
+    requireValid(!levelReason, levelReason);
     requireValid(save.vault.emergencyData?.active === false, "Resolve the vault incident in the game before building rooms.");
     const counter = save.constructMgr?.roomDeserializeID;
     requireValid(integer(save.constructMgr, "roomDeserializeID", 0, Number.MAX_SAFE_INTEGER - 1) &&
