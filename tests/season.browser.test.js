@@ -23,6 +23,8 @@ const editCases=[
 ];
 const feverEdition="UltraciteFever_27_03";
 const feverBuild={id:"UC_BuildRooms",title:"Build rooms",counter:"acceptedRoom",start:2,goal:30,oneAway:"Leave one room build remaining"};
+const feverUpgrade={id:"UC_UpgradeRooms",title:"Upgrade rooms",counter:"acceptedRoom",start:2,goal:5,oneAway:"Leave one room upgrade remaining"};
+const feverCases=[feverBuild,feverUpgrade];
 const feverCatalogs=new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8")+
   "\nreturn ultraciteSeasonCatalogs;")();
 const numericTokens={
@@ -259,7 +261,7 @@ async function unchangedOriginals(page,profileOriginal,flagsOriginal){
   await openSeason(page);
 }
 
-async function exportUltraciteBuildRooms(page,{vault,profile,flags}){
+async function loadFeverWriter(page,{vault,profile,flags}){
   await inputVaultBytes(page,"Vault4.sav",vault);
   await openSeason(page);
   await page.getByRole("button",{name:"Challenges",exact:true}).click();
@@ -267,37 +269,53 @@ async function exportUltraciteBuildRooms(page,{vault,profile,flags}){
   await inputCompanionBytes(page,"flags","nvf.dat",flags);
   const picker=page.locator("#season-operation");
   const options=(await picker.locator("option").allTextContents()).map(text=>text.trim());
-  assert.deepEqual(options,[feverBuild.title],"only Build rooms appears for the rerun");
-  assert.equal((await picker.inputValue()).split(":").at(-1),feverBuild.id,"Build rooms is selected by default");
-  const progress=page.locator(`[data-season-challenge="${feverBuild.id}"] .season-progress`);
-  assert.equal((await progress.innerText()).trim(),"2 / 30");
-  await blocked(page,"Ultracite Fever requires explicit acknowledgement",feverBuild);
-  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"matched Fever files should enable acknowledgement");
+  assert.deepEqual(options,feverCases.map(operation=>operation.title),"only qualified operations appear for the rerun");
+}
 
+async function exportFeverTargets(page,profile,operation){
+  const progress=page.locator(`[data-season-challenge="${operation.id}"] .season-progress`);
+  const originalProgress=`${operation.start} / ${operation.goal}`;
+  assert.equal((await progress.innerText()).trim(),originalProgress);
+  await blocked(page,"Ultracite Fever requires explicit acknowledgement",operation);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"qualified Fever files should enable acknowledgement");
   const original=await decryptedText(page,profile.toString("utf8").replace(/^\uFEFF/,"").trim());
   async function exportTarget(target){
-    await prepare(page,target,feverBuild);
+    await prepare(page,target,operation);
     const bytes=await downloadBytes(page,exportButton(page),"spd-edited.dat");
     const text=bytes.toString("utf8");
     assert.ok(/^[A-Za-z0-9+/]+={0,2}$/.test(text),"Fever export must be encrypted base64 text");
     const actual=canonical(await decryptedText(page,text));
     // Use a boolean assertion so an error cannot print a private profile.
-    assert.ok(actual===changedProfile(original,target,feverBuild),"Fever export changes only UC_BuildRooms r1.acceptedRoom");
-    assert.equal((await progress.innerText()).trim(),"2 / 30","export keeps the original challenge in the reader");
+    assert.ok(actual===changedProfile(original,target,operation),`Fever export changes only ${operation.id} r1.${operation.counter}`);
+    assert.equal((await progress.innerText()).trim(),originalProgress,"export keeps the original challenge in the reader");
     return bytes;
   }
-  const oneAway=await exportTarget(29);
+  const oneAway=await exportTarget(operation.goal-1);
   await page.getByRole("button",{name:"Discard change",exact:true}).click();
-  await blocked(page,"discard clears the previous Fever preview",feverBuild);
-  const completion=await exportTarget(30);
+  await blocked(page,"discard clears the previous Fever preview",operation);
+  const completion=await exportTarget(operation.goal);
+  return {oneAway,completion};
+}
+
+async function unchangedFeverOriginals(page,{vault,profile,flags}){
   await page.locator("#changes-tab").click();
   for(const [role,filename,bytes] of [["vault","Vault4.sav",vault],["profile","spd.dat",profile],["flags","nvf.dat",flags]]){
     const recovered=await downloadBytes(page,page.locator(`[data-original-role="${role}"]`),filename);
     assert.ok(recovered.equals(bytes),`The original ${filename} must remain byte-identical`);
   }
   await openSeason(page);
-  return {oneAway,completion};
 }
+
+async function exportUltraciteRooms(page,files,operation){
+  await loadFeverWriter(page,files);
+  await selectOperation(page,operation);
+  const downloads=await exportFeverTargets(page,files.profile,operation);
+  await unchangedFeverOriginals(page,files);
+  return downloads;
+}
+
+const exportUltraciteBuildRooms=(page,files)=>exportUltraciteRooms(page,files,feverBuild);
+const exportUltraciteUpgradeRooms=(page,files)=>exportUltraciteRooms(page,files,feverUpgrade);
 
 async function ultraciteWriter(page,vaultText){
   const vaultModel=exactJSON.parse(vaultText);
@@ -309,7 +327,8 @@ async function ultraciteWriter(page,vaultText){
     allSeasonChallenges:feverCatalogs[feverEdition].challenges.map(definition=>{
       const requirement={requirementID:definition.requirementId,satisfied:false};
       if(definition.counter)requirement[definition.counter]=definition.resource?{[definition.resource]:0}:0;
-      if(definition.id===feverBuild.id)requirement[feverBuild.counter]=feverBuild.start;
+      const editable=feverCases.find(operation=>operation.id===definition.id);
+      if(editable)requirement[editable.counter]=editable.start;
       return {objectiveID:definition.id,requirements:[requirement],completed:false,incrementLevel:0};
     }),
     completed:[],claimed:[],
@@ -321,8 +340,22 @@ async function ultraciteWriter(page,vaultText){
   const vault=Buffer.from(await encryptText(page,matchingVault));
   const profile=Buffer.from(await encryptText(page,profileText));
   const flags=Buffer.from(await encryptText(page,flagsText));
-  const {oneAway,completion}=await exportUltraciteBuildRooms(page,{vault,profile,flags});
-  assert.equal(oneAway.equals(completion),false);
+  const files={vault,profile,flags};
+  await loadFeverWriter(page,files);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverBuild.id,"Build rooms is selected by default");
+  const build=await exportFeverTargets(page,profile,feverBuild);
+  assert.equal(build.oneAway.equals(build.completion),false);
+  await unchangedFeverOriginals(page,files);
+  await selectOperation(page,feverUpgrade);
+  await blocked(page,"switching to Upgrade rooms clears the Build rooms preview",feverUpgrade);
+  await prepare(page,4,feverUpgrade);
+  await selectOperation(page,feverBuild);
+  await blocked(page,"switching to Build rooms clears the Upgrade rooms preview",feverBuild);
+  await selectOperation(page,feverUpgrade);
+  await blocked(page,"switching back requires a fresh Upgrade rooms acknowledgement",feverUpgrade);
+  const upgrade=await exportFeverTargets(page,profile,feverUpgrade);
+  assert.equal(upgrade.oneAway.equals(upgrade.completion),false);
+  await unchangedFeverOriginals(page,files);
   assert.equal(canonical(await decryptedText(page,await downloadVault(page,"Vault4.sav"))),matchingVault);
 
   await page.setViewportSize({width:320,height:844});
@@ -330,24 +363,27 @@ async function ultraciteWriter(page,vaultText){
   await page.setViewportSize({width:1440,height:1000});
   await exportButton(page).waitFor();
   await inputCompanion(page,"flags","nvf-premium.dat",JSON.stringify({season:{id:feverEdition,type:1}}));
-  await blocked(page,"premium flags invalidate the Fever preview",feverBuild);
+  await blocked(page,"premium flags invalidate the Upgrade rooms preview",feverUpgrade);
   assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
   await inputCompanionBytes(page,"flags","nvf.dat",flags);
-  await blocked(page,"restoring Free flags requires fresh acknowledgement",feverBuild);
+  await blocked(page,"restoring Free flags requires fresh acknowledgement",feverUpgrade);
 
-  await prepare(page,29,feverBuild);
+  await prepare(page,4,feverUpgrade);
   await inputVaultBytes(page,"Vault3.sav",vault);
   await openSeason(page);
-  await blocked(page,"another vault slot invalidates the Fever preview",feverBuild);
+  await blocked(page,"another vault slot invalidates the Upgrade rooms preview",feverUpgrade);
   assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
   await inputVaultBytes(page,"Vault4.sav",vault);
   await openSeason(page);
-  await blocked(page,"restoring Vault4 requires fresh acknowledgement",feverBuild);
+  await blocked(page,"restoring Vault4 requires fresh acknowledgement",feverUpgrade);
 
-  await prepare(page,30,feverBuild);
-  await inputCompanion(page,"profile","spd-unqualified-start.dat",changedProfile(profileText,3,feverBuild));
-  await blocked(page,"unqualified counter invalidates the Fever preview",feverBuild);
+  await prepare(page,5,feverUpgrade);
+  await inputCompanion(page,"profile","spd-unqualified-start.dat",changedProfile(profileText,3,feverUpgrade));
+  await blocked(page,"unqualified counter invalidates the Upgrade rooms preview",feverUpgrade);
   assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await selectOperation(page,feverBuild);
+  await blocked(page,"switching challenges requires fresh acknowledgement",feverBuild);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Upgrade rooms start does not block Build rooms");
 
   const originalId="UltraciteFever";
   vaultModel.seasonId=originalId;
@@ -360,7 +396,7 @@ async function ultraciteWriter(page,vaultText){
   await page.locator("#season-read-only").waitFor();
   assert.equal(await page.locator(".season-edit").count(),0,"even a complete matching original Fever save stays read-only");
   await noExport(page,"original Fever has no export");
-  console.log("PASS Ultracite Fever Build rooms exact 29/30 exports, immutable originals, context guards and stale preview invalidation");
+  console.log("PASS Ultracite Fever exact Build rooms 29/30 and Upgrade rooms 4/5 exports, immutable originals, context guards and stale preview invalidation");
 }
 
 async function ultraciteReader(page, vaultText, profileText, flagsText) {
@@ -576,5 +612,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

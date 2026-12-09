@@ -5,8 +5,6 @@ var seasonOps = (function () {
   var SEASON = "Enclave_26_10", FEVER = "UltraciteFever_27_03", REQUIREMENT = "r1";
   var ultraciteSeasons = new Set(["UltraciteFever", FEVER]);
   var flagPasses = new Map([[0n,"Free"], [1n,"Premium"], [2n,"Premium Plus"]]);
-  var feverBuild = {id:"UC_BuildRooms", seasonId:FEVER, title:"Build rooms", className:"RequirementRoom", counter:"acceptedRoom", start:2, target:30,
-    oneAway:"Leave one room build remaining", action:"Build one eligible standalone room, such as a Storage Room."};
   var operations = [
     {id:"Enclave_SellJunk", seasonId:SEASON, title:"Sell Junk", className:"RequirementSellItems", counter:"currentItems", start:0, target:50,
       oneAway:"Leave one junk sale remaining", action:"Sell one junk item from storage."},
@@ -18,7 +16,10 @@ var seasonOps = (function () {
       oneAway:"Leave one dweller level-up remaining", action:"Collect one available dweller level in the vault."},
     {id:"Enclave_ScrapItems", seasonId:SEASON, title:"Scrap weapons or outfits", className:"RequirementScrapItem", counter:"currentNumberItems", start:0, target:50,
       oneAway:"Leave one scrap remaining", action:"Scrap one weapon or outfit. Make space in storage first."},
-    feverBuild
+    {id:"UC_BuildRooms", seasonId:FEVER, title:"Build rooms", className:"RequirementRoom", counter:"acceptedRoom", start:2, target:30,
+      oneAway:"Leave one room build remaining", action:"Build one eligible standalone room, such as a Storage Room."},
+    {id:"UC_UpgradeRooms", seasonId:FEVER, title:"Upgrade rooms", className:"RequirementRoom", counter:"acceptedRoom", start:2, target:5,
+      oneAway:"Leave one room upgrade remaining", action:"Upgrade one eligible room from level 1 to 2."}
   ];
   var DEFAULT_OPERATION = operations[0].id;
   function operationFor(id) {
@@ -315,10 +316,13 @@ var seasonOps = (function () {
     var requestedId = profileSeasonId || flagsSeasonId || vaultSeasonId;
     var flagsCatalog = catalogs.find(function (candidate) { return candidate.season.id === flagsSeasonId; });
     var selectedCatalog = catalogs.find(function (candidate) { return candidate.season.id === requestedId; });
-    var feverEditable = requestedId === FEVER && !!targetDefinition(selectedCatalog, feverBuild, []);
+    var editOperations = operations.filter(function (entry) {
+      if (requestedId === FEVER) return entry.seasonId === FEVER && !!targetDefinition(selectedCatalog, entry, []);
+      return !ultraciteSeasons.has(requestedId) && entry.seasonId === SEASON;
+    });
+    var feverEditable = requestedId === FEVER && editOperations.length > 0;
     var readOnly = ultraciteSeasons.has(requestedId) && !feverEditable;
     var writerCatalog = feverEditable ? selectedCatalog : catalog;
-    var editOperations = readOnly ? [] : operations.filter(function (entry) { return entry.seasonId === (feverEditable ? FEVER : SEASON); });
     var selectedOperation = readOnly ? null : operationFor(objectiveId ?? DEFAULT_OPERATION);
     var operation = editOperations.includes(selectedOperation) ? selectedOperation : editOperations[0];
     var readCatalog = selectedCatalog || (!readOnly && validEnclave ? catalog : null);
