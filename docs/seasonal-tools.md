@@ -30,7 +30,8 @@ the counters stored in `spd.dat` can be inspected with or without the flags.
 The rolling Ultracite collection challenge and ten-hour Wasteland activity do
 not have partial progress counters in this file. Their saved pending and
 claimed states are still shown. The original run is read-only. The rerun
-also supports the qualified [Build rooms adjustment](#ultracite-fever-build-rooms).
+also supports the qualified [Build rooms](#ultracite-fever-build-rooms) and
+[Upgrade rooms](#ultracite-fever-upgrade-rooms) adjustments.
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -46,6 +47,10 @@ byte for byte.
 
 Choose an available adjustment in **Challenges** and confirm the tested context. Each export changes the selected challenge's existing `r1` counter and keeps the imported vault and companions intact.
 
+Each operation requires the listed exact starting value, matching season identifiers in all three inputs, schema 2, game version 2.7.0, the recognized challenge and requirement shape, increment zero, false satisfaction and completion flags, and absence from both status lists. Export encrypts a separate copy, decrypts it, and verifies the expected single change with the exact-number serializer.
+
+The profile must contain all 32 unique known challenge records. Unknown or inconsistent identities block editing. The export preserves completion flags, pending and claimed lists, rank, tokens, purchases, quest records and timestamps. The game evaluates the prepared counter and handles reward claims. Changing the selected challenge or one of the imported files clears the preview and confirmation.
+
 ### Enclave
 
 | Challenge | Saved counter | Tested starting value | One action remaining | Completion target |
@@ -56,11 +61,7 @@ Choose an available adjustment in **Challenges** and confirm the tested context.
 | Level up dwellers | `currentDwellers` | 3 | 99, then collect one available in-vault level | 100 |
 | Scrap weapons or outfits | `currentNumberItems` | 0 | 49, then scrap one weapon or outfit with storage space available | 50 |
 
-Each operation requires the listed exact starting value, matching season identifiers in all three inputs, schema 2, game version 2.7.0, the recognized challenge and requirement shape, increment zero, false satisfaction and completion flags, and absence from both status lists. The other profile values, including timestamps and reward bookkeeping, go through the exact-number serializer. Export encrypts a separate copy, decrypts it, and verifies the expected single change.
-
-The profile must contain all 32 unique known challenge records. Unknown or inconsistent identities block editing. Exports do not alter completion flags, pending or claimed lists, rank, tokens, purchases, quest records or timestamps. The game evaluates the prepared counter and handles reward claims.
-
-The tested context is Steam build **25639016**, **Experimental Vault4**, and **Enclave_26_10**, with the game closed at export and an isolated offline profile for acceptance. Confirm the installed build, challenge availability, and file-copy context in the editor. Changing the selected challenge or one of the imported files clears the preview and confirmation.
+The tested context is Steam build **25639016**, **Experimental Vault4**, and **Enclave_26_10**, with the game closed at export and an isolated offline profile for acceptance. Confirm the installed build, challenge availability, and file-copy context in the editor.
 
 ### Ultracite Fever Build rooms
 
@@ -87,6 +88,32 @@ rank 1 to rank 3 with four tokens remaining. Each claim, rank, and token
 balance persisted through a cold restart and another **Save & Exit**. The
 browser downloads changed only `acceptedRoom`. All three original-file
 downloads matched the inputs byte for byte.
+
+### Ultracite Fever Upgrade rooms
+
+Select **Upgrade rooms** in the same qualified `UltraciteFever_27_03` rerun
+context. The challenge unlocks on day 7 and requires a saved counter of
+exactly **2 of 5**. **Leave one room upgrade remaining** sets
+`UC_UpgradeRooms` → `r1` → `acceptedRoom` to **4**. Upgrade one eligible room
+from level 1 to level 2 in the game. **Set progress to the completion target**
+sets the counter to **5**. Check the pending challenge on the next fresh
+launch and collect its reward in the game.
+
+Both Chromium exports came from the same game-written 2-of-5 baseline,
+created by upgrading a Storage room and a Diner in the disposable vault.
+The Steam test enabled the built-in rerun in an isolated game copy and used
+a process-local date after the challenge unlocked.
+
+| Downloaded counter | Offline Steam result before claiming |
+| --- | --- |
+| 4 | Upgrading one Living Quarters from level 1 to level 2 completed the requirement. |
+| 5 | The reward was ready to claim on fresh load, with the baseline room levels. |
+
+Each native claim awarded three tokens, advancing the seasonal profile from
+rank 1 to rank 2 with zero tokens remaining. Both claims and the expected
+room levels persisted through a cold restart and a second **Save & Exit**.
+The browser downloads changed only `acceptedRoom` for **Upgrade rooms**.
+All three original-file downloads matched the inputs byte for byte.
 
 ### Install and verify
 

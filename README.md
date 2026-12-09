@@ -33,7 +33,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Edit supported daily objective counters or replace eligible objectives at the same tier. Follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
 - View the reward schedule, shorten the next eligible daily Vault Report, and check seasonal Spin to Win availability. [Daily rewards](docs/daily-rewards.md)
 - Check saved links in **Management → Save health** and preview repairs for missing roster IDs, repeated entries and missing remembered rooms. [Save health and repairs](docs/management-suite.md#save-health)
-- Inspect Enclave and Ultracite Fever companion files, challenge progress, and pass reward claims. Enclave supports quest diagnostics and guarded adjustments for five challenges. The qualified Ultracite Fever rerun supports a guarded **Build rooms** adjustment. [Seasonal tool guide](docs/seasonal-tools.md)
+- Inspect Enclave and Ultracite Fever companion files, challenge progress, and pass reward claims. Enclave supports quest diagnostics and guarded adjustments for five challenges. The qualified Ultracite Fever rerun supports guarded **Build rooms** and **Upgrade rooms** adjustments. [Seasonal tool guide](docs/seasonal-tools.md)
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 
