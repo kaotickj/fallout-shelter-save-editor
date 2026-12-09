@@ -631,6 +631,8 @@
       "Choose a supported room size and upgrade level.");
     const levelReason = roomFactory.buildLevelReason(type, level);
     requireValid(!levelReason, levelReason);
+    requireValid(type !== "overseer" || !rooms.some(room => room.type === "Overseer"),
+      roomFactory.duplicateOfficeMessage);
     requireValid(save.vault.emergencyData?.active === false, "Resolve the vault incident in the game before building rooms.");
     const counter = save.constructMgr?.roomDeserializeID;
     requireValid(integer(save.constructMgr, "roomDeserializeID", 0, Number.MAX_SAFE_INTEGER - 1) &&

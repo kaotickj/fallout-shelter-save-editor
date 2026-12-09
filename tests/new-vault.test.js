@@ -28,7 +28,8 @@ const additionalRooms = [
   }],
   ["radio", [1, 2, 3], [1, 2, 3], {
     type:"Radio", class:"Facility", newDwellerReady:false, onlyIncreaseHappiness:false
-  }]
+  }],
+  ["overseer", [2], [1, 2, 3], {type:"Overseer", class:"Quest"}]
 ];
 const date = new Date("2026-12-04T16:48:00.000Z");
 const options = {vaultNumber:"123", slot:3, date};
@@ -198,6 +199,14 @@ for (const level of [2, 3]) {
 }
 assert.throws(() => add(starterPlan, "barber", 0, 10, 2, 3), /room size or upgrade level/);
 assert.throws(() => add(starterPlan, "decoration", 0, 10, 3, 4), /room size or upgrade level/);
+assert.throws(() => add(starterPlan, "overseer", 0, 10, 2, 4), /room size or upgrade level/);
+const offices = add(add(starterPlan, "overseer", 1, 10, 2), "overseer", 2, 10, 2);
+const officeBlueprint = planner.decode(JSON.stringify(offices));
+assert.equal(JSON.stringify(officeBlueprint), JSON.stringify(offices), "duplicate offices round-trip as a draft blueprint");
+assert.deepEqual(newVault.layoutRules(text).review(officeBlueprint).issues, [5, 6].map(roomId => ({
+  roomId, message:"Only one Overseer's Office can be built in a playable vault."
+})));
+assert.throws(() => normal(officeBlueprint), /Only one Overseer's Office/);
 assert.throws(() => add(starterPlan, "radio", 0, 10, 1, 4), /room size or upgrade level/);
 const adjacentRadio = add(add(starterPlan, "radio", 0, 10), "radio", 0, 13);
 assert.throws(() => normal(adjacentRadio), /same type and level/);

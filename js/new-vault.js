@@ -32,7 +32,8 @@
     barber: {type:"BarberShop", class:"Training", customRoomState:true},
     // Steam 2.7.0's upgraded Decoration Workshop prefabs are missing a machine animation.
     decoration: {type:"DecorationFactory", class:"Crafting", customRoomState:true, playableMaxLevel:1},
-    radio: {type:"Radio", class:"Facility", customRoomState:true}
+    radio: {type:"Radio", class:"Facility", customRoomState:true},
+    overseer: {type:"Overseer", class:"Quest"}
   };
   const roomLabels = new Map(Object.entries(supported).map(([key, {type}]) => [type, planner.catalog[key].label]));
   const standardRooms = Object.values(supported).filter(room => !room.customRoomState);
@@ -44,6 +45,7 @@
   const placementKey = room => room.type + ":" + room.row + ":" + room.col;
   const tileKey = (row, col) => row * planner.cols + col;
   const buildMaxLevel = type => supported[type].playableMaxLevel ?? planner.catalog[type].maxLevel;
+  const duplicateOfficeMessage = "Only one Overseer's Office can be built in a playable vault.";
 
   function requireValid(condition, message) {
     if (!condition) throw new Error(message);
@@ -112,6 +114,10 @@
       }
 
       const additions = plan.rooms.filter(room => !fixed.has(placementKey(room)));
+      const offices = additions.filter(room => room.type === "overseer");
+      if (offices.length > 1) {
+        for (const {id} of offices) issues.push({roomId:id, message:duplicateOfficeMessage});
+      }
       const neighbors = new Set();
       for (const room of additions) {
         const warn = message => issues.push({roomId:room.id, message});
@@ -247,6 +253,7 @@
     editableWorkshopTypes,
     buildMaxLevel,
     buildLevelReason,
+    duplicateOfficeMessage,
     buildTypes: Object.freeze(Object.keys(supported))
   });
 }));

@@ -32,7 +32,8 @@
     theme: Object.freeze({label:"Theme workshop", tiles:3, minSize:3, maxSize:3, maxLevel:3}),
     barber: Object.freeze({label:"Barbershop", tiles:3, minSize:2, maxSize:2, maxLevel:2}),
     decoration: Object.freeze({label:"Decoration workshop", tiles:3, minSize:3, maxSize:3, maxLevel:3}),
-    radio: Object.freeze({label:"Radio studio", tiles:3, maxSize:3, maxLevel:3})
+    radio: Object.freeze({label:"Radio studio", tiles:3, maxSize:3, maxLevel:3}),
+    overseer: Object.freeze({label:"Overseer's Office", tiles:3, minSize:2, maxSize:2, maxLevel:3})
   });
   const entrance = Object.freeze({id:1, type:"entrance", row:0, col:3, size:1, level:1});
   const width = room => catalog[room.type].tiles * room.size;

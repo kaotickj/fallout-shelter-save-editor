@@ -53,14 +53,15 @@ Open **Vault planner → Edit existing vault** and choose an **Action**. The
 preview marks the affected footprint. Apply the edit to record one Undo step,
 then select **Save vault** to download the encrypted save.
 
-- **Build room** places any of the 25 types supported by New Vault. Choose
+- **Build room** places any of the 26 types supported by New Vault. Choose
   Elevator, Living Quarters, Storage, Power Generator, Diner, Water Treatment,
   Nuclear Reactor, Garden, Water Purification, Nuka-Cola Bottler, Medbay,
   Science Lab, one of the seven [SPECIAL training rooms](#special-training-rooms),
-  a [crafting workshop](#crafting-workshops), or a [Barbershop, Decoration
-  Workshop or Radio Studio](#barbershop-decoration-workshop-and-radio-studio).
-  Choose a location and the size and level supported by the room type. Each
-  new room receives a new room ID.
+  a [crafting workshop](#crafting-workshops), a [Barbershop, Decoration
+  Workshop or Radio Studio](#barbershop-decoration-workshop-and-radio-studio),
+  or the [Overseer's Office](#overseers-office). Choose a location and the
+  size and level supported by the room type. Each new room receives a new
+  room ID.
 - **Merge rooms** combines two adjacent, empty rooms of the same supported
   type and at most three units in total. The merged room uses the higher
   upgrade level and keeps the selected room's ID, which is shown in the preview.
@@ -182,8 +183,8 @@ through the reload.
    Bottlers, Medbays, Science Labs and all seven [SPECIAL training rooms](#special-training-rooms).
    [Crafting workshops](#crafting-workshops) also support levels 1–3 and have
    a fixed size of three. See [Barbershop, Decoration Workshop and Radio
-   Studio](#barbershop-decoration-workshop-and-radio-studio) for their size
-   and level ranges.
+   Studio](#barbershop-decoration-workshop-and-radio-studio) and the
+   [Overseer's Office](#overseers-office) for their size and level ranges.
    When neighbors of the same type and level have a combined size of three or
    less, merge them in the plan or separate them before exporting. Avoid rocks
    and the reserved area to the left of the entrance.
@@ -375,6 +376,26 @@ build 25639016.
 All four exports preserved the vault's utility rooms, original resident
 assignments, waiting queue, Caps, inventory and terrain. Energy and room
 power changed during native simulation.
+
+## Overseer's Office
+
+Add the **Overseer's Office** to a New Vault draft or choose **Edit existing
+vault → Build room** in a loaded Normal vault. The office spans six grid
+columns (room size 2). Choose level 1, 2 or 3 for up to one, two or three
+concurrent quest teams.
+
+Playable exports allow one office per vault. Blueprints can include several
+offices, and the planner flags them when reviewing a playable export. In an
+existing vault, the build preserves quest progress, objectives and active
+teams in the exported save.
+
+In offline Steam build 25639016, Chromium exports built a level-1 Office in
+New Vault and a level-3 Office in a game-saved Normal vault. Both rooms
+rendered normally and opened the native Quests pane with the Getting Started
+card. Each passed a **Save & Exit**, fresh-process reload, and
+second **Save & Exit**, keeping its room ID, level, size and location.
+The seven resident records, six-arrival queue, room assignments and inventory
+persisted.
 
 ## Crafting workshops
 
