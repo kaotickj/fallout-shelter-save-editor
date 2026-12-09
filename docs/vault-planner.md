@@ -29,7 +29,8 @@ Existing-vault moves support eligible powered production rooms, Medbays,
 Science Labs, SPECIAL training rooms, crafting workshops, Storage and Living
 Quarters in Normal Fallout Shelter 2.7.0, including merged and upgraded rooms.
 Idle [Barbershops, Decoration Workshops and Radio Studios](#edit-these-rooms-in-an-existing-vault)
-can also move, including while unpowered.
+and the [Overseer's Office](#edit-the-office-in-an-existing-vault) can also
+move, including while unpowered.
 The planner checks bounds, rocks, reserved terrain, overlaps and adjacent
 rooms that could merge.
 The moved room and any previously connected rooms must still have a route to
@@ -396,6 +397,31 @@ card. Each passed a **Save & Exit**, fresh-process reload, and
 second **Save & Exit**, keeping its room ID, level, size and location.
 The seven resident records, six-arrival queue, room assignments and inventory
 persisted.
+
+### Edit the Office in an existing vault
+
+Use **Move room** to change the Office's floor and column, **Upgrade room** to
+raise it by one level up to level 3, or **Remove room** to clear it. Preview
+and apply each edit before choosing **Save vault**. The Office keeps its
+six-column footprint and room ID after a move or upgrade.
+
+Edit an idle, vacant Office after returning from any open quest scene and
+finishing any active quest tutorial. Move and upgrade keep saved quest
+teams intact. Before removing the Office, finish outstanding quests and
+collect returning teams. Resolve any pending Wasteland quest. The planner
+also checks for saved references and keeps the remaining rooms connected
+to the entrance.
+
+Three Chromium exports from the same game-saved Normal vault passed **Save
+& Exit**, a fresh-process reload, and another **Save & Exit** in offline
+Steam build 25639016. The moved Office kept its ID, size and level at floor
+3, column 11. The upgraded Office advanced from level 1 to 2 at its original
+position. The removed Office stayed absent.
+
+All six readbacks kept the resident records, waiting queue, assignments,
+Caps, inventory and terrain. The offline tests used a vault with no
+expeditions. Browser tests also verified exact quest-team preservation
+during moves and upgrades and the removal guard for an uncollected team.
 
 ## Crafting workshops
 

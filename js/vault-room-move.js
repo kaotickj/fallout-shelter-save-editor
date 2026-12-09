@@ -25,8 +25,8 @@
   const facilityTypes = new Set(["LivingQuarters", "Storage"]);
   const trainingTypes = new Set(roomFactory?.editableTrainingTypes);
   const workshopTypes = new Set(roomFactory?.editableWorkshopTypes);
-  const movableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, crafting workshops, Storage, Living Quarters, Barbershop, Decoration Workshop and Radio Studio.";
-  const upgradeableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, Weapon, Outfit and Theme Workshops, Storage, Living Quarters, Barbershop and Radio Studio.";
+  const movableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, crafting workshops, Storage, Living Quarters, Barbershop, Decoration Workshop, Radio Studio and Overseer's Office.";
+  const upgradeableRoomTypes = "ordinary production rooms, Medbay, Science Lab, SPECIAL training rooms, Weapon, Outfit and Theme Workshops, Storage, Living Quarters, Barbershop, Radio Studio and Overseer's Office.";
   const workshopMergeReason = "Crafting workshops have a fixed nine-column width.";
   const unavailableFlags = ["pregnant", "babyReady", "wasTemporarilyAssigned",
     "WillGoToWasteland", "WillBeEvicted", "IsEvictedWaitingForFollowers"];
@@ -50,7 +50,8 @@
   const serviceRooms = new Map([
     ["BarberShop", {type:"barber", class:"Training", fields:trainingFields}],
     ["DecorationFactory", {type:"decoration", class:"Crafting", fields:workshopFields}],
-    ["Radio", {type:"radio", class:"Facility", fields:new Set([...roomFields, "newDwellerReady", "onlyIncreaseHappiness"])}]
+    ["Radio", {type:"radio", class:"Facility", fields:new Set([...roomFields, "newDwellerReady", "onlyIncreaseHappiness"])}],
+    ["Overseer", {type:"overseer", class:"Quest", fields:new Set(roomFields)}]
   ]);
   const record = value => !!value && typeof value === "object" && !Array.isArray(value);
   const own = (owner, key) => Object.hasOwn(owner, key);
@@ -210,7 +211,35 @@
       "The room must be connected, powered, and idle or working.";
   }
 
-  function reasonFor(room, vault, grid, entry, workers, tasks) {
+  function officeSceneReason(save) {
+    if (["PhaseQuest", "PhaseSeasonalQuest", 10, 33].includes(save.tutorialManager?.phase))
+      return "Finish the quest tutorial in the game before editing the Overseer's Office.";
+    const scene = save.questDataManager;
+    const inactive = scene?.questDone === true || (scene == null &&
+      save.questSetup == null && save.questDwellers == null && save.questDwellerSpawner == null);
+    if (!inactive || save.vault.wasteland.teams.some(team => team.status === "ResumingSurpriseQuest" ||
+        own(team, "isDoingQuest") && team.isDoingQuest !== false))
+      return "Return to the vault from the active quest scene before editing the Overseer's Office.";
+    return "";
+  }
+
+  function officeRemovalReason(save) {
+    for (const team of save.vault.wasteland.teams) {
+      if (team.teamType === "Quest")
+        return "Collect all quest teams in the game before removing the Overseer's Office.";
+      if (team.teamType === "Explore" && (["WaitingOnSurpriseQuest", "DeadOnQuest"].includes(team.status) ||
+          own(team, "isSkippingTime") && team.isSkippingTime !== false))
+        return "Resolve the pending Wasteland quest in the game before removing the Overseer's Office.";
+      // Explorers can retain quest names and IDs after returning from a surprise quest.
+      if (team.teamType !== "Explore" ||
+          !["None", "Exploring", "ReturningToVault", "ReturnedToVault", "Dead", "LeavingVault"].includes(team.status))
+        return "The vault has unsupported expedition records for Overseer's Office removal.";
+    }
+    return "";
+  }
+
+  function reasonFor(room, save, grid, entry, workers, tasks) {
+    const {vault} = save;
     const supportedClass = editableClass(room.type);
     if (!supportedClass) return "Moves support " + movableRoomTypes;
     if (room.class !== supportedClass || !integer(room, "level", 1, upgradeLimit(room.type)) || room.roomOutline !== false)
@@ -220,6 +249,10 @@
     if (layoutReason) return layoutReason;
     if (grid.robotCounts.has(room.row) && grid.robotCounts.get(room.row) > 0)
       return "Move the robot off this floor in the game before changing its patrol layout.";
+    if (room.type === "Overseer") {
+      const sceneReason = officeSceneReason(save);
+      if (sceneReason) return sceneReason;
+    }
     if (facilityTypes.has(room.type)) {
       const reason = facilityStateReason(room);
       if (reason) return reason;
@@ -309,7 +342,7 @@
     return "";
   }
 
-  function serviceStateReason(room, service) {
+  function serviceStateReason(room, service, vault) {
     if (Object.keys(room).some(key => !service.fields.has(key)) || room.roomVisibility !== false ||
         typeof room.assignedDecoration !== "string" || !knownHealth(room.roomHealth))
       return "This room has unsupported saved state.";
@@ -329,11 +362,15 @@
         return "This Decoration Workshop has an unsupported crafting record.";
       if (occupied || room.CraftingItemId || room.IngredientItemIds.length || !zero(room, "CompletedTime"))
         return "Finish and collect the craft or cancel it, then vacate the workshop before editing it.";
-    } else {
+    } else if (room.type === "Radio") {
       if (typeof room.newDwellerReady !== "boolean" || typeof room.onlyIncreaseHappiness !== "boolean")
         return "This Radio Studio has unsupported settings.";
       if (room.newDwellerReady) return "Collect the Radio Studio recruit in the game before editing it.";
       if (occupied) return "Wait for the Radio Studio to go idle and vacate it before editing.";
+    } else if (room.type === "Overseer") {
+      if (vault.rooms.filter(other => other.type === "Overseer").length !== 1)
+        return "The vault needs one identifiable Overseer's Office.";
+      if (occupied) return "Wait for the Overseer's Office to go idle and vacate it before editing.";
     }
     return "";
   }
@@ -341,7 +378,7 @@
   function roomStateReason(room, vault, workers, tasks, allowedSavedRoom) {
     if (!integer(room, "rushTask", -1, -1)) return "Finish the room's rush timer in the game before editing it.";
     const service = serviceRooms.get(room.type);
-    if (service) return serviceStateReason(room, service);
+    if (service) return serviceStateReason(room, service, vault);
     if (room.deadDwellers.length || room.dwellers.length > room.mergeLevel * 2 ||
         !room.dwellers.every(id => workerAvailable(id, workers, allowedSavedRoom)))
       return "This room has a deceased or unsupported worker assignment.";
@@ -375,7 +412,7 @@
     const workers = collectWorkers(save, vault.rooms);
     const tasks = readTasks(save);
     const rooms = grid.entries.map(entry =>
-      describe(entry.room, entry.width, reasonFor(entry.room, vault, grid, entry, workers, tasks))
+      describe(entry.room, entry.width, reasonFor(entry.room, save, grid, entry, workers, tasks))
     ).sort((a, b) => a.row - b.row || a.col - b.col);
     return {rooms, terrain, grid, workers, tasks};
   }
@@ -424,6 +461,7 @@
     const facility = supportedClass === "Facility";
     const training = supportedClass === "Training";
     const workshop = supportedClass === "Crafting";
+    const quest = supportedClass === "Quest";
     const occupied = room.currentStateName !== "Idle" || room.dwellers.length || room.deadDwellers.length;
     if (training && (occupied || room.slots.length || room.dwellerWithPendingCompleteTraining.length))
       return "Finish pending training and vacate the room in the game before merging or removing it.";
@@ -433,11 +471,11 @@
       return workshop ? "Vacate the workshop before removing it." :
         "Vacate the room and finish production in the game before merging or removing it.";
     if (references.has(source.id)) return "A dweller, happiness event, or objective still references this room.";
-    if (facility || training || workshop ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
+    if (facility || training || workshop || quest ? !/^\.*$/.test(room.assignedDecoration) : room.assignedDecoration !== "")
       return "Clear assigned decorations in the game before editing this room.";
     if (!zero(room.roomHealth, "damageValue"))
       return "Repair the room in the game before merging or removing it.";
-    if (training || workshop) return "";
+    if (training || workshop || quest) return "";
     if (facility) {
       if (room.type === "LivingQuarters" && (room.children.length || room.partners.length))
         return "This Living Quarters still has a child or partnership record.";
@@ -478,6 +516,7 @@
 
   function mergeBlockReason(type) {
     if (type === "BarberShop") return "Barbershop has a fixed six-column width.";
+    if (type === "Overseer") return "The Overseer's Office has a fixed six-column width.";
     if (workshopTypes.has(type) || type === "DecorationFactory") return workshopMergeReason;
     return "";
   }
@@ -517,7 +556,8 @@
     return result;
   }
 
-  function upgradeReason(entry, destination, vault, current) {
+  function upgradeReason(entry, destination, save, current) {
+    const {vault} = save;
     const {room} = entry;
     const supportedClass = editableClass(room.type);
     if (!supportedClass) return "Upgrades support " + upgradeableRoomTypes;
@@ -531,6 +571,10 @@
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before upgrading rooms.";
     const layoutReason = layoutStateReason(room, entry, current.grid);
     if (layoutReason) return layoutReason;
+    if (room.type === "Overseer") {
+      const sceneReason = officeSceneReason(save);
+      if (sceneReason) return sceneReason;
+    }
     if (facilityTypes.has(room.type) && room.currentStateName !== "Idle") return "The facility must be idle before upgrading it.";
     if (room.type === "LivingQuarters" && (room.dwellers.length > 1 || !inactivePartnerships(room)))
       return "Finish active pairing in the Living Quarters before upgrading it.";
@@ -553,7 +597,7 @@
     const roomEdits = Object.fromEntries(rooms.map(room => {
       const reason = reasons.get(room.id);
       const entry = entries.get(room.id);
-      const removeReason = reason || capacityReason([entry.room]);
+      const removeReason = reason || (room.type === "Overseer" ? officeRemovalReason(save) : capacityReason([entry.room]));
       const mergeBlocked = mergeBlockReason(room.type);
       const mergeTargets = [];
       let blockedMerge = "";
@@ -569,7 +613,7 @@
         }
       }
       const mergeReason = mergeBlocked || reason || (mergeTargets.length ? "" : blockedMerge);
-      const blockedUpgrade = upgradeReason(entry, {...room, level:room.level + 1}, save.vault, current);
+      const blockedUpgrade = upgradeReason(entry, {...room, level:room.level + 1}, save, current);
       return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!removeReason, editReason:reason,
         mergeTargets, removeReason, mergeReason, canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
     }));
@@ -692,6 +736,10 @@
   function prepareRemove(save, roomId) {
     const current = layout(save);
     const {source, entry} = selectEditable(current, roomId, referencedRooms(save), "remove");
+    if (entry.room.type === "Overseer") {
+      const reason = officeRemovalReason(save);
+      requireValid(!reason, reason);
+    }
     const before = codec.stringify(save);
     const next = codec.parse(before);
     next.vault.rooms.splice(entry.index, 1);
@@ -705,7 +753,7 @@
     requireValid(source, "Select a room in the current vault.");
     const entry = current.grid.entries.find(({room}) => room.deserializeID === roomId);
     const destination = {...source, level:source.level + 1};
-    const reason = upgradeReason(entry, destination, save.vault, current);
+    const reason = upgradeReason(entry, destination, save, current);
     requireValid(!reason, reason);
 
     // Loading the saved level rebuilds capacity and production stats. The room's ID, task and roster still apply.

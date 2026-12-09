@@ -155,13 +155,116 @@ function room(save, id) {
     assert.throws(() => edits.prepareBuild(existing, {...office, row:2}), /Only one Overseer's Office/);
     assert.equal(codec.stringify(existing), result.after, "a duplicate Office attempt preserves the exact save");
     const views = edits.inspect(existing);
-    assert.equal(views.rooms.find(({id}) => id === 11).movable, false);
+    assert.equal(views.rooms.find(({id}) => id === 11).movable, true);
     const {canMerge, canRemove, canUpgrade} = views.roomEdits[11];
-    assert.deepEqual([canMerge, canRemove, canUpgrade], [false, false, false]);
+    assert.deepEqual([canMerge, canRemove, canUpgrade], [false, true, level < 3]);
   }
   for (const size of [1, 3])
     assert.throws(() => edits.prepareBuild(save, {...office, size}), /size and upgrade level/);
   assert.throws(() => edits.prepareBuild(save, {...office, level:4}), /size and upgrade level/);
+  assert.equal(codec.stringify(save), before);
+}
+
+const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build, type:"overseer", level:1}).after);
+
+{
+  const save = officeFixture();
+  const id = 11;
+  room(save, id).power = false;
+  save.questDataManager = {questDone:true, questSucceeded:true};
+  save.questSetup = {seed:21};
+  save.questDwellers = {dwellers:[]};
+  save.questDwellerSpawner = {spawns:[]};
+  save.completedQuestDataManager.completedQuests = ["TutorialQuest_01"];
+  save.vault.wasteland.teams = [{
+    teamType:"Explore", status:"Exploring", dwellers:[1], actors:[], isDoingQuest:false, isSkippingTime:false,
+    questName:"Standalone_51", questteamRandomIdentifier:1731, questDone:true, questSucceeded:true
+  }];
+  save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(({dwellerId}) => dwellerId !== 1);
+  const before = codec.stringify(save);
+  const expected = codec.parse(before);
+  const moved = edits.prepare(save, id, 2, 10);
+  room(expected, id).row = 2;
+  assert.equal(moved.after, codec.stringify(expected), "Office move changes only its position");
+  assert.equal(moved.destination.width, 6);
+  let last = moved.after;
+  for (const level of [2, 3]) {
+    const previous = codec.parse(last);
+    const upgraded = edits.prepareUpgrade(previous, id);
+    room(expected, id).level = level;
+    assert.equal(upgraded.after, codec.stringify(expected), "Office upgrade changes only its level");
+    assert.equal(upgraded.destination.id, id);
+    last = upgraded.after;
+  }
+  assert.throws(() => edits.prepareUpgrade(codec.parse(last), id), /maximum upgrade level/);
+  assert.throws(() => edits.prepareMerge(save, id, 8), /fixed six-column width/);
+  assert.match(edits.inspect(save).roomEdits[id].mergeReason, /fixed six-column width/);
+  const removed = edits.prepareRemove(codec.parse(last), id);
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, id)), 1);
+  assert.equal(removed.after, codec.stringify(expected),
+    "Office removal preserves the ordinary explorer and completed quest history");
+  assert.equal(codec.stringify(save), before, "Office previews never mutate their inputs");
+}
+
+{
+  const save = officeFixture();
+  const id = 11;
+  save.dwellerSpawner.dwellersWaiting = save.dwellerSpawner.dwellersWaiting.filter(({dwellerId}) => dwellerId !== 1);
+  const team = {teamType:"Quest", status:"GoingToQuest", dwellers:[1], actors:[], isDoingQuest:false,
+    questName:"MajorQuestline_01_Quest_01", questteamRandomIdentifier:1731};
+  save.vault.wasteland.teams.push(team);
+  for (const status of ["GoingToQuest", "ReturningToVault", "ReturnedToVault"]) {
+    team.status = status;
+    const before = codec.stringify(save);
+    const view = edits.inspect(save).roomEdits[id];
+    assert.equal(view.canUpgrade, true);
+    assert.match(view.removeReason, /Collect all quest teams/);
+    assert.throws(() => edits.prepareRemove(save, id), /Collect all quest teams/);
+    const expected = codec.parse(before);
+    room(expected, id).row = 2;
+    assert.equal(edits.prepare(save, id, 2, 10).after, codec.stringify(expected), "Office move retains team data");
+    room(expected, id).row = 1;
+    room(expected, id).level = 2;
+    assert.equal(edits.prepareUpgrade(save, id).after, codec.stringify(expected), "Office upgrade retains team data");
+    assert.equal(codec.stringify(save), before);
+  }
+}
+
+for (const [change, reason] of [
+  [save => { save.questDataManager = {questDone:false}; }, /active quest scene/],
+  [save => { save.questDwellerSpawner = {}; }, /active quest scene/],
+  [save => save.vault.wasteland.teams.push({teamType:"Explore", dwellers:[], isDoingQuest:true}), /active quest scene/],
+  [save => save.vault.wasteland.teams.push({teamType:"Explore", dwellers:[], status:"ResumingSurpriseQuest"}), /active quest scene/],
+  [save => { save.tutorialManager.phase = "PhaseQuest"; }, /Finish the quest tutorial/],
+  [save => { save.tutorialManager.phase = "PhaseSeasonalQuest"; }, /Finish the quest tutorial/],
+  [save => { room(save, 11).currentState = {taskId:12}; }, /idle and vacate/],
+  [save => { room(save, 11).class = "Facility"; }, /unsupported.*record/],
+  [save => save.vault.rooms.push({...room(save, 11), deserializeID:12, row:2}), /one identifiable Overseer's Office/]
+]) {
+  const save = officeFixture();
+  change(save);
+  const before = codec.stringify(save);
+  const view = edits.inspect(save).roomEdits[11];
+  assert.match(view.editReason, reason);
+  assert.match(view.upgradeReason, reason);
+  assert.match(view.removeReason, reason);
+  assert.throws(() => edits.prepare(save, 11, 2, 10), reason);
+  assert.throws(() => edits.prepareUpgrade(save, 11), reason);
+  assert.throws(() => edits.prepareRemove(save, 11), reason);
+  assert.equal(codec.stringify(save), before);
+}
+
+for (const [change, reason] of [
+  [save => save.vault.wasteland.teams.push({teamType:"Explore", dwellers:[], status:"WaitingOnSurpriseQuest"}), /pending Wasteland quest/],
+  [save => save.vault.wasteland.teams.push({teamType:"FutureType", dwellers:[], status:"Exploring"}), /unsupported expedition records/],
+  [save => { save.dwellers.dwellers[0].savedRoom = 11; }, /still references this room/],
+  [save => { room(save, 11).roomHealth.damageValue = 1; }, /Repair the room/]
+]) {
+  const save = officeFixture();
+  change(save);
+  const before = codec.stringify(save);
+  assert.match(edits.inspect(save).roomEdits[11].removeReason, reason);
+  assert.throws(() => edits.prepareRemove(save, 11), reason);
   assert.equal(codec.stringify(save), before);
 }
 
