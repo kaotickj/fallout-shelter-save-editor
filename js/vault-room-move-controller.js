@@ -48,10 +48,11 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
   function refresh() {
     const previous = state.selected;
     const wasUnavailable = state.report === null;
+    const wasSeasonal = state.report?.seasonal;
     try {
       state.report = vaultRoomMove.inspect($scope.save);
       if (wasUnavailable) state.error = "";
-      if (state.report.buildOnly && state.action !== "build") {
+      if (state.report.seasonal && (!wasSeasonal || state.action === "merge")) {
         state.action = "build";
         state.changeAction();
       }
@@ -218,6 +219,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     appliedSave = null;
     state.error = "";
     state.status = "";
+    state.report = null;
     state.action = "move";
     select(null, true);
   });

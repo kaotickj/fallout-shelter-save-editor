@@ -76,7 +76,8 @@ async function regression(page) {
   await openRoomEdits(page, input);
   const action = page.locator("#existing-room-action");
   assert.equal(await action.inputValue(), "build");
-  assert.equal(await action.isDisabled(), true);
+  assert.equal(await action.isEnabled(), true);
+  assert.equal(await action.locator('option[value="merge"]').count(), 0);
   assert.deepEqual(await page.locator("#existing-room-type option").allTextContents(),
     ["Choose a room type", mine.name, workshop.name]);
   await assertBlocked(page, input, {...mine, row:2}, /ultracite deposit/i);
@@ -98,12 +99,14 @@ async function regression(page) {
   }
   await openRoomEdits(page, {filename:"NormalVault.sav", bytes:normalFixture()});
   assert.equal(await action.isEnabled(), true);
+  assert.equal(await action.locator('option[value="merge"]').isEnabled(), true);
   await action.selectOption("build");
   assert.equal(await page.locator('#existing-room-type option[value$="ultracite-mine"], #existing-room-type option[value$="ultracite-weapon"]').count(), 0);
 
   const earlierFever = {filename:"EarlierFever.sav", bytes:fixture("UltraciteFever")};
   await openRoomEdits(page, earlierFever);
-  assert.equal(await action.isDisabled(), true);
+  assert.equal(await action.inputValue(), "build");
+  assert.equal(await action.locator('option[value="merge"]').count(), 0);
   assert.deepEqual(await page.locator("#existing-room-type option").allTextContents(),
     ["Choose a room type", mine.name, workshop.name]);
   await page.locator("#sav_file").setInputFiles({

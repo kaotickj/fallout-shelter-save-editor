@@ -263,11 +263,11 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <div ng-if="roomMove.report">
           <div class="plan-controls" role="group" aria-label="Existing vault room edits">
             <label for="existing-room-action">Action
-              <select id="existing-room-action" class="form-control" ng-model="roomMove.action" ng-change="roomMove.changeAction()" ng-disabled="session.loading || roomMove.report.buildOnly">
+              <select id="existing-room-action" class="form-control" ng-model="roomMove.action" ng-change="roomMove.changeAction()" ng-disabled="session.loading">
                 <option value="move">Move room</option>
                 <option value="build">Build room</option>
                 <option value="upgrade">Upgrade room</option>
-                <option value="merge">Merge rooms</option>
+                <option value="merge" ng-if="!roomMove.report.seasonal">Merge rooms</option>
                 <option value="remove">Remove room</option>
               </select>
             </label>
@@ -311,7 +311,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <p class="help-block" ng-if="roomMove.eligibilityMessage()">{{roomMove.eligibilityMessage()}}</p>
           <ul class="plan-legend" aria-label="Existing vault map legend">
             <li><span class="plan-key plan-rock" aria-hidden="true"></span>Rock</li>
-            <li><span class="plan-key plan-reserved" aria-hidden="true"></span>Reserved terrain{{roomMove.report.buildOnly ? ' and Ultracite deposits' : ''}}</li>
+            <li><span class="plan-key plan-reserved" aria-hidden="true"></span>Reserved terrain{{roomMove.report.seasonal ? ' and Ultracite deposits' : ''}}</li>
             <li><span class="plan-key plan-move-target" aria-hidden="true"></span>Proposed edit</li>
           </ul>
           <div class="plan-scroll" tabindex="0" role="region" aria-label="Scrollable existing vault map">

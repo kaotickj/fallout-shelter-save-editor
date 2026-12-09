@@ -513,3 +513,36 @@ The installed offline playlist had Fever inactive. The test enabled the
 built-in `UltraciteFever_27_03` flag in a disposable game-data copy and ran
 that process on a date within the season. The browser export contained
 ordinary vault save data.
+
+### Edit seasonal Ultracite rooms
+
+In the same Ultracite Fever vaults, choose **Move room**, **Upgrade room** or
+**Remove room** for an idle, vacant Ultracite Weapon Workshop. Collect or
+cancel any craft in Fallout Shelter before editing its workshop.
+
+The Ultracite Mine is permanent and stays on the footprint where it consumed
+its deposit. Choose
+**Upgrade room** to raise an idle, vacant Mine by one level, up to level 3.
+Collect its production before upgrading. The planner checks for active
+incidents, tutorial activity, blocked footprints, robot patrols and saved
+references where they affect the edit.
+
+Preview and apply the edit, then choose **Save vault**. A move changes only
+the room's position. An upgrade changes only its level. Removal checks that
+the remaining rooms keep their existing routes to the entrance.
+
+Three Chromium exports from one game-saved Experimental Vault4 passed
+**Save & Exit**, a fresh-process reload, and a second **Save & Exit** in
+offline Steam build 25639016. The tests used the disposable Fever activation
+and process-local date described above.
+
+| Edit | Result after cold reload |
+| --- | --- |
+| Move | The Workshop moved to floor 3, column 11 and kept its ID, size and level. |
+| Upgrade | The Mine and Workshop both advanced from level 1 to 2 at their original positions. |
+| Remove | The Workshop stayed absent and the level-1 Mine stayed in place. |
+
+All six native readbacks retained the three unused deposits, the consumed
+Mine footprint, resident assignments, waiting queue, rocks, inventory and
+Caps. The tests used idle rooms. Browser and unit tests cover the guards
+for pending crafts and uncollected production.

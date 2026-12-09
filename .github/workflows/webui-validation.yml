@@ -85,6 +85,7 @@ jobs:
           node tests/vault-overseer-builds.browser.test.js
           node tests/vault-overseer-edits.browser.test.js
           node tests/vault-ultracite-builds.browser.test.js
+          node tests/vault-ultracite-edits.browser.test.js
           node tests/vault-service-room-edits.browser.test.js
           node tests/vault-workshop-edits.browser.test.js
           node tests/vault-training-room-builds.browser.test.js
