@@ -390,7 +390,13 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   const seasonId = "UltraciteFever_27_03";
   const buildId = "UC_BuildRooms";
   const upgradeId = "UC_UpgradeRooms";
-  const edits = [[buildId, "Build rooms", 29, 30], [upgradeId, "Upgrade rooms", 4, 5]];
+  const levelUpId = "UC_LevelUpDwellers";
+  const wastelandId = "UC_LevelUpInWasteland";
+  const edits = [
+    {id:buildId, title:"Build rooms", counter:"acceptedRoom", start:2, oneAway:29, completion:30},
+    {id:upgradeId, title:"Upgrade rooms", counter:"acceptedRoom", start:2, oneAway:4, completion:5},
+    {id:levelUpId, title:"Level up dwellers", counter:"currentDwellers", start:3, oneAway:99, completion:100}
+  ];
   const catalog = catalogs[seasonId];
   const challenge = (profile, objectiveId) => profile.allSeasonChallenges.find(row => row.objectiveID === objectiveId);
 
@@ -408,7 +414,8 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
         return {objectiveID:definition.id, requirements:[requirement], completed:false, incrementLevel:0};
       })
     });
-    for (const [objectiveId] of edits) challenge(profile, objectiveId).requirements[0].acceptedRoom = 2;
+    for (const {id, counter, start} of edits) challenge(profile, id).requirements[0][counter] = start;
+    challenge(profile, wastelandId).requirements[0].currentDwellers = 3;
     const vault = codec.parse('{"timeMgr":{"timeSaveDate":638000000000000011}}');
     Object.assign(vault, {appVersion:" 2.7.0 ", seasonId, vault:{VaultMode:"Normal"}});
     return {profile, vault, flags:{season:{id:seasonId, type:0}}, filename:"Vault4.sav"};
@@ -430,7 +437,7 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   assert.equal(report.edit.steamBuild, "25639016");
   assert.equal(report.edit.appVersion, "2.7.0");
   assert.equal(report.edit.vaultSlot, 4);
-  assert.deepEqual(report.edit.options, edits.map(([id, title]) => ({id, title})));
+  assert.deepEqual(report.edit.options, edits.map(({id, title}) => ({id, title})));
   assert.equal(report.edit.start, 2);
   assert.deepEqual(report.edit.targets, [29, 30]);
   assert.equal(inspect({...state, profile:null}).edit.ok, false);
@@ -439,20 +446,20 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   assert.equal(inspect({...state, filename:"vault4.sav"}).edit.ok, true);
   assert.equal(ops.inspect(null, null, null, enclave, buildId).edit.operationId, "Enclave_SellJunk");
 
-  for (const [objectiveId, title, oneAway, completion] of edits) {
+  for (const {id:objectiveId, title, counter, start, oneAway, completion} of edits) {
     const chosen = inspect(state, objectiveId);
     assert.equal(chosen.edit.operationId, objectiveId);
     assert.equal(chosen.edit.title, title);
     assert.equal(chosen.edit.ok, true, chosen.edit.reasons.join(" "));
-    assert.equal(chosen.edit.start, 2);
+    assert.equal(chosen.edit.start, start);
     assert.deepEqual(chosen.edit.targets, [oneAway, completion]);
     for (const target of [oneAway, completion]) {
       const plan = prepare(state, target, objectiveId);
       const expected = codec.parse(before[0]);
-      challenge(expected, objectiveId).requirements[0].acceptedRoom = target;
-      assert.equal(plan.text, codec.stringify(expected), "only the selected acceptedRoom counter may change");
+      challenge(expected, objectiveId).requirements[0][counter] = target;
+      assert.equal(plan.text, codec.stringify(expected), "only the selected challenge counter may change");
       assert.deepEqual(plan.diff, {
-        path:`allSeasonChallenges[objectiveID=${objectiveId}].requirements[requirementID=r1].acceptedRoom`, before:2, after:target
+        path:`allSeasonChallenges[objectiveID=${objectiveId}].requirements[requirementID=r1].${counter}`, before:start, after:target
       });
       assert.match(plan.qualification, /25639016.*UltraciteFever_27_03.*Vault4/);
       assert.equal(ops.verifyExport(state.profile, plan.text, target, catalog, objectiveId), true);
@@ -469,7 +476,13 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   }
   assert.throws(() => prepare(state, 29, upgradeId), /targets 4 and 5/);
   assert.throws(() => prepare(state, 4, buildId), /targets 29 and 30/);
+  assert.throws(() => prepare(state, 99, wastelandId), /supported seasonal challenge/);
   assert.throws(() => prepare(state, 29, "Enclave_BuildRooms", catalog), /qualified Enclave_26_10 catalog/);
+  assert.throws(() => prepare(state, 99, "Enclave_LevelUpDwellers", catalog), /qualified Enclave_26_10 catalog/);
+
+  const wrongDwellerCounter = codec.parse(prepare(state, 99, levelUpId).text);
+  challenge(wrongDwellerCounter, wastelandId).requirements[0].currentDwellers = 99;
+  assert.throws(() => ops.verifyExport(state.profile, wrongDwellerCounter, 99, catalog, levelUpId), /exactly the one intended counter change/);
 
   for (const [change, expected] of [
     [s => { s.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
@@ -484,19 +497,20 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     [s => { s.profile.saveTime = 0; }, /positive saveTime/],
     [s => { s.profile.currentTokens = -1; }, /rank or token balance/],
     [s => { s.profile.allSeasonChallenges.pop(); }, /complete profile/],
-    [(s, id) => { s.profile.allSeasonChallenges.push(challenge(s.profile, id)); }, /duplicate ID/],
+    [(s, {id}) => { s.profile.allSeasonChallenges.push(challenge(s.profile, id)); }, /duplicate ID/],
     [s => { s.profile.allSeasonChallenges.at(-1).requirements[0].requirementID = "unknown"; }, /unknown requirement ID/],
-    [(s, id) => { challenge(s.profile, id).incrementLevel = 1; }, /incrementLevel 0/],
-    [(s, id) => { challenge(s.profile, id).completed = true; }, /false completion/],
-    [(s, id) => { challenge(s.profile, id).requirements[0].satisfied = true; }, /satisfied false/],
-    [(s, id) => { challenge(s.profile, id).requirements[0].extra = 1; }, /qualified r1 counter record/],
-    [(s, id) => { challenge(s.profile, id).requirements[0].acceptedRoom = 1; }, /counter of exactly 2/],
-    [(s, id) => { s.profile.completed.push(id); }, /already ready to claim/],
-    [(s, id) => { s.profile.claimed.push(id); }, /already claimed/],
+    [(s, {id}) => { challenge(s.profile, id).incrementLevel = 1; }, /incrementLevel 0/],
+    [(s, {id}) => { challenge(s.profile, id).completed = true; }, /false completion/],
+    [(s, {id}) => { challenge(s.profile, id).requirements[0].satisfied = true; }, /satisfied false/],
+    [(s, {id}) => { challenge(s.profile, id).requirements[0].extra = 1; }, /qualified r1 counter record/],
+    [(s, {id, counter, start}) => { challenge(s.profile, id).requirements[0][counter] = start - 1; }, /counter of exactly/],
+    [(s, {id}) => { s.profile.completed.push(id); }, /already ready to claim/],
+    [(s, {id}) => { s.profile.claimed.push(id); }, /already claimed/],
     [s => { s.profile.completed.push("not-a-catalog-challenge"); }, /unknown challenge ID/]
   ]) {
-    for (const [objectiveId, , oneAway] of edits) {
-      const blocked = fixture(); change(blocked, objectiveId);
+    for (const edit of edits) {
+      const {id:objectiveId, oneAway} = edit;
+      const blocked = fixture(); change(blocked, edit);
       const blockedBefore = originals(blocked);
       assert.equal(inspect(blocked, objectiveId).edit.ok, false);
       assert.throws(() => prepare(blocked, oneAway, objectiveId), expected);
@@ -504,29 +518,30 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     }
   }
 
-  for (const [unavailableId] of edits) {
+  for (const {id:unavailableId} of edits) {
     const mismatchedCatalog = structuredClone(catalog);
     mismatchedCatalog.challenges.find(row => row.id === unavailableId).className = "Unknown";
-    const remaining = edits.filter(([id]) => id !== unavailableId);
+    const remaining = edits.filter(({id}) => id !== unavailableId);
     const available = inspect(state, unavailableId, [mismatchedCatalog]);
-    assert.deepEqual(available.edit.options, remaining.map(([id, title]) => ({id, title})));
-    assert.equal(available.edit.operationId, remaining[0][0]);
+    assert.deepEqual(available.edit.options, remaining.map(({id, title}) => ({id, title})));
+    assert.equal(available.edit.operationId, remaining[0].id);
     assert.equal(available.edit.ok, true, available.edit.reasons.join(" "));
   }
-  const claimedUpgrade = fixture();
-  claimedUpgrade.profile.claimed.push(upgradeId);
-  assert.equal(inspect(claimedUpgrade, upgradeId).edit.ok, false);
-  assert.equal(inspect(claimedUpgrade, buildId).edit.ok, true);
+  for (const {id} of edits) {
+    const claimed = fixture();
+    claimed.profile.claimed.push(id);
+    for (const {id:otherId} of edits) assert.equal(inspect(claimed, otherId).edit.ok, otherId !== id);
+  }
 
   const legacy = fixture();
   legacy.profile.currentSeason = legacy.vault.seasonId = legacy.flags.season.id = "UltraciteFever";
-  for (const [objectiveId, , oneAway] of edits) {
+  for (const {id:objectiveId, oneAway} of edits) {
     assert.equal(inspect(legacy, objectiveId).summary.readOnly, true);
     assert.equal(inspect(legacy, objectiveId).edit.ok, false);
     assert.deepEqual(inspect(legacy, objectiveId).edit.options, []);
     assert.throws(() => prepare(legacy, oneAway, objectiveId, catalogs.UltraciteFever), /qualified UltraciteFever_27_03 catalog/);
   }
-  return "PASS: exact Ultracite Fever Build and Upgrade Rooms exports, independent qualifications, slot and season guards, and read-only original season";
+  return "PASS: exact Ultracite Fever Build Rooms, Upgrade Rooms, and Level Up Dwellers exports, independent qualifications, slot and season guards, and read-only original season";
 }
 
 if (typeof module !== "undefined" && require.main === module) {

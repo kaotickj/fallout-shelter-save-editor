@@ -30,8 +30,9 @@ the counters stored in `spd.dat` can be inspected with or without the flags.
 The rolling Ultracite collection challenge and ten-hour Wasteland activity do
 not have partial progress counters in this file. Their saved pending and
 claimed states are still shown. The original run is read-only. The rerun
-also supports the qualified [Build rooms](#ultracite-fever-build-rooms) and
-[Upgrade rooms](#ultracite-fever-upgrade-rooms) adjustments.
+also supports the qualified [Build rooms](#ultracite-fever-build-rooms),
+[Upgrade rooms](#ultracite-fever-upgrade-rooms), and
+[Level up dwellers](#ultracite-fever-level-up-dwellers) adjustments.
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -114,6 +115,32 @@ rank 1 to rank 2 with zero tokens remaining. Both claims and the expected
 room levels persisted through a cold restart and a second **Save & Exit**.
 The browser downloads changed only `acceptedRoom` for **Upgrade rooms**.
 All three original-file downloads matched the inputs byte for byte.
+
+### Ultracite Fever Level up dwellers
+
+Select **Level up dwellers** in the same qualified `UltraciteFever_27_03`
+rerun context. The challenge unlocks on day 14 and requires a saved counter of
+exactly **3 of 100**. **Leave one dweller level-up remaining** sets
+`UC_LevelUpDwellers` → `r1` → `currentDwellers` to **99**. Collect one
+available dweller level in the vault. **Set progress to the completion
+target** sets the counter to **100**. Check the pending challenge on the next
+fresh launch and collect its reward in the game.
+
+Both Chromium downloads used the same game-written baseline after three
+in-vault level-ups. The Steam test enabled the built-in rerun in an isolated
+game copy and used a process-local date after the day-14 unlock.
+
+| Downloaded counter | Offline Steam result before claiming |
+| --- | --- |
+| 99 | Collecting the fourth dweller's level brought the challenge to 100 and made the reward claimable. |
+| 100 | The reward was claimable on fresh load. The fourth dweller's level was still available to collect. |
+
+Each native claim awarded eight tokens, advancing the seasonal profile
+from rank 1 to rank 3 with zero tokens remaining. Both claims persisted
+through a cold restart and a second **Save & Exit**. The Wasteland level-up
+counter stayed at zero in both cases. The downloads changed only
+`currentDwellers` for **Level up dwellers**, and all three original-file
+downloads matched the inputs byte for byte.
 
 ### Install and verify
 

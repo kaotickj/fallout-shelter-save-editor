@@ -19,7 +19,9 @@ var seasonOps = (function () {
     {id:"UC_BuildRooms", seasonId:FEVER, title:"Build rooms", className:"RequirementRoom", counter:"acceptedRoom", start:2, target:30,
       oneAway:"Leave one room build remaining", action:"Build one eligible standalone room, such as a Storage Room."},
     {id:"UC_UpgradeRooms", seasonId:FEVER, title:"Upgrade rooms", className:"RequirementRoom", counter:"acceptedRoom", start:2, target:5,
-      oneAway:"Leave one room upgrade remaining", action:"Upgrade one eligible room from level 1 to 2."}
+      oneAway:"Leave one room upgrade remaining", action:"Upgrade one eligible room from level 1 to 2."},
+    {id:"UC_LevelUpDwellers", seasonId:FEVER, title:"Level up dwellers", className:"RequirementLevelUpDwellers", counter:"currentDwellers", start:3, target:100,
+      oneAway:"Leave one dweller level-up remaining", action:"Collect one available dweller level in the vault."}
   ];
   var DEFAULT_OPERATION = operations[0].id;
   function operationFor(id) {
