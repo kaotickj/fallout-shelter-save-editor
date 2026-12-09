@@ -105,7 +105,9 @@ async function amount(control, value) {
 }
 
 async function setEdit(page, edit) {
-  await choose(draft(page, "action"), edit.action);
+  const action = draft(page, "action");
+  if (await action.isEnabled()) await choose(action, edit.action);
+  else assert.equal(await action.inputValue(), edit.action, "the fixed action matches the requested edit");
   if (edit.action === "build") {
     await choose(draft(page, "type"), edit.type);
     for (const [key, value] of [

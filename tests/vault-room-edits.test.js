@@ -168,6 +168,86 @@ function room(save, id) {
 const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build, type:"overseer", level:1}).after);
 
 {
+  const save = fixture();
+  const mine = {type:"ultracite-mine", row:1, col:10, size:3, level:1};
+  const workshop = {type:"ultracite-weapon", row:2, col:10, size:3, level:1};
+  assert.throws(() => edits.prepareBuild(save, mine), /Select a supported room type/);
+  assert.throws(() => edits.prepareBuild(save, workshop), /Select a supported room type/);
+
+  save.seasonId = "UltraciteFever";
+  save.vault.ultracite = [{r:1, c:10}, {r:6, c:17}];
+  const before = codec.stringify(save);
+  const report = edits.inspect(save);
+  assert.equal(report.buildOnly, true);
+  assert.deepEqual(report.roomEdits, {});
+  assert.ok(report.rooms.every(room => !room.movable));
+  assert.deepEqual(report.buildOptions, [
+    {type:mine.type, label:"Ultracite Mine", minSize:3, maxSize:3, maxLevel:3},
+    {type:workshop.type, label:"Ultracite Weapon Workshop", minSize:3, maxSize:3, maxLevel:3}
+  ]);
+  assert.deepEqual(report.terrain.filter(tile => tile.row === 1).map(tile => tile.col),
+    [10, 11, 12, 13, 14, 15, 16, 17, 18], "one saved anchor reserves all nine tiles");
+
+  const stock = Object.fromEntries(Object.keys(save.vault.storage.resources).map(key => [key, 0]));
+  for (const level of [1, 2, 3]) {
+    for (const [plan, type, kind, fields] of [
+      [mine, "UltraciteMining", "Production", {
+        storage:{resources:stock, bonus:stock}, numberOfProductionCycle:0, ExperienceRewardIsDirty:false
+      }],
+      [workshop, "UltraciteWeaponFactory", "Crafting", {
+        IngredientItemIds:[], CraftingItemId:null, CompletedTime:0
+      }]
+    ]) {
+      const expected = codec.parse(before);
+      const id = ++expected.constructMgr.roomDeserializeID;
+      if (plan === mine) expected.vault.ultracite.shift();
+      expected.vault.rooms.push({
+        emergencyDone:false, type, class:kind, mergeLevel:3, row:plan.row, col:plan.col, power:true,
+        roomHealth:{damageValue:0, initialValue:0}, mrHandyList:[], rushTask:-1, level, dwellers:[],
+        deadDwellers:[], currentStateName:"Idle", currentState:{}, deserializeID:id, assignedDecoration:"",
+        roomVisibility:false, roomOutline:false, ...fields
+      });
+      const result = edits.prepareBuild(save, {...plan, level});
+      assert.equal(result.before, before);
+      assert.equal(result.after, codec.stringify(expected), "the build changes only its native room, allocator and any consumed deposit");
+      assert.deepEqual([result.destination.id, result.destination.type, result.destination.width, result.destination.level],
+        [id, type, 9, level]);
+      assert.equal(result.depositsUsed, plan === mine ? 1 : undefined);
+      const added = edits.inspect(codec.parse(result.after)).rooms.find(room => room.id === id);
+      assert.equal(added.label, report.buildOptions.find(option => option.type === plan.type).label);
+    }
+  }
+
+  assert.throws(() => edits.prepareBuild(save, {...mine, col:11}), /start of a saved Ultracite deposit/);
+  assert.throws(() => edits.prepareBuild(save, {...mine, row:2}), /start of a saved Ultracite deposit/);
+  assert.throws(() => edits.prepareBuild(save, {...mine, row:6, col:17}), /Connect the destination/);
+  assert.throws(() => edits.prepareBuild(save, {...workshop, row:1, col:17}), /overlaps rocks or reserved terrain/);
+  assert.throws(() => edits.prepareBuild(save, {...workshop, level:4}), /size and upgrade level/);
+  assert.throws(() => edits.prepareBuild(save, {...workshop, size:2}), /size and upgrade level/);
+  assert.throws(() => edits.prepareBuild(save, build), /Select a supported room type/);
+  assert.throws(() => edits.prepare(save, 8, 1, 0), /Normal Fallout Shelter/);
+  assert.throws(() => edits.prepareMerge(save, 9, 10), /Normal Fallout Shelter/);
+  assert.throws(() => edits.prepareRemove(save, 8), /Normal Fallout Shelter/);
+  assert.throws(() => edits.prepareUpgrade(save, 8), /Normal Fallout Shelter/);
+  assert.equal(codec.stringify(save), before);
+
+  save.seasonId = "UltraciteFever_27_03";
+  save.vault.seasonId = save.seasonId;
+  assert.equal(edits.inspect(save).buildOnly, true);
+  save.vault.seasonId = "UltraciteFever";
+  assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
+  delete save.vault.seasonId;
+  save.seasonId = "Enclave_26_10";
+  assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
+  save.seasonId = "UltraciteFever";
+  save.vault.VaultMode = "Survival";
+  assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
+  save.vault.VaultMode = "Normal";
+  save.vault.ultracite.push({r:1, c:11});
+  assert.throws(() => edits.inspect(save), /overlapping Ultracite deposits/);
+}
+
+{
   const save = officeFixture();
   const id = 11;
   room(save, id).power = false;

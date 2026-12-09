@@ -51,6 +51,10 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     try {
       state.report = vaultRoomMove.inspect($scope.save);
       if (wasUnavailable) state.error = "";
+      if (state.report.buildOnly && state.action !== "build") {
+        state.action = "build";
+        state.changeAction();
+      }
       for (const room of state.report.rooms) {
         room.description = room.label + " · " + state.position(room) + " · level " + room.level + " / size " + room.size;
       }
@@ -139,9 +143,12 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     return vaultRoomMove.prepare(save, state.roomId, row, col);
   }
 
-  function previewText({source, destination, other}) {
+  function previewText({source, destination, other, depositsUsed}) {
     const describe = room => state.position(room) + " · level " + room.level + " / size " + room.size;
-    if (state.action === "build") return describe(destination);
+    if (state.action === "build") {
+      const deposits = depositsUsed ? " · uses " + depositsUsed + " Ultracite " + (depositsUsed === 1 ? "deposit" : "deposits") : "";
+      return describe(destination) + deposits;
+    }
     if (state.action === "upgrade") return state.position(source) + " · level " + source.level + " → " + destination.level;
     if (state.action === "remove") return describe(source);
     if (state.action === "merge") return state.position(source) + " and " + state.position(other) +

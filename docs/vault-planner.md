@@ -432,8 +432,9 @@ Weapon, Outfit, and Theme Workshops each span nine grid columns. The room
 picker sets their size to three, and you can choose a build level from 1 to 3.
 
 Workshops start idle with no queued craft or reserved ingredients. Assign
-dwellers and choose recipes in Fallout Shelter after loading the export. The
-Ultracite Weapon Workshop is available in supported seasonal vaults in the game.
+dwellers and choose recipes in Fallout Shelter after loading the export.
+See [Seasonal Ultracite builds](#seasonal-ultracite-builds) for the Ultracite
+Weapon Workshop.
 
 Four Chromium downloads passed in-game saves, clean exits and fresh-process
 reloads in offline Steam build 25639016. Both **New Vault** and **Edit existing
@@ -482,3 +483,33 @@ Workshop. Both exports kept the original working state and timer. In Steam,
 the BB Gun craft advanced after each edit. The workshop then lost power,
 and the recipe, reserved ingredient, worker and progress persisted in its
 idle state through a cold reload.
+
+## Seasonal Ultracite builds
+
+Open a Fallout Shelter 2.7.0 Experimental save from Ultracite Fever
+(`UltraciteFever` or `UltraciteFever_27_03`). Choose **Vault planner → Edit
+existing vault** and select **Ultracite Mine** or **Ultracite Weapon
+Workshop**. Both rooms span nine grid columns and have levels 1–3.
+
+- Place a Mine on a saved Ultracite deposit. Align the Mine's left edge
+  with the deposit's first column. The preview shows the deposit the
+  build will use. Applying the build replaces that deposit with the Mine.
+- Place a Weapon Workshop on clear terrain. Both rooms need a route to the
+  entrance, and the planner checks for rocks, overlap, and robot patrols.
+
+Apply the preview, then choose **Save vault** to download the encrypted
+vault. Both rooms start idle. The build preserves Caps, quest and challenge
+progress, and seasonal bookkeeping. Use the export in its matching seasonal
+slot while that season is active in Fallout Shelter.
+
+Offline Steam build 25639016 saved and cold-reloaded a single Chromium
+export containing both rooms in Experimental Vault4. The level-1 Mine at
+floor 5, column 11 and the level-3 Workshop at floor 2, column 11 kept their
+room IDs, nine-column footprints and idle state. The Mine's deposit stayed
+consumed. The season record, other rooms, residents, waiting arrivals,
+inventory, rocks and Caps persisted.
+
+The installed offline playlist had Fever inactive. The test enabled the
+built-in `UltraciteFever_27_03` flag in a disposable game-data copy and ran
+that process on a date within the season. The browser export contained
+ordinary vault save data.
