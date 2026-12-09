@@ -383,7 +383,121 @@ function runSeasonTests(ops, catalog, codec, assert) {
     assert.equal(codec.stringify(vault), vaultText);
   }
   assert.equal(readFever(state.profile, state.vault, state.nvf).edit.ok, true, "extra catalogs do not affect Enclave writing");
-  return "PASS: Enclave and Ultracite Fever seasonal profiles, independent flag inspection and exact joins, challenge and slot-claim precedence, five guarded Enclave exports, and read-only Ultracite";
+  return "PASS: Enclave and Ultracite Fever seasonal profiles, independent flag inspection and exact joins, challenge and slot-claim precedence, and five guarded Enclave exports";
+}
+
+function runFeverBuildTests(ops, enclave, catalogs, codec, assert) {
+  const seasonId = "UltraciteFever_27_03";
+  const objectiveId = "UC_BuildRooms";
+  const catalog = catalogs[seasonId];
+  const challenge = profile => profile.allSeasonChallenges.find(row => row.objectiveID === objectiveId);
+
+  function fixture() {
+    const profile = codec.parse('{"saveTime":638000000000123456,"futureFields":[9007199254740993,0.123456789012345678901]}');
+    Object.assign(profile, {
+      schemaVersion:2, currentSeason:seasonId, currentLevel:1, currentTokens:0,
+      completed:[], claimed:[],
+      seasonsData:{[seasonId]:{freeRewardsList:[{levelRequired:1, claimedList:[]}], premiumRewardsList:[]}},
+      allSeasonChallenges:catalog.challenges.map(definition => {
+        const requirement = {requirementID:"r1", satisfied:false};
+        if (definition.counter) requirement[definition.counter] = definition.resource ? {[definition.resource]:0} : 0;
+        if (definition.className === "RequirementCollectCaps") requirement.isAchievement = false;
+        if (definition.specificSpecialStat) requirement.specificSpecialStat = definition.specificSpecialStat;
+        return {objectiveID:definition.id, requirements:[requirement], completed:false, incrementLevel:0};
+      })
+    });
+    challenge(profile).requirements[0].acceptedRoom = 2;
+    const vault = codec.parse('{"timeMgr":{"timeSaveDate":638000000000000011}}');
+    Object.assign(vault, {appVersion:" 2.7.0 ", seasonId, vault:{VaultMode:"Normal"}});
+    return {profile, vault, flags:{season:{id:seasonId, type:0}}, filename:"Vault4.sav"};
+  }
+
+  const inspect = ({profile, vault, flags, filename}, selected) =>
+    ops.inspect(profile, vault, flags, enclave, selected, filename, Object.values(catalogs));
+  const prepare = ({profile, vault, flags, filename}, target, selected = objectiveId, activeCatalog = catalog) =>
+    ops.prepareProgress(profile, vault, flags, target, activeCatalog, selected, filename);
+  const originals = ({profile, vault, flags}) => [profile, vault, flags].map(value => codec.stringify(value));
+
+  const state = fixture();
+  const before = originals(state);
+  const report = inspect(state, "Enclave_BuildRooms");
+  assert.equal(report.summary.readOnly, false);
+  assert.equal(report.edit.ok, true, report.edit.reasons.join(" "));
+  assert.equal(report.edit.operationId, objectiveId);
+  assert.equal(report.edit.seasonId, seasonId);
+  assert.equal(report.edit.steamBuild, "25639016");
+  assert.equal(report.edit.appVersion, "2.7.0");
+  assert.equal(report.edit.vaultSlot, 4);
+  assert.deepEqual(report.edit.options, [{id:objectiveId, title:"Build rooms"}]);
+  assert.equal(report.edit.start, 2);
+  assert.deepEqual(report.edit.targets, [29, 30]);
+  assert.equal(inspect({...state, profile:null}).edit.ok, false);
+  assert.equal(inspect({...state, flags:null}).edit.ok, false);
+  assert.equal(inspect({...state, vault:null}).edit.ok, false);
+  assert.equal(inspect({...state, filename:"vault4.sav"}).edit.ok, true);
+  assert.equal(ops.inspect(null, null, null, enclave, objectiveId).edit.operationId, "Enclave_SellJunk");
+
+  for (const target of [29, 30]) {
+    const plan = prepare(state, target);
+    const expected = codec.parse(before[0]);
+    challenge(expected).requirements[0].acceptedRoom = target;
+    assert.equal(plan.text, codec.stringify(expected), "only the saved acceptedRoom counter may change");
+    assert.deepEqual(plan.diff, {
+      path:"allSeasonChallenges[objectiveID=UC_BuildRooms].requirements[requirementID=r1].acceptedRoom", before:2, after:target
+    });
+    assert.match(plan.qualification, /25639016.*UltraciteFever_27_03.*Vault4/);
+    assert.equal(ops.verifyExport(state.profile, plan.text, target, catalog, objectiveId), true);
+    assert.throws(() => ops.verifyExport(state.profile, plan.text.replace('"currentTokens":0','"currentTokens":1'), target, catalog, objectiveId), /exactly the one intended counter change/);
+    assert.throws(() => ops.verifyExport(state.profile, plan.text.replace("638000000000123456", "638000000000123457"), target, catalog, objectiveId), /exactly the one intended counter change/);
+    const display = inspect({...state, profile:plan.profile});
+    assert.equal(display.edit.ok, false, "a prepared export cannot be used as the verified starting snapshot");
+    assert.equal(display.challenges.find(row => row.id === objectiveId).status, "In progress", "the game owns claim readiness");
+    assert.deepEqual(originals(state), before);
+  }
+
+  for (const target of [28, 31, "29"]) assert.throws(() => prepare(state, target), /targets 29 and 30/);
+  assert.throws(() => prepare(state, 29, "UC_UpgradeRooms"), /supported seasonal challenge/);
+  assert.throws(() => prepare(state, 29, objectiveId, enclave), /qualified UltraciteFever_27_03 catalog/);
+  assert.throws(() => prepare(state, 29, "Enclave_BuildRooms", catalog), /qualified Enclave_26_10 catalog/);
+
+  for (const [change, expected] of [
+    [s => { s.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
+    [s => { s.filename = "RenamedVault4.sav"; }, /Experimental Vault4.sav/],
+    [s => { s.vault.vault.VaultMode = "Survival"; }, /Experimental Vault4.sav/],
+    [s => { s.vault.vault.seasonId = "UltraciteFever"; }, /conflicting season IDs/],
+    [s => { s.vault.appVersion = "2.8.0"; }, /appVersion 2.7.0/],
+    [s => { s.vault.timeMgr.timeSaveDate = 0; }, /positive timeSaveDate/],
+    [s => { s.flags.season.id = "UltraciteFever"; }, /flags must identify/],
+    [s => { s.flags.season.type = 1; }, /with type 0/],
+    [s => { s.profile.schemaVersion = 3; }, /schema 2/],
+    [s => { s.profile.saveTime = 0; }, /positive saveTime/],
+    [s => { s.profile.currentTokens = -1; }, /rank or token balance/],
+    [s => { s.profile.allSeasonChallenges.pop(); }, /complete profile/],
+    [s => { s.profile.allSeasonChallenges.push(challenge(s.profile)); }, /duplicate ID/],
+    [s => { s.profile.allSeasonChallenges.at(-1).requirements[0].requirementID = "unknown"; }, /unknown requirement ID/],
+    [s => { challenge(s.profile).incrementLevel = 1; }, /incrementLevel 0/],
+    [s => { challenge(s.profile).completed = true; }, /false completion/],
+    [s => { challenge(s.profile).requirements[0].satisfied = true; }, /satisfied false/],
+    [s => { challenge(s.profile).requirements[0].extra = 1; }, /qualified r1 counter record/],
+    [s => { challenge(s.profile).requirements[0].acceptedRoom = 1; }, /counter of exactly 2/],
+    [s => { s.profile.completed.push(objectiveId); }, /already ready to claim/],
+    [s => { s.profile.claimed.push(objectiveId); }, /already claimed/],
+    [s => { s.profile.completed.push("not-a-catalog-challenge"); }, /unknown challenge ID/]
+  ]) {
+    const blocked = fixture(); change(blocked);
+    const blockedBefore = originals(blocked);
+    assert.equal(inspect(blocked).edit.ok, false);
+    assert.throws(() => prepare(blocked, 29), expected);
+    assert.deepEqual(originals(blocked), blockedBefore);
+  }
+
+  const legacy = fixture();
+  legacy.profile.currentSeason = legacy.vault.seasonId = legacy.flags.season.id = "UltraciteFever";
+  assert.equal(inspect(legacy, objectiveId).summary.readOnly, true);
+  assert.equal(inspect(legacy, objectiveId).edit.ok, false);
+  assert.deepEqual(inspect(legacy, objectiveId).edit.options, []);
+  assert.throws(() => prepare(legacy, 29, objectiveId, catalogs.UltraciteFever), /qualified UltraciteFever_27_03 catalog/);
+  return "PASS: exact Ultracite Fever Build Rooms exports, experimental slot and season guards, and read-only original season";
 }
 
 if (typeof module !== "undefined" && require.main === module) {
@@ -391,5 +505,7 @@ if (typeof module !== "undefined" && require.main === module) {
   function load(file, name) { return new Function(fs.readFileSync(path.join(root, file), "utf8") + "\nreturn " + name + ";")(); }
   var codec = load("js/save-json.js", "saveJSON");
   var ops = new Function("saveJSON", fs.readFileSync(path.join(root, "js/season-ops.js"), "utf8") + "\nreturn seasonOps;")(codec);
-  console.log(runSeasonTests(ops, load("js/season-catalog.js", "seasonCatalog"), codec, assert));
+  var enclave = load("js/season-catalog.js", "seasonCatalog");
+  console.log(runSeasonTests(ops, enclave, codec, assert));
+  console.log(runFeverBuildTests(ops, enclave, load("js/ultracite-season-catalog.js", "ultraciteSeasonCatalogs"), codec, assert));
 }
