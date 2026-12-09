@@ -179,9 +179,8 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   const before = codec.stringify(save);
   const report = edits.inspect(save);
   assert.equal(report.seasonal, true);
-  assert.ok(Object.values(report.roomEdits).every(edit => !edit.canMerge && !edit.canRemove && !edit.canUpgrade));
-  assert.ok(report.rooms.every(room => !room.movable));
-  assert.deepEqual(report.buildOptions, [
+  assert.equal(report.ultraciteTerrain, true);
+  assert.deepEqual(report.buildOptions.filter(option => option.type.startsWith("ultracite-")), [
     {type:mine.type, label:"Ultracite Mine", minSize:3, maxSize:3, maxLevel:3},
     {type:workshop.type, label:"Ultracite Weapon Workshop", minSize:3, maxSize:3, maxLevel:3}
   ]);
@@ -222,13 +221,9 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   assert.throws(() => edits.prepareBuild(save, {...mine, row:2}), /start of a saved Ultracite deposit/);
   assert.throws(() => edits.prepareBuild(save, {...mine, row:6, col:17}), /Connect the destination/);
   assert.throws(() => edits.prepareBuild(save, {...workshop, row:1, col:17}), /overlaps rocks or reserved terrain/);
+  assert.throws(() => edits.prepareBuild(save, {...build, col:17}), /overlaps rocks or reserved terrain/);
   assert.throws(() => edits.prepareBuild(save, {...workshop, level:4}), /size and upgrade level/);
   assert.throws(() => edits.prepareBuild(save, {...workshop, size:2}), /size and upgrade level/);
-  assert.throws(() => edits.prepareBuild(save, build), /Select a supported room type/);
-  assert.throws(() => edits.prepare(save, 8, 1, 0), /Seasonal vault edits support only/);
-  assert.throws(() => edits.prepareMerge(save, 9, 10), /Merging rooms is unavailable in seasonal vaults/);
-  assert.throws(() => edits.prepareRemove(save, 8), /Seasonal vault edits support only/);
-  assert.throws(() => edits.prepareUpgrade(save, 8), /Seasonal vault edits support only/);
   assert.equal(codec.stringify(save), before);
 
   save.seasonId = "UltraciteFever_27_03";
@@ -237,14 +232,66 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   save.vault.seasonId = "UltraciteFever";
   assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
   delete save.vault.seasonId;
-  save.seasonId = "Enclave_26_10";
-  assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
+  save.seasonId = "UnqualifiedSeason";
+  assert.throws(() => edits.inspect(save), /Enclave and Ultracite Fever vaults/);
   save.seasonId = "UltraciteFever";
   save.vault.VaultMode = "Survival";
   assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
   save.vault.VaultMode = "Normal";
   save.vault.ultracite.push({r:1, c:11});
   assert.throws(() => edits.inspect(save), /overlapping Ultracite deposits/);
+}
+
+for (const seasonId of ["Enclave_26_10", "UltraciteFever", "UltraciteFever_27_03"]) {
+  const save = fixture();
+  save.seasonId = seasonId;
+  save.vault.seasonId = seasonId;
+  if (seasonId !== "Enclave_26_10") save.vault.ultracite = [{r:6, c:17}];
+  const before = codec.stringify(save);
+  const report = edits.inspect(save);
+  assert.equal(report.seasonal, true);
+  assert.equal(!!report.ultraciteTerrain, seasonId !== "Enclave_26_10");
+  assert.equal(report.buildOptions.some(option => option.type === "elevator"), true);
+  assert.equal(report.buildOptions.some(option => option.type === "ultracite-mine"), seasonId !== "Enclave_26_10");
+  assert.equal(report.rooms.find(({id}) => id === 8).movable, true);
+  assert.equal(report.roomEdits[8].canRemove, true);
+  assert.equal(report.roomEdits[9].canUpgrade, true);
+  assert.deepEqual(report.roomEdits[9].mergeTargets, [10]);
+  if (seasonId === "Enclave_26_10")
+    assert.throws(() => edits.prepareBuild(save, {...build, type:"ultracite-weapon"}), /Select a supported room type/);
+
+  const placement = {type:"elevator", row:1, col:10, size:1, level:1};
+  const expectedBuild = codec.parse(before);
+  const id = ++expectedBuild.constructMgr.roomDeserializeID;
+  const reference = codec.parse(edits.prepareBuild(fixture(), placement).after);
+  expectedBuild.vault.rooms.push(room(reference, id));
+  const built = edits.prepareBuild(save, placement);
+  assert.equal(built.after, codec.stringify(expectedBuild), "standard seasonal build changes only the room and allocator");
+  assert.equal(built.destination.width, 1, "a seasonal elevator occupies one column");
+
+  const expectedMove = codec.parse(before);
+  Object.assign(room(expectedMove, 8), {row:1, col:10});
+  assert.equal(edits.prepare(save, 8, 1, 10).after, codec.stringify(expectedMove));
+  const expectedMerge = codec.parse(before);
+  room(expectedMerge, 9).mergeLevel = 2;
+  expectedMerge.vault.rooms.splice(expectedMerge.vault.rooms.indexOf(room(expectedMerge, 10)), 1);
+  assert.equal(edits.prepareMerge(save, 9, 10).after, codec.stringify(expectedMerge));
+  const expectedUpgrade = codec.parse(before);
+  room(expectedUpgrade, 9).level = 3;
+  assert.equal(edits.prepareUpgrade(save, 9).after, codec.stringify(expectedUpgrade));
+  const expectedRemove = codec.parse(before);
+  expectedRemove.vault.rooms.splice(expectedRemove.vault.rooms.indexOf(room(expectedRemove, 8)), 1);
+  assert.equal(edits.prepareRemove(save, 8).after, codec.stringify(expectedRemove));
+  assert.equal(codec.stringify(save), before, "standard seasonal previews preserve the exact original");
+
+  const withStorage = codec.parse(edits.prepareBuild(save, build).after);
+  withStorage.vault.inventory.items = Array.from({length:20}, () => ({id:"Wonderglue", type:"Junk"}));
+  assert.deepEqual(edits.prepareRemove(withStorage, 11).capacity, {
+    before:55, after:20, used:20, unit:"inventory slots"
+  });
+  withStorage.vault.inventory.items.push({id:"ToyCar", type:"Junk"});
+  assert.match(edits.inspect(withStorage).roomEdits[11].removeReason, /20 inventory slots for 21 stored items/);
+  assert.throws(() => edits.prepareRemove(withStorage, 11), /20 inventory slots for 21 stored items/);
 }
 
 function ultraciteFixture() {
@@ -272,7 +319,8 @@ function ultraciteFixture() {
   assert.throws(() => edits.prepare(save, 11, 0, 16), /original deposit/i);
   assert.throws(() => edits.prepareRemove(save, 11), /permanent once built/i);
   assert.throws(() => edits.prepare(save, 12, 6, 17), /reserved terrain/i);
-  assert.throws(() => edits.prepareMerge(save, 11, 12), /unavailable in seasonal vaults/i);
+  assert.throws(() => edits.prepareMerge(save, 11, 12), /fixed nine-column footprint/i);
+  assert.throws(() => edits.prepareMerge(save, 12, 11), /fixed nine-column width/i);
 
   const moved = edits.prepare(save, 12, 0, 16);
   const expected = codec.parse(before);
