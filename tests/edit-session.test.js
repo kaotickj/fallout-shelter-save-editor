@@ -69,7 +69,7 @@ function harness(options = {}) {
     saveAs(blob, name) { downloads.push({blob, name}); },
     window:{location:{href:"https://example.invalid/", search:""}, CustomEvent:function () {}, dispatchEvent() {}}
   });
-  ["aes", "save-json", "edit-history", "backup-files", "season-catalog", "season-ops", "edit-session", "shelter", "season-controller"].forEach(name => {
+  ["aes", "save-json", "edit-history", "backup-files", "season-catalog", "ultracite-season-catalog", "season-ops", "edit-session", "shelter", "season-controller"].forEach(name => {
     vm.runInContext(read("js/" + name + ".js"), context, {filename:"js/" + name + ".js"});
   });
   if (options.historyBudget) {

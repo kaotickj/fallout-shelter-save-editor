@@ -33,7 +33,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - Edit supported daily objective counters or replace eligible objectives at the same tier. Follow quest prerequisites, replay eligible completed quests and correct a future last-save timestamp. [Mission tools](docs/mission-tools.md)
 - View the reward schedule, shorten the next eligible daily Vault Report, and check seasonal Spin to Win availability. [Daily rewards](docs/daily-rewards.md)
 - Check saved links in **Management → Save health** and preview repairs for missing roster IDs, repeated entries and missing remembered rooms. [Save health and repairs](docs/management-suite.md#save-health)
-- Inspect seasonal companion files, challenge progress, pass reward claims and quest prerequisites. Prepare guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. See the [seasonal tool guide and validation scope](docs/seasonal-tools.md).
+- Inspect Enclave and Ultracite Fever companion files, challenge progress, and pass reward claims. Enclave also supports quest diagnostics and guarded adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping. The Ultracite Fever viewer is read-only. [Seasonal tool guide](docs/seasonal-tools.md)
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 
@@ -95,7 +95,7 @@ Restore the exported file to the save location used by the same game edition and
 
 Pet companions: the catalog contains 130 definitions with supported bonus ranges. Creation, equipment, storage and repair behavior have documented limits; see [pet compatibility](docs/pet-compatibility.md) before editing a newer or seasonal vault.
 
-Seasonal progress: open **Seasonal** and load `spd.dat` separately. Add `nvf.dat` and the matching vault for supported editing. The seasonal download is `spd-edited.dat`; **Save vault** continues to export only the `.sav`. Follow the [companion-file workflow](docs/seasonal-tools.md) before replacing game files.
+Seasonal progress: open **Seasonal** and load `spd.dat` for saved challenges and pass claims or `nvf.dat` to inspect its season identity. In the qualified Enclave context, the seasonal edit download is `spd-edited.dat`. **Save vault** exports the `.sav`. [Companion-file workflow](docs/seasonal-tools.md)
 
 ## Limitations
 

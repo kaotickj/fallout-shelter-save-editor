@@ -25,7 +25,7 @@ function harness() {
     saveAs(blob, name) { downloads.push({text:blob.text, name:name}); },
     window:{CustomEvent:function () {}, dispatchEvent() {}}
   });
-  ["js/aes.js", "js/save-json.js", "js/season-catalog.js", "js/season-ops.js"].forEach(file => {
+  ["js/aes.js", "js/save-json.js", "js/season-catalog.js", "js/ultracite-season-catalog.js", "js/season-ops.js"].forEach(file => {
     vm.runInContext(read(file), context, {filename:file});
   });
   vm.runInContext('sjcl.beware["CBC mode is dangerous because it doesn\'t protect message integrity."]();', context);
