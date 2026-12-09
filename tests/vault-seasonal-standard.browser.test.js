@@ -32,7 +32,8 @@ const builds = [
 ];
 const actions = ["build", "move", "merge", "upgrade", "remove"];
 
-function fixture({seasonId = enclave, date = new Date("2026-12-05T17:00:00Z"), vaultNumber = "658",
+function fixture({vaultMode = "Normal", seasonId = vaultMode === "Survival" ? "" : enclave,
+  date = new Date("2026-12-05T17:00:00Z"), vaultNumber = "658",
   resources = {Energy:100, Food:25, Water:25}} = {}) {
   const starter = codec.parse(read("presets/PlannerStarter.json"));
   const rooms = [power, living, storage, diner, water, rightWater];
@@ -48,6 +49,7 @@ function fixture({seasonId = enclave, date = new Date("2026-12-05T17:00:00Z"), v
   const {save} = newVault.compile(text, plan, {
     vaultNumber, slot:3, date, assignments:[{dwellerId:worker, roomId:generator}]
   });
+  save.vault.VaultMode = vaultMode;
   save.seasonId = seasonId;
   save.vault.ultracite = seasonId === fever ? deposits.map(deposit => ({...deposit})) : [];
   Object.assign(save.vault.storage.resources, resources);
@@ -75,13 +77,13 @@ function roomEdits(bytes, action) {
   return targets[action];
 }
 
-function exportSeasonalStandard(page, input, action) {
+function exportStandardRoomEdits(page, input, action) {
   if (action === "build") return exportExistingVault(page, input, builds);
   return applyRoomEditsAndDownload(page, input, roomEdits(input.bytes, action));
 }
 
 async function checkEdit(page, input, action) {
-  const result = await exportSeasonalStandard(page, input, action);
+  const result = await exportStandardRoomEdits(page, input, action);
   for (const _ of result.ids) await page.locator("#session-undo").click();
   assert.ok((await download(page, "Save vault", input.filename)).equals(input.bytes), "Undo restores the original bytes");
   for (const _ of result.ids) await page.locator("#session-redo").click();
@@ -129,7 +131,7 @@ async function regression(page) {
   await checkEdit(page, feverInput, "merge");
 }
 
-module.exports = {fixture, exportSeasonalStandard};
+module.exports = {fixture, exportStandardRoomEdits};
 
 if (require.main === module) {
   withBrowser(regression).then(() => {

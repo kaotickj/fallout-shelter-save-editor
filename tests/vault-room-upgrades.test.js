@@ -62,8 +62,9 @@ function upgradeExactly(save, room, toLevel) {
   return codec.parse(result.after);
 }
 
-{
+for (const mode of ["Normal", "Survival"]) {
   const {save, power, storage, living} = fixture();
+  save.vault.VaultMode = mode;
   assert.throws(() => edits.prepare(save, power.deserializeID, 1, 0), /worker assignment/);
   const upgradedPower = upgradeExactly(save, power, 2);
   assert.equal(roomById(upgradedPower, power.deserializeID).currentState.taskId, power.currentState.taskId);
@@ -115,8 +116,8 @@ refuses("power", /unsupported upgrade record/, ({power}) => { power.type = "MedB
   const entrance = roomAt(save, 0, 3);
   assert.throws(() => edits.prepareUpgrade(save, entrance.deserializeID), /upgrades support/i);
   assert.throws(() => edits.prepareUpgrade(save, 500), /select a room/i);
-  save.vault.VaultMode = "Survival";
-  assert.throws(() => edits.prepareUpgrade(save, storage.deserializeID), /Normal Fallout Shelter 2\.7\.0/);
+  save.vault.VaultMode = "Unknown";
+  assert.throws(() => edits.prepareUpgrade(save, storage.deserializeID), /Normal and Survival Fallout Shelter 2\.7\.0/);
 }
 
 console.log("PASS: existing-vault room upgrades, exact level-only patch, retained production and capacity records, and eligibility guards");

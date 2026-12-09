@@ -236,7 +236,7 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   assert.throws(() => edits.inspect(save), /Enclave and Ultracite Fever vaults/);
   save.seasonId = "UltraciteFever";
   save.vault.VaultMode = "Survival";
-  assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
+  assert.throws(() => edits.inspect(save), /Survival room edits require a nonseasonal vault/);
   save.vault.VaultMode = "Normal";
   save.vault.ultracite.push({r:1, c:11});
   assert.throws(() => edits.inspect(save), /overlapping Ultracite deposits/);
@@ -292,6 +292,71 @@ for (const seasonId of ["Enclave_26_10", "UltraciteFever", "UltraciteFever_27_03
   withStorage.vault.inventory.items.push({id:"ToyCar", type:"Junk"});
   assert.match(edits.inspect(withStorage).roomEdits[11].removeReason, /20 inventory slots for 21 stored items/);
   assert.throws(() => edits.prepareRemove(withStorage, 11), /20 inventory slots for 21 stored items/);
+}
+
+{
+  const save = fixture();
+  const standardOptions = edits.inspect(save).buildOptions;
+  const standardBuild = codec.parse(edits.prepareBuild(save, build).after);
+  save.vault.VaultMode = "Survival";
+  const before = codec.stringify(save);
+  const report = edits.inspect(save);
+  assert.deepEqual(report.buildOptions, standardOptions);
+  assert.equal(report.seasonal, undefined);
+  assert.equal(report.ultraciteTerrain, undefined);
+  assert.equal(report.rooms.find(({id}) => id === 8).movable, true);
+  assert.equal(report.roomEdits[8].canRemove, true);
+  assert.equal(report.roomEdits[9].canUpgrade, true);
+  assert.deepEqual(report.roomEdits[9].mergeTargets, [10]);
+
+  const assertExact = (result, update) => {
+    const expected = codec.parse(before);
+    update(expected);
+    assert.equal(result.before, before);
+    assert.equal(result.after, codec.stringify(expected), "unrelated Survival state and exact numbers stay intact");
+    assert.equal(codec.stringify(save), before);
+  };
+  assertExact(edits.prepareBuild(save, build), expected => {
+    expected.constructMgr.roomDeserializeID++;
+    expected.vault.rooms.push(room(standardBuild, 11));
+  });
+  assertExact(edits.prepare(save, 8, 1, 10), expected => { room(expected, 8).col = 10; });
+  assertExact(edits.prepareMerge(save, 9, 10), expected => {
+    room(expected, 9).mergeLevel = 2;
+    expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, 10)), 1);
+  });
+  assertExact(edits.prepareUpgrade(save, 9), expected => { room(expected, 9).level = 3; });
+  assertExact(edits.prepareRemove(save, 8), expected => {
+    expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, 8)), 1);
+  });
+
+  for (const type of ["ultracite-mine", "ultracite-weapon"])
+    assert.throws(() => edits.prepareBuild(save, {...build, type}), /Select a supported room type/);
+  for (const owner of [save, save.vault]) {
+    owner.seasonId = "Enclave_26_10";
+    assert.throws(() => edits.inspect(save), /Survival room edits require a nonseasonal vault/);
+    delete owner.seasonId;
+  }
+  save.appVersion = "2.6.0";
+  assert.throws(() => edits.inspect(save), /Normal and Survival Fallout Shelter 2\.7\.0/);
+}
+
+{
+  const save = fixture();
+  save.vault.VaultMode = "Survival";
+  const withStorage = codec.parse(edits.prepareBuild(save, build).after);
+  withStorage.vault.inventory.items = Array.from({length:10}, () => ({id:"Wonderglue", type:"Junk"}));
+  assert.deepEqual(edits.prepareRemove(withStorage, 11).capacity, {
+    before:45, after:10, used:10, unit:"inventory slots"
+  });
+  withStorage.vault.inventory.items.push({id:"ToyCar", type:"Junk"});
+  assert.match(edits.inspect(withStorage).roomEdits[11].removeReason, /10 inventory slots for 11 stored items/);
+  assert.throws(() => edits.prepareRemove(withStorage, 11), /10 inventory slots for 11 stored items/);
+
+  assert.deepEqual(edits.prepareRemove(save, 7).capacity, {before:8, after:0, used:0, unit:"dweller places"});
+  save.dwellerSpawner.dwellersWaiting.pop();
+  assert.match(edits.inspect(save).roomEdits[7].removeReason, /0 dweller places for 1 residents/);
+  assert.throws(() => edits.prepareRemove(save, 7), /0 dweller places for 1 residents/);
 }
 
 function ultraciteFixture() {

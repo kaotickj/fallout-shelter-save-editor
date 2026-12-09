@@ -27,7 +27,8 @@ layout draft.
 
 Existing-vault moves support eligible powered production rooms, Medbays,
 Science Labs, SPECIAL training rooms, crafting workshops, Storage and Living
-Quarters in Normal Fallout Shelter 2.7.0, including merged and upgraded rooms.
+Quarters in Normal, Survival and supported seasonal Fallout Shelter 2.7.0
+vaults, including merged and upgraded rooms.
 Idle [Barbershops, Decoration Workshops and Radio Studios](#edit-these-rooms-in-an-existing-vault)
 and the [Overseer's Office](#edit-the-office-in-an-existing-vault) can also
 move, including while unpowered.
@@ -69,9 +70,10 @@ then select **Save vault** to download the encrypted save.
 - **Remove room** removes an eligible empty room. The planner
   blocks removal if it would cut off another room.
 
-These actions support Normal and [qualified seasonal](#standard-rooms-in-seasonal-vaults)
-Fallout Shelter 2.7.0 saves and preserve Caps, unlock records and objectives
-in the export. The planner checks terrain,
+These actions support Normal, [Survival](#existing-survival-vaults) and
+[qualified seasonal](#standard-rooms-in-seasonal-vaults) Fallout Shelter 2.7.0
+saves and preserve Caps, unlock records and objectives in the export. The
+planner checks terrain,
 overlaps, connectivity and unintended merges. Merge and removal require idle,
 vacant rooms free of active references, uncollected production, training
 records and nursery or partnership records. A [crafting workshop](#edit-crafting-workshops-in-an-existing-vault)
@@ -129,8 +131,9 @@ the room's footprint and its current and next levels. **Apply room upgrade**
 raises it one level as a single Undo step. Choose **Save vault** to export
 the encrypted save.
 
-Upgrades cover the same room types as moving in Normal Fallout Shelter 2.7.0
-saves. Single and merged rooms can advance to level 3.
+Standard room upgrades follow the same eligibility rules in each supported
+Fallout Shelter 2.7.0 mode. Single and merged rooms can advance to their
+room-specific maximum level.
 The planner blocks upgrades during active incidents or in unsupported
 room and worker states. It also blocks upgrades that would automatically merge
 the room with a neighbor.
@@ -314,7 +317,7 @@ training progress increased in both cases.
 ## Barbershop, Decoration Workshop and Radio Studio
 
 Add these rooms in **New Vault** and choose **Download playable vault**. In a
-loaded Normal vault, choose **Edit existing vault → Build room**, then preview
+loaded supported vault, choose **Edit existing vault → Build room**, then preview
 and apply the build before choosing **Save vault**.
 
 | Room | Size in room units | Build level |
@@ -382,7 +385,7 @@ power changed during native simulation.
 ## Overseer's Office
 
 Add the **Overseer's Office** to a New Vault draft or choose **Edit existing
-vault → Build room** in a loaded Normal vault. The office spans six grid
+vault → Build room** in a loaded supported vault. The office spans six grid
 columns (room size 2). Choose level 1, 2 or 3 for up to one, two or three
 concurrent quest teams.
 
@@ -427,7 +430,7 @@ during moves and upgrades and the removal guard for an uncollected team.
 ## Crafting workshops
 
 In **New Vault**, add workshops to the draft and choose **Download playable
-vault**. For a loaded Normal vault, choose **Edit existing vault → Build room**,
+vault**. For a loaded supported vault, choose **Edit existing vault → Build room**,
 then preview and apply the workshop before exporting with **Save vault**.
 Weapon, Outfit, and Theme Workshops each span nine grid columns. The room
 picker sets their size to three, and you can choose a build level from 1 to 3.
@@ -484,6 +487,30 @@ Workshop. Both exports kept the original working state and timer. In Steam,
 the BB Gun craft advanced after each edit. The workshop then lost power,
 and the recipe, reserved ingredient, worker and progress persisted in its
 idle state through a cold reload.
+
+## Existing Survival vaults
+
+Open an existing Survival save from Fallout Shelter 2.7.0 and choose **Vault
+planner → Edit existing vault**. Build, move, merge, upgrade and removal use
+the standard room-specific eligibility rules. The planner retains Survival
+mode, room assignments, casualty records and the vault's existing inventory.
+
+Storage checks use the 10-slot Survival inventory base plus the capacity of
+the remaining storage rooms. Living Quarters edits use the standard
+population checks. Resolve active incidents and clear any bodies from a
+room before editing it.
+
+Five Chromium exports passed in unmodified offline Steam build 25639016
+using a game-written Survival vault. Each test retained Survival mode,
+dweller assignments, inventory and quest state.
+
+| Survival test | Result after Save & Exit, cold reload, and second Save & Exit |
+| --- | --- |
+| Build | A level-1 Overseer's Office, level-2 Outfit Workshop, level-2 Medbay and level-1 Weight Room kept their positions, sizes and levels. |
+| Move | Storage and Diner kept their original room IDs and their new positions. |
+| Merge | Two Water Treatment rooms became one size-two level-2 room, retaining the selected room's ID. |
+| Upgrade | Storage and Living Quarters reached level 2 in place. |
+| Remove | Storage and Diner stayed removed. |
 
 ## Standard rooms in seasonal vaults
 
