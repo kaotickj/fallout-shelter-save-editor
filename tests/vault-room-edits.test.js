@@ -54,7 +54,7 @@ function room(save, id) {
   const before = codec.stringify(save);
   const inspected = edits.inspect(save);
   assert.deepEqual(inspected.buildOptions.map(item => item.type).sort(),
-    ["barber", "bottler", "decoration", "diner", "elevator", "garden", "living", "medbay", "power", "purification",
+    ["barber", "bottler", "decoration", "diner", "elevator", "garden", "living", "medbay", "overseer", "power", "purification",
       "radio", "reactor", "science", "storage", "water", ...trainingRooms.map(([type]) => type),
       ...workshops.map(([type]) => type)].sort());
   assert.ok(inspected.roomEdits[8].canRemove);
@@ -135,6 +135,34 @@ function room(save, id) {
   assert.throws(() => edits.prepareBuild(codec.parse(radio.after),
     {...build, type:"radio", col:13, size:1, level:1}), /touch a room it can merge with/);
   assert.equal(codec.stringify(save), before, "room build previews preserve the original vault");
+}
+
+{
+  const save = fixture();
+  const before = codec.stringify(save);
+  const office = {...build, type:"overseer"};
+  const option = edits.inspect(save).buildOptions.find(({type}) => type === office.type);
+  assert.deepEqual(option, {type:"overseer", label:"Overseer's Office", minSize:2, maxSize:2, maxLevel:3});
+  for (const level of [1, 2, 3]) {
+    const result = edits.prepareBuild(save, {...office, level});
+    const expected = codec.parse(edits.prepareBuild(save, {...build, level}).after);
+    Object.assign(room(expected, 11), {type:"Overseer", class:"Quest"});
+    assert.equal(result.before, before);
+    assert.equal(result.after, codec.stringify(expected), "the Office build adds only the native room and advances its allocator");
+    assert.deepEqual([result.destination.id, result.destination.label, result.destination.width, result.destination.level],
+      [11, "Overseer's Office", 6, level]);
+    const existing = codec.parse(result.after);
+    assert.throws(() => edits.prepareBuild(existing, {...office, row:2}), /Only one Overseer's Office/);
+    assert.equal(codec.stringify(existing), result.after, "a duplicate Office attempt preserves the exact save");
+    const views = edits.inspect(existing);
+    assert.equal(views.rooms.find(({id}) => id === 11).movable, false);
+    const {canMerge, canRemove, canUpgrade} = views.roomEdits[11];
+    assert.deepEqual([canMerge, canRemove, canUpgrade], [false, false, false]);
+  }
+  for (const size of [1, 3])
+    assert.throws(() => edits.prepareBuild(save, {...office, size}), /size and upgrade level/);
+  assert.throws(() => edits.prepareBuild(save, {...office, level:4}), /size and upgrade level/);
+  assert.equal(codec.stringify(save), before);
 }
 
 for (const [type, size, maximum, blockedMerge] of [

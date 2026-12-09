@@ -82,6 +82,7 @@ jobs:
           node tests/vault-room-build-catalog.browser.test.js
           node tests/vault-workshop-builds.browser.test.js
           node tests/vault-service-room-builds.browser.test.js
+          node tests/vault-overseer-builds.browser.test.js
           node tests/vault-service-room-edits.browser.test.js
           node tests/vault-workshop-edits.browser.test.js
           node tests/vault-training-room-builds.browser.test.js
