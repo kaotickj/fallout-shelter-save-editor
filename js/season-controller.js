@@ -57,6 +57,7 @@ app.controller("seasonController", function ($scope) {
   "use strict";
   var profile = null, flags = null, sequence = {profile: 0, flags: 0};
   var accepted = {profile: null, flags: null};
+  var readerCatalogs = Object.values(ultraciteSeasonCatalogs);
   var questTitles = new Map(missionCatalog.map(function (quest) { return [quest.id, quest.title]; }));
   $scope.season = {
     view: "Challenges", search: "", statusFilter: "", acknowledged: false, operationId: seasonOps.defaultOperation,
@@ -74,7 +75,8 @@ app.controller("seasonController", function ($scope) {
   function vaultContext() { return $scope.fileName && $scope.save ? $scope.save : null; }
   function refresh() {
     try {
-      $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog, $scope.season.operationId, $scope.fileName);
+      $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog,
+        $scope.season.operationId, $scope.fileName, readerCatalogs);
     } catch (error) {
       $scope.seasonReport = seasonOps.inspect(null, null, null, seasonCatalog);
       $scope.seasonReport.issues.push("Could not inspect this profile: " + error.message);

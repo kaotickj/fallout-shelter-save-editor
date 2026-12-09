@@ -238,9 +238,104 @@ async function expandedChallenges(page,width,profileText){
 }
 async function unchangedOriginals(page,profileOriginal,flagsOriginal){
   await page.locator("#changes-tab").click();
-  assert.equal(await downloadText(page,page.locator('[data-original-role="profile"]'),"spd.dat"),profileOriginal,"All ten seasonal exports must preserve the exact imported profile bytes");
-  assert.equal(await downloadText(page,page.locator('[data-original-role="flags"]'),"nvf.dat"),flagsOriginal,"All ten seasonal exports must preserve the exact imported flag bytes");
+  assert.equal(await downloadText(page,page.locator('[data-original-role="profile"]'),"spd.dat"),profileOriginal,"Seasonal tools preserve the exact imported profile bytes");
+  assert.equal(await downloadText(page,page.locator('[data-original-role="flags"]'),"nvf.dat"),flagsOriginal,"Seasonal tools preserve the exact imported flag bytes");
   await openSeason(page);
+}
+
+async function ultraciteReader(page, vaultText, profileText, flagsText) {
+  const catalogs = new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8") +
+    "\nreturn ultraciteSeasonCatalogs;")();
+  const edition = "UltraciteFever_27_03";
+  const catalog = catalogs[edition];
+  const [progress, pending, claimed] = catalog.challenges.filter(row => row.counter && !row.resource &&
+    !["RequirementCollectCaps", "RequirementRaiseSpecialLevel"].includes(row.className));
+  const free = catalog.rewards.free[0];
+  const premium = catalog.rewards.premium[0];
+  const profile = {
+    schemaVersion:2, currentSeason:edition, currentLevel:5, currentTokens:3,
+    allSeasonChallenges:[progress, pending, claimed].map(row => ({
+      objectiveID:row.id, completed:false, incrementLevel:0,
+      requirements:[{requirementID:row.requirementId, satisfied:false, [row.counter]:1}]
+    })),
+    completed:[pending.id, claimed.id], claimed:[claimed.id],
+    seasonsData:{[edition]:{
+      freeRewardsList:[{levelRequired:free.levelRequired, claimedList:[0, 3]}],
+      premiumRewardsList:[{levelRequired:premium.levelRequired, claimedList:[1]}]
+    }}
+  };
+  const flags = {season:{id:edition, type:0}};
+  const vault = exactJSON.parse(vaultText);
+  vault.seasonId = edition;
+  const ultraciteVault = exactJSON.stringify(vault);
+  const challenge = row => page.locator(`[data-season-challenge="${row.id}"]`);
+
+  await inputVault(page,"Vault4.sav",vaultText);
+  await openSeason(page);
+  await inputCompanion(page,"profile","spd-control.dat",profileText);
+  await inputCompanion(page,"flags","nvf-control.dat",flagsText);
+  await prepare(page,49);
+  const flagsOriginal = await inputCompanion(page,"flags","nvf.dat",JSON.stringify(flags));
+  assert.match(await page.locator("#season-flags-context").innerText(), /UltraciteFever_27_03.*Type 0/);
+  await blocked(page,"cross-season flags invalidate an Enclave preview");
+  await page.getByRole("button",{name:"Clear seasonal progress",exact:true}).click();
+  assert.match(await challenge(progress).locator(".season-badge").innerText(), /Catalog/);
+  assert.equal(await page.locator(".season-summary").count(),0,"flags alone cannot report saved rank or claims");
+
+  const profileOriginal = await inputCompanion(page,"profile","spd.dat",JSON.stringify(profile));
+  await page.locator("#season-read-only").waitFor();
+  assert.equal(await page.locator(".season-edit").count(),0,"Ultracite has no writer controls");
+  assert.match(await page.locator("#season-profile-context").innerText(),/UltraciteFever_27_03/);
+  assert.equal(await page.locator("[data-season-challenge]").count(),32);
+  assert.equal((await challenge(progress).locator(".season-progress").innerText()).trim(),`1 / ${progress.target}`);
+  assert.equal((await challenge(pending).locator(".season-badge").innerText()).trim(),"Ready to claim");
+  assert.equal((await challenge(claimed).locator(".season-badge").innerText()).trim(),"Claimed");
+  assert.match(await page.locator(".season-summary").innerText(), /Season rank\s+5\s+Remaining tokens\s+3/);
+
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  const freeRows = page.getByRole("region",{name:"Free pass rewards",exact:true}).locator("tbody tr");
+  const premiumRows = page.getByRole("region",{name:"Premium pass rewards",exact:true}).locator("tbody tr");
+  assert.equal(await freeRows.count(),12);
+  assert.equal(await premiumRows.count(),25);
+  assert.match(await premiumRows.last().locator("td").first().innerText(),/25.*Prestige/);
+  assert.match(await freeRows.first().innerText(),/Vault1, Vault4/);
+  assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Vault slot unknown");
+  await inputVault(page,"Vault4.sav",ultraciteVault);
+  await openSeason(page);
+  assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Claimed");
+  assert.match(await premiumRows.first().innerText(),/Vault2/);
+  assert.equal((await premiumRows.first().locator(".season-meta").innerText()).trim(),"Eligibility unknown");
+  await unchangedOriginals(page,profileOriginal,flagsOriginal);
+  assert.equal(canonical(await decryptedText(page,await downloadVault(page,"Vault4.sav"))),ultraciteVault);
+
+  const originalId = "UltraciteFever";
+  await inputCompanion(page,"flags","nvf-legacy.dat",JSON.stringify({season:{id:originalId, type:2}}));
+  assert.match(await page.locator("#season-flags-context").innerText(),/Type 2 \(Premium Plus\)/);
+  assert.match(await page.locator(".season-issues").innerText(),/different season|does not match/i);
+  assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Claimed","mismatched flags cannot replace saved progress");
+  await page.getByRole("button",{name:"Clear season flags",exact:true}).click();
+  await page.getByRole("button",{name:"Challenges",exact:true}).click();
+  assert.equal((await challenge(progress).locator(".season-progress").innerText()).trim(),`1 / ${progress.target}`);
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px Ultracite challenges");
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  await noOverflow(page,"320px Ultracite pass rewards");
+  await page.setViewportSize({width:1440,height:1000});
+
+  profile.currentSeason = originalId;
+  profile.seasonsData[originalId] = {
+    freeRewardsList:[{levelRequired:free.levelRequired, claimedList:[2]}], premiumRewardsList:[]
+  };
+  await inputCompanion(page,"profile","spd-legacy.dat",JSON.stringify(profile));
+  await page.locator("#season-read-only").waitFor();
+  assert.match(await freeRows.first().innerText(),/Vault3/);
+  assert.doesNotMatch(await freeRows.first().innerText(),/Vault1|Vault4/);
+  assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Vault slot unknown");
+  vault.seasonId = originalId;
+  await inputVault(page,"Vault3.sav",exactJSON.stringify(vault));
+  await openSeason(page);
+  assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Claimed");
+  console.log("PASS Ultracite Fever encrypted read-only imports, status precedence, slot claims, companion mismatch and exact originals");
 }
 async function unsupportedExpandedStarts(page,profileText){
   for(const operation of editCases.slice(1)){
@@ -347,6 +442,7 @@ async function main(){
       await blocked(page,"replacement companion clears preview and acknowledgement");
       if(width===1440)await unsupportedExpandedStarts(page,profileText);
       const expectedDialogs=width===1440?[await guardedStates(page,fixture,vaultText,profileText,flagsText)]:[];
+      if(width===1440)await ultraciteReader(page,vaultText,profileText,flagsText);
       assert.deepEqual(errors,[],width+"px browser errors");
       assert.deepEqual(dialogs,expectedDialogs,width+"px unexpected blocking dialogs");
       assert.deepEqual(rejected,[],"The editor attempted a remote or non-static request while processing synthetic saves");

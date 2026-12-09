@@ -1368,7 +1368,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
     <section class="row box terminal-document seasonal-panel" data-seasonal-panel ng-show="section == 'seasonal'" ng-controller="seasonController" aria-labelledby="season-heading">
       <div class="panel-heading"><span class="eyebrow">SEASONAL OPERATIONS</span><h2 id="season-heading">Seasonal command center</h2><p class="season-intro">Inspect challenges, reward claims and quest prerequisites. Seasonal progress lives in companion files alongside your vault save.</p></div>
-      <p>Your files stay in this browser. Read progress with <strong>spd.dat</strong>; add <strong>nvf.dat</strong> and open the matching vault for editing and quest diagnostics.</p>
+      <p>Your files stay in this browser. Open <strong>spd.dat</strong> for challenge progress and pass claims, or <strong>nvf.dat</strong> to inspect the season flags. Open the matching vault to see claims for its slot.</p>
       <div class="season-files">
         <div class="season-file">
           <label for="season-profile-file">Seasonal progress (spd.dat)</label>
@@ -1384,10 +1384,12 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         </div>
       </div>
       <p class="season-meta">Vault context: {{fileName || 'Open the matching .sav using Open save above.'}} <span ng-if="seasonReport.summary.appVersion"> · Save reports {{seasonReport.summary.appVersion}}</span></p>
+      <p class="season-meta" id="season-flags-context" ng-if="seasonReport.summary.nvfLoaded">Season flags: {{seasonReport.summary.flagsSeasonId || 'Unknown season'}}<span ng-if="seasonReport.summary.flagsSeasonType !== null"> · Type {{seasonReport.summary.flagsSeasonType}}<span ng-if="seasonReport.summary.flagsPass"> ({{seasonReport.summary.flagsPass}})</span></span></p>
       <div id="season-status" class="terminal-log" role="status" aria-live="polite" aria-atomic="true">{{season.status}}</div>
       <div class="season-issues" ng-if="seasonReport.issues.length"><h3>Profile notes</h3><ul><li ng-repeat="issue in seasonReport.issues track by $index">{{issue}}</li></ul></div>
       <div ng-if="seasonReport.summary.profileLoaded">
         <h3>{{seasonReport.summary.seasonTitle || seasonReport.summary.seasonId || 'Seasonal profile'}}</h3>
+        <p id="season-profile-context" class="season-meta" ng-if="seasonReport.summary.readOnly">Profile season: {{seasonReport.summary.seasonId}}</p>
         <dl class="season-summary">
           <div><dt>Season rank</dt><dd>{{seasonReport.summary.rank === null ? 'Unknown' : seasonReport.summary.rank}}</dd></div>
           <div><dt>Remaining tokens</dt><dd>{{seasonReport.summary.tokens === null ? 'Unknown' : seasonReport.summary.tokens}}</dd></div>
@@ -1395,7 +1397,8 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <div><dt>Claimed challenges</dt><dd>{{seasonReport.summary.claimedCount === null ? 'Unknown' : seasonReport.summary.claimedCount}}</dd></div>
         </dl>
       </div>
-      <p ng-if="!seasonReport.summary.profileLoaded" class="season-meta">Catalog preview: {{seasonCatalog.season.title}}. Load spd.dat to see saved status.</p>
+      <p ng-if="!seasonReport.summary.profileLoaded && seasonReport.summary.seasonTitle" class="season-meta">Catalog preview: {{seasonReport.summary.seasonTitle}}. Load spd.dat to see saved status.</p>
+      <p ng-if="seasonReport.summary.readOnly" id="season-read-only" class="season-meta">Ultracite Fever companions are read-only.</p>
       <div class="season-tabs" role="group" aria-label="Seasonal views">
         <button type="button" class="btn btn-default" ng-repeat="view in seasonViews" ng-click="season.view = view" ng-attr-aria-pressed="{{season.view === view}}">{{view}}</button>
       </div>
@@ -1403,7 +1406,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div ng-show="season.view === 'Challenges'">
         <h3 class="section-heading">Challenges</h3>
         <p>Claimed and ready-to-claim records take priority over saved counters. Collect pending rewards in game.</p>
-        <div class="season-edit" ng-if="seasonReport.summary.profileLoaded">
+        <div class="season-edit" ng-if="seasonReport.summary.profileLoaded && !seasonReport.summary.readOnly">
           <h3>Prepare challenge progress</h3>
           <label for="season-operation">Challenge to adjust</label>
           <select id="season-operation" class="form-control" ng-model="season.operationId"
@@ -1449,9 +1452,12 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
 
       <div ng-show="season.view === 'Quest diagnostics'">
         <h3 class="section-heading">Quest diagnostics</h3>
-        <p>Arrival events open the seasonal quest chains. Their timers, population requirements and prerequisites are separate from challenge-card progress.</p>
-        <p class="season-meta">Open the matching vault to inspect recorded events, completed steps and active expeditions. These diagnostics do not establish live availability or reset quests.</p>
-        <button type="button" class="btn btn-default" ng-click="refreshSeason()">Refresh quest diagnostics</button>
+        <div ng-if="seasonReport.events.length">
+          <p>Arrival events open the seasonal quest chains. Their timers, population requirements and prerequisites are separate from challenge-card progress.</p>
+          <p class="season-meta">Open the matching vault to inspect recorded events, completed steps and active expeditions. These diagnostics do not establish live availability or reset quests.</p>
+          <button type="button" class="btn btn-default" ng-click="refreshSeason()">Refresh quest diagnostics</button>
+        </div>
+        <p ng-if="!seasonReport.events.length">Quest diagnostics are unavailable for this season.</p>
         <div class="season-grid">
           <article class="season-card" ng-repeat="event in seasonReport.events track by event.id">
             <div class="season-card-head"><h4>{{event.title}}</h4><span class="season-badge">{{event.status}}</span></div>
@@ -1469,7 +1475,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <h4>{{track === 'free' ? 'Free track' : 'Premium track'}}</h4>
           <div class="inventory-scroll" role="region" ng-attr-aria-label="{{track === 'free' ? 'Free' : 'Premium'}} pass rewards" tabindex="0">
             <table class="terminal-table season-reward-table"><thead><tr><th scope="col">Rank</th><th scope="col">Reward</th><th scope="col">Recorded claims</th></tr></thead><tbody>
-              <tr ng-repeat="reward in seasonReport.rewards[track] track by $index"><td>{{reward.levelRequired}}</td><td>{{reward.title}}</td><td>{{reward.claimText}}<br><span class="season-meta">{{reward.status}}</span></td></tr>
+              <tr ng-repeat="reward in seasonReport.rewards[track] track by $index"><td>{{reward.levelRequired}}<span ng-if="reward.isPrestige" class="season-meta"> · Prestige</span></td><td>{{reward.title}}</td><td>{{reward.claimText}}<br><span class="season-meta">{{reward.status}}</span></td></tr>
             </tbody></table>
           </div>
         </div>
@@ -2049,6 +2055,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
   <script src="js/edit-session.js"></script>
   <script src="js/handy-ops.js"></script>
   <script src="js/season-catalog.js"></script>
+  <script src="js/ultracite-season-catalog.js"></script>
   <script src="js/season-ops.js"></script>
   <script src="js/shelter.js"></script>
   <script src="js/inventory-batch-controller.js"></script>

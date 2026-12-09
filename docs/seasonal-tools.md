@@ -1,14 +1,14 @@
 # Seasonal companion tools
 
-The Seasonal tab reads `spd.dat` independently of the vault editor. It includes the 32 challenges, four quest chains and free/premium reward definitions for `Enclave_26_10`. Open the matching vault for quest diagnostics, and add `nvf.dat` for the limited progress operation.
+The Seasonal tab reads `spd.dat` and `nvf.dat` independently of the vault editor. It includes Enclave (`Enclave_26_10`) challenge, quest and pass definitions and read-only Ultracite Fever challenge and pass definitions. The exact season ID in the selected files determines the catalog and which records can be matched.
 
 Files are processed locally. Imported companion files are kept unchanged in memory. Preparing an edit creates a separate copy, and downloading does not install that copy into the game. The toolbar's **Save vault** button exports only the vault `.sav`.
 
 ## Reading progress
 
-1. Open **Seasonal**, then select **spd.dat** under Seasonal progress.
-2. Optionally select **nvf.dat** under Season flags and open the matching vault with **Open save**.
-3. Use **Challenges**, **Quest diagnostics**, or **Pass rewards**. Search challenges by name, ID or requirement, or filter by status.
+1. Open **Seasonal**, then select **spd.dat** under Seasonal progress to see saved challenge progress, rank, tokens and pass claims.
+2. Select **nvf.dat** under Season flags to see its season ID and type. A supported flags file on its own shows the catalog. The reader reports a mismatch when the flags and profile refer to different seasons.
+3. Open the matching vault for a slot-specific claim badge or Enclave quest diagnostics. Use **Challenges** or **Pass rewards** to switch views. Search challenges by name, ID or requirement, or filter by status.
 
 The reader distinguishes **Claimed**, **Ready to claim**, and saved progress. Pending and claimed list membership takes priority over component counters. On a fresh game process, a completed challenge's component counter can return to zero while its pending or claimed record remains valid.
 
@@ -16,9 +16,34 @@ The power-within-one-minute challenge has no saved rolling accumulator. Its targ
 
 Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The viewer does not verify purchases or grant items.
 
+## Ultracite Fever
+
+The original `UltraciteFever` and rerun `UltraciteFever_27_03` have 32
+challenges, 12 free-track rewards, and 25 premium-track rewards including
+prestige ranks 21–25. They share catalog definitions and keep their saved
+progress and claims under separate IDs. For a slot-specific badge, open a
+matching Fallout Shelter 2.7.0 vault named `Vault1` through `Vault4`.
+
+The flags viewer shows the saved season ID and pass type. Native type values
+are 0 for Free, 1 for Premium, and 2 for Premium Plus. Challenge claims and
+the counters stored in `spd.dat` can be inspected with or without the flags.
+The rolling Ultracite collection challenge and ten-hour Wasteland activity do
+not have partial progress counters in this file. Their saved pending and
+claimed states are still shown. Ultracite Fever inspection is read-only.
+
+An offline Steam test on build 25639016 enabled the built-in rerun in a
+disposable copy of the game and used a process-local date inside the season.
+Chromium imported the game-written companions and matched the Free flag,
+rank 1, zero tokens, all 32 challenge records, and the 12 free and 25 premium
+reward records. An additional in-game build advanced **Build rooms** from 1
+to 2 of 30, which Chromium read from the next game-written profile. The game
+had recorded no pass claims, so synthetic profiles covered positive slot
+claim badges. Both original companion downloads matched the imported files
+byte for byte.
+
 ## Guarded challenge adjustments
 
-In **Challenges**, choose the challenge to adjust and confirm the tested context. Each export changes the selected challenge's existing `r1` counter and keeps the imported vault and companions intact.
+For a qualified Enclave profile, choose the challenge to adjust in **Challenges** and confirm the tested context. Each export changes the selected challenge's existing `r1` counter and keeps the imported vault and companions intact.
 
 | Challenge | Saved counter | Tested starting value | One action remaining | Completion target |
 | --- | --- | --- | --- | --- |

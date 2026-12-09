@@ -250,6 +250,7 @@ function runSeasonTests(ops, catalog, codec, assert) {
   rejectChange(function (s) { s.profile.schemaVersion = 3; }, /schema 2/);
   rejectChange(function (s) { s.profile.currentSeason = "DifferentSeason"; }, /must name/);
   rejectChange(function (s) { s.vault.seasonId = "DifferentSeason"; }, /vault must name/);
+  rejectChange(function (s) { s.vault.vault.seasonId = "UltraciteFever_27_03"; }, /conflicting season IDs/);
   rejectChange(function (s) { s.vault.appVersion = "2.8.0"; }, /appVersion 2.7.0/);
   rejectChange(function (s) { s.nvf.season.id = "DifferentSeason"; }, /flags must identify/);
   rejectChange(function (s) { s.nvf.season.type = 1; }, /type 0/);
@@ -280,7 +281,109 @@ function runSeasonTests(ops, catalog, codec, assert) {
   var fractionalZero = codec.parse(original.replace('"currentItems":0', '"currentItems":0.0'));
   assert.throws(function () { ops.prepareSellJunk(fractionalZero, state.vault, state.nvf, 49, catalog); }, /counter of exactly 0/);
   assert.equal(codec.stringify(state.profile), original, "entire suite leaves baseline unchanged");
-  return "PASS: 32 seasonal definitions, claim precedence, unknown live timers/eligibility, vault-slot claims, exact snapshot ticks, five guarded challenge exports, atomic rejection and exact export verification";
+
+  var feverId = "UltraciteFever", rerunId = "UltraciteFever_27_03";
+  var feverChallenge = {id:"Synthetic_Collect", title:"Collect a resource", requirementId:"r1",
+    className:"RequirementDeltaResource", counter:"resources", resource:"Water", target:50, unlockDay:0, tokenReward:3, details:[]};
+  var feverReward = {levelRequired:1, title:"Synthetic free reward", rewardType:0, valueInt:10, valueString:"", isPrestige:false};
+  function feverCatalog(id) {
+    return {support:{seasonId:id, appVersion:"2.7.0", steamBuild:"25639016"},
+      season:{id:id, title:"Ultracite Fever"}, challenges:[feverChallenge], events:[], rewards:{free:[feverReward], premium:[feverReward]}};
+  }
+  var supplemental = [feverCatalog(feverId), feverCatalog(rerunId)];
+  function readFever(profile, vault, flags, filename) {
+    return ops.inspect(profile, vault, flags, catalog, undefined, filename, supplemental);
+  }
+  for (var id of [feverId, rerunId]) {
+    var profile = codec.parse(JSON.stringify({schemaVersion:2, currentSeason:id, saveTime:111, currentLevel:3, currentTokens:7,
+      claimed:[], completed:[], allSeasonChallenges:[{objectiveID:feverChallenge.id, completed:false, incrementLevel:0,
+        requirements:[{requirementID:"r1", satisfied:false, resources:{Water:12.5}}]}],
+      seasonsData:{[id]:{freeRewardsList:[{levelRequired:1, claimedList:[0, 3]}],
+        premiumRewardsList:[{levelRequired:1, claimedList:[1]}]}}}).replace('"saveTime":111', '"saveTime":638000000000123456'));
+    var flags = codec.parse('{"season":{"id":"' + id + '","type":0},"unknown":9007199254740997}');
+    var vault = {appVersion:"2.7.0", seasonId:id, vault:{seasonId:id}};
+    var profileText = codec.stringify(profile), flagsText = codec.stringify(flags), vaultText = codec.stringify(vault);
+    var read = readFever(profile, null, null);
+    assert.equal(read.supported, true, "spd.dat reads independently");
+    assert.equal(read.summary.readOnly, true);
+    assert.equal(read.summary.seasonId, id);
+    assert.equal(read.summary.seasonTitle, "Ultracite Fever");
+    assert.equal(read.summary.rank, "3");
+    assert.equal(read.summary.tokens, "7");
+    assert.equal(read.summary.saveTime, "638000000000123456");
+    assert.equal(read.challenges[0].progressText, "≈12.5 / 50");
+    var integralFloat = codec.parse(profileText.replace('"Water":12.5', '"Water":12.0'));
+    assert.equal(readFever(integralFloat, null, null).challenges[0].progressText, "≈12 / 50");
+    assert.match(codec.stringify(integralFloat), /"Water":12\.0/);
+    assert.deepEqual(read.rewards.free[0].claimedSlots, [0, 3]);
+    assert.equal(read.rewards.free[0].status, "Vault slot unknown");
+    assert.equal(read.edit.ok, false);
+    assert.deepEqual(read.edit.options, []);
+
+    read = readFever(null, null, flags);
+    assert.equal(read.summary.nvfLoaded, true);
+    assert.equal(read.summary.profileLoaded, false);
+    assert.equal(read.summary.seasonTitle, "Ultracite Fever");
+    assert.equal(read.summary.flagsSeasonId, id);
+    assert.equal(read.summary.flagsSeasonType, "0");
+    assert.equal(read.summary.flagsPass, "Free");
+    assert.equal(read.summary.rank, null);
+    assert.equal(read.challenges[0].status, "Catalog");
+    assert.equal(read.rewards.free[0].status, "Catalog");
+    assert.deepEqual(read.issues, []);
+
+    for (var feverSlot of [1, 2, 3, 4]) {
+      read = readFever(profile, vault, flags, "Vault" + feverSlot + ".sav");
+      assert.equal(read.summary.rewardSlot, feverSlot);
+      assert.equal(read.rewards.free[0].status, feverSlot === 1 || feverSlot === 4 ? "Claimed" : "Eligibility unknown");
+      assert.equal(read.rewards.premium[0].status, feverSlot === 2 ? "Claimed" : "Eligibility unknown");
+      assert.deepEqual(read.issues, []);
+    }
+    var alternateId = id === feverId ? rerunId : feverId;
+    var foreignFlags = {season:{id:alternateId, type:0}};
+    read = readFever(profile, {appVersion:"2.7.0", seasonId:alternateId}, foreignFlags, "Vault4.sav");
+    assert.equal(read.supported, true, "one mismatched input does not discard valid standalone progress");
+    assert.equal(read.summary.flagsSeasonId, alternateId);
+    assert.equal(read.summary.rewardSlot, null, "a foreign vault filename cannot scope reward claims");
+    assert.match(read.issues.join(" "), /different seasons/);
+    assert.equal(readFever(profile, {appVersion:"2.7.0", seasonId:id, vault:{seasonId:alternateId}}, flags, "Vault4.sav").summary.rewardSlot, null);
+    assert.equal(readFever(profile, null, {season:{id:id, type:1}}).summary.flagsPass, "Premium");
+    assert.equal(readFever(profile, null, {season:{id:id, type:2}}).summary.flagsPass, "Premium Plus");
+    assert.match(readFever(profile, null, {season:{id:id, type:3}}).issues.join(" "), /unsupported season ID or type/);
+    assert.equal(readFever(profile, null, {season:{id:id, type:"0"}}).summary.flagsSeasonType, null);
+    assert.throws(function () { ops.prepareProgress(profile, vault, flags, 49, catalog, ID); }, /must name Enclave_26_10/);
+
+    var existingClaims = clone(profile);
+    existingClaims.claimed = [feverChallenge.id];
+    existingClaims.completed = [feverChallenge.id];
+    existingClaims.allSeasonChallenges[0].requirements[0].resources.Water = 0;
+    assert.equal(readFever(existingClaims, vault, flags).challenges[0].status, "Claimed");
+    existingClaims.claimed = [];
+    assert.equal(readFever(existingClaims, vault, flags).challenges[0].status, "Ready to claim");
+    existingClaims.completed = [];
+    existingClaims.allSeasonChallenges[0].incrementLevel = 1;
+    var clampedChallenge = readFever(existingClaims, vault, flags).challenges[0];
+    assert.equal(clampedChallenge.status, "In progress");
+    assert.equal(clampedChallenge.progressText, "0 / 50");
+    assert.match(clampedChallenge.details.join(" "), /clamps the saved increment/);
+    existingClaims.schemaVersion = 3;
+    read = readFever(existingClaims, vault, flags);
+    assert.equal(read.supported, false);
+    assert.equal(read.summary.readOnly, true);
+    assert.equal(read.summary.rank, null);
+    assert.equal(read.rewards.free[0].status, "Unknown");
+    assert.equal(ops.inspect(profile, vault, flags, catalog, "stale operation", "Vault4.sav", supplemental).supported, true);
+
+    var foreignRewards = clone(profile);
+    foreignRewards.seasonsData[alternateId] = foreignRewards.seasonsData[id];
+    delete foreignRewards.seasonsData[id];
+    assert.equal(readFever(foreignRewards, vault, flags).rewards.free[0].status, "Unknown", "reruns have independent claim records");
+    assert.equal(codec.stringify(profile), profileText);
+    assert.equal(codec.stringify(flags), flagsText);
+    assert.equal(codec.stringify(vault), vaultText);
+  }
+  assert.equal(readFever(state.profile, state.vault, state.nvf).edit.ok, true, "extra catalogs do not affect Enclave writing");
+  return "PASS: Enclave and Ultracite Fever seasonal profiles, independent flag inspection and exact joins, challenge and slot-claim precedence, five guarded Enclave exports, and read-only Ultracite";
 }
 
 if (typeof module !== "undefined" && require.main === module) {
