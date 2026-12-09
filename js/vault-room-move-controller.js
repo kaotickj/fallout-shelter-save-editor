@@ -52,7 +52,7 @@ app.controller("vaultRoomMoveController", function ($scope, $element, $timeout) 
     try {
       state.report = vaultRoomMove.inspect($scope.save);
       if (wasUnavailable) state.error = "";
-      if (state.report.seasonal && (!wasSeasonal || state.action === "merge")) {
+      if (state.report.seasonal && !wasSeasonal) {
         state.action = "build";
         state.changeAction();
       }

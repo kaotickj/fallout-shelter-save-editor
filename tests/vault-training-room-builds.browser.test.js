@@ -47,7 +47,7 @@ function appendExpected(save, room, dwellers = []) {
     record.IngredientItemIds = [];
     record.CraftingItemId = null;
     record.CompletedTime = 0;
-  } else if (room.roomClass === "Production") {
+  } else if (room.roomClass === "Production" || room.roomClass === "Consumable") {
     const zeros = Object.fromEntries(Object.keys(save.vault.storage.resources).map(name => [name, 0]));
     record.storage = {resources:zeros, bonus:zeros};
     record.numberOfProductionCycle = 0;

@@ -69,8 +69,9 @@ then select **Save vault** to download the encrypted save.
 - **Remove room** removes an eligible empty room. The planner
   blocks removal if it would cut off another room.
 
-These actions support Normal Fallout Shelter 2.7.0 saves and preserve Caps,
-unlock records and objectives in the export. The planner checks terrain,
+These actions support Normal and [qualified seasonal](#standard-rooms-in-seasonal-vaults)
+Fallout Shelter 2.7.0 saves and preserve Caps, unlock records and objectives
+in the export. The planner checks terrain,
 overlaps, connectivity and unintended merges. Merge and removal require idle,
 vacant rooms free of active references, uncollected production, training
 records and nursery or partnership records. A [crafting workshop](#edit-crafting-workshops-in-an-existing-vault)
@@ -483,6 +484,43 @@ Workshop. Both exports kept the original working state and timer. In Steam,
 the BB Gun craft advanced after each edit. The workshop then lost power,
 and the recipe, reserved ingredient, worker and progress persisted in its
 idle state through a cold reload.
+
+## Standard rooms in seasonal vaults
+
+Open an Experimental Fallout Shelter 2.7.0 save from Enclave
+(`Enclave_26_10`) or Ultracite Fever (`UltraciteFever` or
+`UltraciteFever_27_03`). In **Vault planner → Edit existing vault**, select
+**Build room**, **Move room**, **Merge rooms**, **Upgrade room** or **Remove
+room**. The [standard-room eligibility rules](#build-merge-or-remove-rooms-in-an-existing-vault)
+apply to each room type.
+
+Seasonal vaults start with a base of 20 inventory slots, plus their Storage
+rooms. The planner uses that capacity when checking Storage merges and
+removal, and checks population capacity for Living Quarters. It keeps the
+current season, inventory, objectives and saved progress in the exported
+vault. Use the download in its matching seasonal slot while the season is
+active.
+
+Ultracite Fever vaults also keep the full footprint of their saved deposits
+reserved for mining. Their two specialty rooms follow the rules below.
+
+Six Chromium exports passed **Save & Exit**, a cold reload, and a second
+**Save & Exit** in offline Steam build 25639016.
+
+| Seasonal test | Result after reload |
+| --- | --- |
+| Enclave build | Office L1, Outfit Workshop L2, Medbay L2 and Weight Room L1 persisted. |
+| Enclave move | Storage and Diner kept their IDs and levels at their new positions. |
+| Enclave merge | Two Water Treatment rooms became one size-2 level-2 room with the selected ID. |
+| Enclave upgrade | Storage and Living Quarters advanced to level 2. |
+| Enclave remove | Storage and Diner stayed absent. |
+| Ultracite Fever build and merge | The four builds and the Water Treatment merge persisted. All four unused deposits survived. |
+
+The Enclave cases used stock game data with a process-local date within the
+season. Fever used the disposable activation described below. The native
+readbacks retained the original residents, staffing, waiting entries,
+inventory and Caps. Game simulation added a waiting arrival in some cases
+and reduced room power in others.
 
 ## Seasonal Ultracite builds
 

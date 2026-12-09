@@ -77,9 +77,9 @@ async function regression(page) {
   const action = page.locator("#existing-room-action");
   assert.equal(await action.inputValue(), "build");
   assert.equal(await action.isEnabled(), true);
-  assert.equal(await action.locator('option[value="merge"]').count(), 0);
-  assert.deepEqual(await page.locator("#existing-room-type option").allTextContents(),
-    ["Choose a room type", mine.name, workshop.name]);
+  assert.equal(await action.locator('option[value="merge"]').isEnabled(), true);
+  const feverOptions = await page.locator("#existing-room-type option").allTextContents();
+  for (const name of ["Diner", mine.name, workshop.name]) assert.ok(feverOptions.includes(name));
   await assertBlocked(page, input, {...mine, row:2}, /ultracite deposit/i);
   await assertBlocked(page, input, {...mine, col:11}, /start of a saved ultracite deposit/i);
   await assertBlocked(page, input, {...workshop, row:1}, /ultracite|reserved terrain/i);
@@ -106,13 +106,12 @@ async function regression(page) {
   const earlierFever = {filename:"EarlierFever.sav", bytes:fixture("UltraciteFever")};
   await openRoomEdits(page, earlierFever);
   assert.equal(await action.inputValue(), "build");
-  assert.equal(await action.locator('option[value="merge"]').count(), 0);
-  assert.deepEqual(await page.locator("#existing-room-type option").allTextContents(),
-    ["Choose a room type", mine.name, workshop.name]);
+  assert.equal(await action.locator('option[value="merge"]').isEnabled(), true);
+  assert.deepEqual(await page.locator("#existing-room-type option").allTextContents(), feverOptions);
   await page.locator("#sav_file").setInputFiles({
-    name:"Enclave.sav", mimeType:"application/octet-stream", buffer:fixture("Enclave_26_10")
+    name:"UnknownSeason.sav", mimeType:"application/octet-stream", buffer:fixture("UnknownSeason")
   });
-  await page.waitForFunction(() => angular.element(document.body).scope().fileName === "Enclave.sav");
+  await page.waitForFunction(() => angular.element(document.body).scope().fileName === "UnknownSeason.sav");
   await button(page, "Vault planner").click();
   const error = page.locator("#existing-room-error");
   await error.waitFor();

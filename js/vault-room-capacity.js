@@ -1,4 +1,4 @@
-/* Read inventory and population limits for Normal Steam 2.7.0 vaults. */
+/* Read inventory and population limits for supported Steam 2.7.0 vaults. */
 (function (root, factory) {
   "use strict";
   if (typeof module === "object" && module.exports) module.exports = factory;
@@ -10,6 +10,7 @@
   const storageSlots = [[10, 20, 30], [15, 35, 75], [25, 55, 125]];
   const dwellingPlaces = [[8, 18, 28], [10, 22, 34], [12, 26, 40]];
   const inventoryBase = 10;
+  const seasonalInventoryBase = 20;
   const populationMaximum = 200;
   const own = (record, key) => Object.prototype.hasOwnProperty.call(record, key);
   const record = value => !!value && typeof value === "object" && !Array.isArray(value);
@@ -32,9 +33,8 @@
     return table[room.level - 1][room.mergeLevel - 1];
   }
 
-  function totalCapacity(rooms, type) {
+  function totalCapacity(rooms, type, base = 0) {
     // The Ultracite mine adds zero item slots in 2.7.0.
-    const base = type === "Storage" ? inventoryBase : 0;
     return rooms.reduce((total, room) => room.type === type ? total + roomCapacity(room, type) : total, base);
   }
 
@@ -98,14 +98,15 @@
     return slots;
   }
 
-  function read(save, type) {
+  function read(save, type, seasonal = false) {
     check(type === "Storage" || type === "LivingQuarters", "Choose a supported facility type.");
     const rooms = save?.vault?.rooms;
     check(Array.isArray(rooms) && rooms.every(record), "The vault's rooms could not be read.");
     const inventory = type === "Storage";
     const limit = inventory ? Infinity : populationMaximum;
     const used = inventory ? countInventorySlots(save.vault.inventory?.items) : usedDwellerPlaces(save);
-    const total = totalCapacity(rooms, type);
+    const base = seasonal ? seasonalInventoryBase : inventoryBase;
+    const total = totalCapacity(rooms, type, inventory ? base : 0);
     const before = Math.min(limit, total);
     const unit = inventory ? "inventory slots" : "dweller places";
     const occupancy = inventory ? "stored items" : "residents";
@@ -120,8 +121,8 @@
     };
   }
 
-  function project(save, type, removedRooms, replacementRoom) {
-    return read(save, type)(removedRooms, replacementRoom);
+  function project(save, type, removedRooms, replacementRoom, seasonal) {
+    return read(save, type, seasonal)(removedRooms, replacementRoom);
   }
 
   return Object.freeze({countInventorySlots, countPopulation, livingCapacity, project, read});
