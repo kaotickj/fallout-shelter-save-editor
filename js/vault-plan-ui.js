@@ -179,7 +179,7 @@
 
     let report;
     try {
-      report = newVault.assignmentOptions(starterText, plan);
+      report = newVault.assignmentOptions(starterText, plan, {mode:el("playable-mode").value});
     } catch (error) {
       summary.textContent = error.message;
       return;
@@ -361,18 +361,24 @@
   el("load-starter").addEventListener("click", () => attempt(() => {
     go(newVault.starterPlan(starterText), "Starter layout loaded. Undo can recover your previous draft.", undefined, undefined, []);
   }));
+  el("playable-mode").addEventListener("change", () => {
+    playableStatus.textContent = "";
+    drawCrew(starterRules?.review(plan).issues);
+  });
   el("new-vault").addEventListener("submit", event => {
     event.preventDefault();
     if (!starterText) return;
     try {
+      const mode = el("playable-mode").value;
       const {filename, save} = newVault.compile(starterText, plan, {
         vaultNumber:el("vault-number").value,
         slot:el("vault-slot").value,
+        mode,
         assignments
       });
       window.validateVault(save);
       window.encrypt(filename, save);
-      playableStatus.textContent = filename + " download requested for the selected Normal vault slot.";
+      playableStatus.textContent = filename + " download requested as a " + mode + " vault.";
     } catch (error) {
       playableStatus.textContent = "Vault not exported: " + error.message;
     }

@@ -50,11 +50,11 @@
     return ids;
   }
 
-  function scanVault(save, operation) {
+  function scanVault(save, operation, modes = ["Normal"]) {
     const vault = save?.vault;
     check(typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" &&
-      vault?.VaultMode === "Normal" && [save.seasonId, vault.seasonId].every(id => id == null || id === ""),
-      operation + " supports Normal vaults saved by Fallout Shelter 2.7.0.");
+      modes.includes(vault?.VaultMode) && [save.seasonId, vault.seasonId].every(id => id == null || id === ""),
+      operation + " supports " + modes.join(" and ") + " vaults saved by Fallout Shelter 2.7.0.");
     check(vault.emergencyData?.active === false, "Finish the vault incident in the game before changing room assignments.");
     const arrivals = overseerOps.eligibleWaiting(save);
     const roster = new Map();
@@ -126,8 +126,8 @@
     return {id, name: name || "Dweller " + id, stats};
   }
 
-  function inspect(save) {
-    const {rooms, quarters, roster, memberships, unavailable, arrivals, queued, away} = scanVault(save, "Admit to room");
+  function inspectArrivals(save, operation, modes) {
+    const {rooms, quarters, roster, memberships, unavailable, arrivals, queued, away} = scanVault(save, operation, modes);
     const capacity = roomCapacity.livingCapacity(quarters);
     const population = roomCapacity.countPopulation(roster, queued, away);
     const people = [];
@@ -137,6 +137,14 @@
       if (person) people.push(person);
     }
     return {people, rooms, population, capacity, remaining: Math.max(0, capacity - population)};
+  }
+
+  function inspect(save) {
+    return inspectArrivals(save, "Admit to room");
+  }
+
+  function inspectStarter(save) {
+    return inspectArrivals(save, "Starting dweller assignments", ["Normal", "Survival"]);
   }
 
   function addRoomReferences(save, unavailable) {
@@ -401,5 +409,5 @@
     return {before, after: codec.stringify(next), assignments};
   }
 
-  return {inspect, prepare, inspectMoves, prepareMove, inspectStaffing, prepareStaffing};
+  return {inspect, inspectStarter, prepare, inspectMoves, prepareMove, inspectStaffing, prepareStaffing};
 }));

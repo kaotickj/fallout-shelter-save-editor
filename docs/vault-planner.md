@@ -178,7 +178,9 @@ The browser exports preserved Caps. The game applied a 300-Cap season reward
 on the first launch of each isolated test, and the resulting balance persisted
 through the reload.
 
-## Download a playable Normal vault
+<a id="download-a-playable-normal-vault"></a>
+
+## Download a playable vault
 
 1. Select **Load starter layout** under **New Vault**. Keep its elevators at
    column 10 on floors 1–3.
@@ -197,8 +199,9 @@ through the reload.
    room for each dweller you want to admit. Each room shows its occupied worker
    slots and the dweller's relevant SPECIAL stat. Living Quarters provide the
    vault capacity required for admission.
-4. Enter a three-digit vault number and select one of the Normal slots 1–3.
-   **Download playable vault** produces the encrypted save for that slot.
+4. Choose **Normal** or **Survival** under **Vault mode**, enter a three-digit
+   vault number, and choose a save slot from 1 to 3. **Download playable vault**
+   produces the encrypted save for that slot.
    Back up the matching game slot and close the game before replacing it.
 
 A generated save starts with the main tutorial finished, seven synthetic
@@ -214,12 +217,12 @@ timestamps. It excludes serialized random state and profile companion files.
 Starting assignments follow moved rooms and transfer to the retained room
 when two rooms merge. Removing a room returns its assigned dwellers to the
 entrance. **Undo plan edit** restores the previous layout and assignments.
-Blueprint JSON contains the layout. Loading a blueprint or starting a fresh
-plan clears the assignment draft.
+Blueprint JSON contains the layout. Vault mode is an export setting. Loading
+a blueprint or starting a fresh plan clears the assignment draft.
 
 Blueprint and playable vault downloads work offline after the editor has loaded. Export keeps
-the current editing session separate from the new save. The playable scope for
-New Vault exports is Fallout Shelter 2.7.0 Normal mode.
+the current editing session separate from the new save. New Vault exports
+target Fallout Shelter 2.7.0 in Normal and Survival mode.
 
 Offline Steam acceptance used build 25639016 through Proton. The actual browser
 download added a Power generator, Living quarters, a Diner, Water treatment and
@@ -251,6 +254,15 @@ waiting. Nuclear Reactor produced Energy, Garden produced Food, Water
 Purification produced Water, and Nuka-Cola Bottler produced Food and Water.
 Medbay produced Stimpaks and Science Lab produced RadAway. Some rooms lost
 power as the starter reserves fell. Their assignments persisted.
+
+The Survival Chromium download passed **Save & Exit**, a cold restart, and a
+second **Save & Exit** in unmodified offline Steam build 25639016. The game
+kept Survival mode and every room's ID, position, size, and level. Five starting
+dwellers stayed assigned across the Nuclear Reactor, Garden, Water
+Purification, and Nuka-Cola Bottler. The two original waiting dwellers stayed
+outside, and the game spawned one additional recruit during the second run.
+The staffed rooms produced resources, and the Reactor continued producing
+after the restart. The starting Caps balance remained 1,030.
 
 ## SPECIAL training rooms
 
