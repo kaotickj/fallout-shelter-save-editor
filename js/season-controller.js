@@ -64,7 +64,6 @@ app.controller("seasonController", function ($scope) {
     files: {profile: "", flags: ""}, loading: {profile: false, flags: false},
     preview: null, status: "[READY] Open spd.dat to read your seasonal progress."
   };
-  $scope.seasonCatalog = seasonCatalog;
   $scope.seasonViews = ["Challenges", "Quest diagnostics", "Pass rewards"];
   $scope.seasonStatuses = ["In progress", "Ready to claim", "Claimed", "Not recorded", "Unknown", "Catalog"];
 
@@ -77,6 +76,7 @@ app.controller("seasonController", function ($scope) {
     try {
       $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog,
         $scope.season.operationId, $scope.fileName, readerCatalogs);
+      $scope.season.operationId = $scope.seasonReport.edit.operationId;
     } catch (error) {
       $scope.seasonReport = seasonOps.inspect(null, null, null, seasonCatalog);
       $scope.seasonReport.issues.push("Could not inspect this profile: " + error.message);
@@ -162,11 +162,15 @@ app.controller("seasonController", function ($scope) {
     refresh();
     $scope.season.status = "[READY] Confirm the conditions for the selected challenge.";
   };
+  function editCatalog() {
+    var seasonId = $scope.seasonReport.edit.seasonId;
+    return seasonId === seasonCatalog.season.id ? seasonCatalog : ultraciteSeasonCatalogs[seasonId];
+  }
   $scope.prepareSeasonProgress = function (target) {
     try {
       if ($scope.session && $scope.session.loading) throw Error("Wait for the selected files to finish loading.");
       if (!$scope.season.acknowledged) throw Error("Confirm the game and profile conditions before preparing a change.");
-      var plan = seasonOps.prepareProgress(profile, vaultContext(), flags, target, seasonCatalog, $scope.season.operationId);
+      var plan = seasonOps.prepareProgress(profile, vaultContext(), flags, target, editCatalog(), $scope.season.operationId, $scope.fileName);
       $scope.season.preview = {objectiveId: $scope.season.operationId, target: target, before: plan.diff.before,
         title: plan.title, goal: $scope.seasonReport.edit.targets[1], qualification: plan.qualification};
       $scope.season.status = "[PREPARED] " + plan.title + " progress: " + plan.diff.before + " to " + target + ". Download the companion file to keep this change.";
@@ -185,9 +189,10 @@ app.controller("seasonController", function ($scope) {
       if (!$scope.season.preview || !$scope.season.acknowledged || $scope.season.preview.objectiveId !== $scope.season.operationId)
         throw Error("Prepare a seasonal change for the selected challenge first.");
       var target = $scope.season.preview.target;
-      var plan = seasonOps.prepareProgress(profile, vaultContext(), flags, target, seasonCatalog, $scope.season.operationId);
+      var catalog = editCatalog();
+      var plan = seasonOps.prepareProgress(profile, vaultContext(), flags, target, catalog, $scope.season.operationId, $scope.fileName);
       var encrypted = seasonFiles.encode(plan.profile);
-      seasonOps.verifyExport(profile, seasonFiles.decode(encrypted), target, seasonCatalog, $scope.season.operationId);
+      seasonOps.verifyExport(profile, seasonFiles.decode(encrypted), target, catalog, $scope.season.operationId);
       saveAs(new Blob([encrypted], {type: "application/octet-stream"}), "spd-edited.dat");
       window.dispatchEvent(new window.CustomEvent("terminal:export"));
       $scope.season.status = "[EXPORT READY] spd-edited.dat contains the verified " + plan.diff.before + " to " + target + " change. Follow the installation steps below.";

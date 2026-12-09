@@ -1,6 +1,6 @@
 # Seasonal companion tools
 
-The Seasonal tab reads `spd.dat` and `nvf.dat` independently of the vault editor. It includes Enclave (`Enclave_26_10`) challenge, quest and pass definitions and read-only Ultracite Fever challenge and pass definitions. The exact season ID in the selected files determines the catalog and which records can be matched.
+The Seasonal tab reads `spd.dat` and `nvf.dat` independently of the vault editor. It includes Enclave (`Enclave_26_10`) challenge, quest and pass definitions and Ultracite Fever challenge and pass definitions. The exact season ID in the selected files determines the catalog and which records can be matched.
 
 Files are processed locally. Imported companion files are kept unchanged in memory. Preparing an edit creates a separate copy, and downloading does not install that copy into the game. The toolbar's **Save vault** button exports only the vault `.sav`.
 
@@ -29,7 +29,8 @@ are 0 for Free, 1 for Premium, and 2 for Premium Plus. Challenge claims and
 the counters stored in `spd.dat` can be inspected with or without the flags.
 The rolling Ultracite collection challenge and ten-hour Wasteland activity do
 not have partial progress counters in this file. Their saved pending and
-claimed states are still shown. Ultracite Fever inspection is read-only.
+claimed states are still shown. The original run is read-only. The rerun
+also supports the qualified [Build rooms adjustment](#ultracite-fever-build-rooms).
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -43,7 +44,9 @@ byte for byte.
 
 ## Guarded challenge adjustments
 
-For a qualified Enclave profile, choose the challenge to adjust in **Challenges** and confirm the tested context. Each export changes the selected challenge's existing `r1` counter and keeps the imported vault and companions intact.
+Choose an available adjustment in **Challenges** and confirm the tested context. Each export changes the selected challenge's existing `r1` counter and keeps the imported vault and companions intact.
+
+### Enclave
 
 | Challenge | Saved counter | Tested starting value | One action remaining | Completion target |
 | --- | --- | --- | --- | --- |
@@ -58,6 +61,32 @@ Each operation requires the listed exact starting value, matching season identif
 The profile must contain all 32 unique known challenge records. Unknown or inconsistent identities block editing. Exports do not alter completion flags, pending or claimed lists, rank, tokens, purchases, quest records or timestamps. The game evaluates the prepared counter and handles reward claims.
 
 The tested context is Steam build **25639016**, **Experimental Vault4**, and **Enclave_26_10**, with the game closed at export and an isolated offline profile for acceptance. Confirm the installed build, challenge availability, and file-copy context in the editor. Changing the selected challenge or one of the imported files clears the preview and confirmation.
+
+### Ultracite Fever Build rooms
+
+Use a matching **Experimental Vault4** saved as `Vault4.sav`, schema 2
+`spd.dat`, and Free `nvf.dat` for the **`UltraciteFever_27_03`** rerun in
+Fallout Shelter 2.7.0, Steam build 25639016. The editor requires the saved
+**Build rooms** counter to be exactly **2 of 30**. Choose **Leave one room
+build remaining** to set `UC_BuildRooms` → `r1` → `acceptedRoom` to **29**,
+or use **Set progress to the completion target** for **30**. At 29, build
+one eligible standalone room, such as Storage. At 30, check the pending
+challenge on the next fresh launch. Collect the reward in the game.
+
+Both Chromium exports came from the same game-written 2-of-30 baseline
+after **Save & Exit**. The Steam test enabled the built-in rerun in an
+isolated game copy and used a process-local date within the season.
+
+| Downloaded counter | Offline Steam result before claiming |
+| --- | --- |
+| 29 | One standalone Power Generator brought the challenge to 30 and made its reward ready to claim. |
+| 30 | The reward was ready to claim on fresh load, with the original room count. |
+
+Each in-game claim awarded 12 tokens, advancing the disposable profile from
+rank 1 to rank 3 with four tokens remaining. Each claim, rank, and token
+balance persisted through a cold restart and another **Save & Exit**. The
+browser downloads changed only `acceptedRoom`. All three original-file
+downloads matched the inputs byte for byte.
 
 ### Install and verify
 

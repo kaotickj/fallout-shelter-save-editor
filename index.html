@@ -71,7 +71,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       "Weapons, outfits, cataloged pet creation and repair, and crafting recipe unlocks",
       "Guarded selected Mr. Handy deletion with exact Undo and Redo",
       "Guarded objective completion and quest-history replay",
-      "Seasonal companion-file inspection and guarded progress adjustments for five challenges in the qualified Steam season",
+      "Seasonal companion-file inspection and guarded challenge progress adjustments for qualified Steam saves",
       "Vault undo and redo, exact change reports and one-click saving",
       "Supported original numeric values and unknown fields preserved during save handling",
       "Untouched original-file downloads and originals recovery bundles",
@@ -1389,7 +1389,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div class="season-issues" ng-if="seasonReport.issues.length"><h3>Profile notes</h3><ul><li ng-repeat="issue in seasonReport.issues track by $index">{{issue}}</li></ul></div>
       <div ng-if="seasonReport.summary.profileLoaded">
         <h3>{{seasonReport.summary.seasonTitle || seasonReport.summary.seasonId || 'Seasonal profile'}}</h3>
-        <p id="season-profile-context" class="season-meta" ng-if="seasonReport.summary.readOnly">Profile season: {{seasonReport.summary.seasonId}}</p>
+        <p id="season-profile-context" class="season-meta" ng-if="seasonReport.summary.seasonId">Profile season: {{seasonReport.summary.seasonId}}</p>
         <dl class="season-summary">
           <div><dt>Season rank</dt><dd>{{seasonReport.summary.rank === null ? 'Unknown' : seasonReport.summary.rank}}</dd></div>
           <div><dt>Remaining tokens</dt><dd>{{seasonReport.summary.tokens === null ? 'Unknown' : seasonReport.summary.tokens}}</dd></div>
@@ -1406,18 +1406,18 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div ng-show="season.view === 'Challenges'">
         <h3 class="section-heading">Challenges</h3>
         <p>Claimed and ready-to-claim records take priority over saved counters. Collect pending rewards in game.</p>
-        <div class="season-edit" ng-if="seasonReport.summary.profileLoaded && !seasonReport.summary.readOnly">
+        <div class="season-edit" ng-if="seasonReport.summary.profileLoaded && seasonReport.edit.options.length">
           <h3>Prepare challenge progress</h3>
           <label for="season-operation">Challenge to adjust</label>
           <select id="season-operation" class="form-control" ng-model="season.operationId"
                   ng-options="option.id as option.title for option in seasonReport.edit.options"
                   ng-change="changeSeasonOperation()" ng-disabled="session.loading || season.loading.profile || season.loading.flags"></select>
           <p class="season-meta">Tested starting progress: {{seasonReport.edit.start}} of {{seasonReport.edit.targets[1]}}. The game evaluates completion on a fresh load.</p>
-          <p class="season-meta">Experimental export. Game behavior was tested on Steam build {{seasonCatalog.support.steamBuild}}, version {{seasonCatalog.support.appVersion}}, Experimental Vault4. Save files cannot verify your installed build or whether the game is running.</p>
+          <p class="season-meta">Tested with {{seasonReport.edit.seasonId}}, Steam build {{seasonReport.edit.steamBuild}}, version {{seasonReport.edit.appVersion}}, Experimental Vault{{seasonReport.edit.vaultSlot}}, and Free flags. Confirm the installed build and game state below.</p>
           <div ng-if="!seasonReport.edit.ok"><p><strong>Adjustment unavailable:</strong> {{seasonReport.edit.reasons[0]}}</p><details ng-if="seasonReport.edit.reasons.length > 1"><summary>More compatibility details</summary><ul><li ng-repeat="reason in seasonReport.edit.reasons track by $index">{{reason}}</li></ul></details></div>
           <label class="season-confirm" for="season-context-confirm">
             <input id="season-context-confirm" type="checkbox" ng-model="season.acknowledged" ng-disabled="!seasonReport.edit.ok || season.loading.profile || season.loading.flags">
-            <span>I use the tested Steam build and Experimental Vault4. These files were copied together after Save &amp; Exit, the game is closed, Steam Cloud is paused, I kept the originals, and {{seasonReport.edit.title}} is available in game.</span>
+            <span>I use the tested Steam build and Experimental Vault{{seasonReport.edit.vaultSlot}}. These files were copied together after Save &amp; Exit, the game is closed, Steam Cloud is paused, I kept the originals, and {{seasonReport.edit.title}} is available in game.</span>
           </label>
           <div class="season-actions">
             <button type="button" class="btn btn-default" ng-disabled="!seasonReport.edit.ok || !season.acknowledged || season.preview || season.loading.profile || season.loading.flags" ng-click="prepareSeasonProgress(seasonReport.edit.targets[0])">{{seasonReport.edit.oneAway}}</button>
@@ -1430,7 +1430,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           <details class="season-install"><summary>Install and check the edited companion file</summary><ol>
             <li>Keep the game closed and Steam Cloud paused. Preserve the complete original vault, spd.dat, nvf.dat and their existing backups together.</li>
             <li>Download spd-edited.dat. Rename the downloaded copy to spd.dat and place it in the same profile folder as the matching vault.</li>
-            <li>Start a fresh game process and enter Experimental Vault4. If you left one action remaining, follow the challenge action below. At the completion target, check for the pending reward.</li>
+            <li>Start a fresh game process and enter Experimental Vault{{seasonReport.edit.vaultSlot}}. If you left one action remaining, follow the challenge action below. At the completion target, check for the pending reward.</li>
             <li>Use the game's Save, then claim the challenge in game when ready. Save &amp; Exit and reopen to check that the claim persists.</li>
           </ol><p>{{seasonReport.edit.action}}</p><p>The toolbar's Save vault button exports the .sav only. This seasonal action exports spd.dat separately. Do not use these files to resolve a live or cloud save conflict.</p></details>
         </div>
@@ -1943,7 +1943,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <h3>Vault, dweller and inventory tools</h3>
       <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and S.P.E.C.I.A.L. attributes; manage weapons, outfits and crafting recipes. Create and equip catalog pets, use supported pet repairs, add residents, unlock supported rooms and export dweller statistics. Delete an eligible assigned Mr. Handy with its room membership as one undoable edit. Box edits and other operations are guarded when a save structure is unsupported.</p>
       <h3>Missions and seasonal progress</h3>
-      <p>Complete or reset supported objectives, replay eligible quest-history entries, and inspect seasonal challenges, reward claims and quest prerequisites. Seasonal companion tools prepare guarded progress adjustments for Sell Junk, room builds and upgrades, dweller level-ups, and scrapping in the qualified Steam season. Rewards are claimed in game; seasonal exports are separate from your vault save.</p>
+      <p>Complete or reset supported objectives, replay eligible quest-history entries, and inspect seasonal challenges, reward claims and quest prerequisites. Seasonal companion tools prepare guarded Enclave progress adjustments and a Build rooms adjustment for the qualified Ultracite Fever rerun. Claim rewards in game. Seasonal exports are separate from your vault save.</p>
       <h3>History, precision and recovery</h3>
       <p>Undo or redo vault edits, inspect exact change reports, and save your current vault in one click. Save handling preserves supported original numeric values and unknown fields. Download untouched original files or a recovery bundle containing those originals. History is kept only for the current session; the bundle does not include edited saves or undo history. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/editing-session.md">editing session and recovery guide</a>.</p>
       <h3>Getting started</h3>
@@ -1978,7 +1978,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
           <div class="faq-answer">
             <h3>Can I complete objectives or replay quests?</h3>
-            <p>Missions can edit or replace supported objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded progress adjustments for five challenges for the supported Steam season. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
+            <p>Missions can edit or replace supported objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded Enclave and Ultracite Fever progress adjustments. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
           </div>
           <div class="faq-answer">
             <h3>Does it support version 2.7.0 and Experimental vaults?</h3>

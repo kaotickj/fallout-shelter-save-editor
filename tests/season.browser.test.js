@@ -1,4 +1,4 @@
-// Seasonal UI regression coverage using synthetic encrypted files only.
+// Seasonal UI regressions use synthetic encrypted files.
 "use strict";
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
@@ -21,6 +21,10 @@ const editCases=[
   {id:"Enclave_LevelUpDwellers",title:"Level up dwellers",counter:"currentDwellers",start:3,goal:100,oneAway:"Leave one dweller level-up remaining"},
   {id:"Enclave_ScrapItems",title:"Scrap weapons or outfits",counter:"currentNumberItems",start:0,goal:50,oneAway:"Leave one scrap remaining"}
 ];
+const feverEdition="UltraciteFever_27_03";
+const feverBuild={id:"UC_BuildRooms",title:"Build rooms",counter:"acceptedRoom",start:2,goal:30,oneAway:"Leave one room build remaining"};
+const feverCatalogs=new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8")+
+  "\nreturn ultraciteSeasonCatalogs;")();
 const numericTokens={
   "__synthetic_spd_ticks__":"638987654321012345",
   "__synthetic_vault_ticks__":"638987654321012301",
@@ -73,15 +77,24 @@ async function decryptedText(page,encrypted){
   // Decrypt independently of the companion decoder, then compare exact tokens.
   return page.evaluate(raw=>sjcl.codec.utf8String.fromBits(sjcl.mode.cbc.decrypt(new sjcl.cipher.aes(key),sjcl.codec.base64.toBits(raw),iv)),encrypted);
 }
+async function inputCompanionBytes(page,kind,name,buffer){
+  await page.locator(kind==="profile"?"#season-profile-file":"#season-flags-file").setInputFiles({name,mimeType:"application/octet-stream",buffer});
+  await page.waitForFunction(filename=>document.getElementById("season-status").textContent.trim()==="[OK] "+filename+" loaded locally.",name);
+}
 async function inputCompanion(page,kind,name,text){
   const encrypted=await encryptText(page,text);
-  await page.locator(kind==="profile"?"#season-profile-file":"#season-flags-file").setInputFiles({name,mimeType:"application/octet-stream",buffer:Buffer.from(encrypted)});
-  await page.waitForFunction(filename=>document.getElementById("season-status").textContent.trim()==="[OK] "+filename+" loaded locally.",name);
+  await inputCompanionBytes(page,kind,name,Buffer.from(encrypted));
   return encrypted;
 }
+async function inputVaultBytes(page,name,buffer){
+  await page.locator("#sav_file").setInputFiles({name,mimeType:"application/octet-stream",buffer});
+  await page.waitForFunction(filename=>{
+    const scope=angular.element(document.body).scope();
+    return scope.fileName===filename && !scope.session.loading;
+  },name);
+}
 async function inputVault(page,name,text){
-  await page.locator("#sav_file").setInputFiles({name,mimeType:"application/octet-stream",buffer:Buffer.from(await encryptText(page,text))});
-  await page.waitForFunction(filename=>document.getElementById("presetSaveName").value===filename,name);
+  await inputVaultBytes(page,name,Buffer.from(await encryptText(page,text)));
 }
 async function openSeason(page){
   await page.getByRole("button",{name:"Seasonal",exact:true}).click();
@@ -108,13 +121,16 @@ async function prepare(page,target,operation=editCases[0]){
   await page.waitForFunction(expected=>document.getElementById("season-status").textContent.includes(expected),"[PREPARED] "+operation.title+" progress: "+operation.start+" to "+target+".");
   await exportButton(page).waitFor();
 }
-async function downloadText(page,button,filename){
+async function downloadBytes(page,button,filename){
   const pending=page.waitForEvent("download");
   await button.click();
   const download=await pending;
   assert.equal(download.suggestedFilename(),filename);
   assert.equal(await download.failure(),null);
-  return fs.readFileSync(await download.path(),"utf8");
+  return fs.readFileSync(await download.path());
+}
+async function downloadText(page,button,filename){
+  return (await downloadBytes(page,button,filename)).toString("utf8");
 }
 async function downloadVault(page,filename){
   const section=await page.evaluate(()=>angular.element(document.body).scope().section);
@@ -243,11 +259,113 @@ async function unchangedOriginals(page,profileOriginal,flagsOriginal){
   await openSeason(page);
 }
 
+async function exportUltraciteBuildRooms(page,{vault,profile,flags}){
+  await inputVaultBytes(page,"Vault4.sav",vault);
+  await openSeason(page);
+  await page.getByRole("button",{name:"Challenges",exact:true}).click();
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await inputCompanionBytes(page,"flags","nvf.dat",flags);
+  const picker=page.locator("#season-operation");
+  const options=(await picker.locator("option").allTextContents()).map(text=>text.trim());
+  assert.deepEqual(options,[feverBuild.title],"only Build rooms appears for the rerun");
+  assert.equal((await picker.inputValue()).split(":").at(-1),feverBuild.id,"Build rooms is selected by default");
+  const progress=page.locator(`[data-season-challenge="${feverBuild.id}"] .season-progress`);
+  assert.equal((await progress.innerText()).trim(),"2 / 30");
+  await blocked(page,"Ultracite Fever requires explicit acknowledgement",feverBuild);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"matched Fever files should enable acknowledgement");
+
+  const original=await decryptedText(page,profile.toString("utf8").replace(/^\uFEFF/,"").trim());
+  async function exportTarget(target){
+    await prepare(page,target,feverBuild);
+    const bytes=await downloadBytes(page,exportButton(page),"spd-edited.dat");
+    const text=bytes.toString("utf8");
+    assert.ok(/^[A-Za-z0-9+/]+={0,2}$/.test(text),"Fever export must be encrypted base64 text");
+    const actual=canonical(await decryptedText(page,text));
+    // Use a boolean assertion so an error cannot print a private profile.
+    assert.ok(actual===changedProfile(original,target,feverBuild),"Fever export changes only UC_BuildRooms r1.acceptedRoom");
+    assert.equal((await progress.innerText()).trim(),"2 / 30","export keeps the original challenge in the reader");
+    return bytes;
+  }
+  const oneAway=await exportTarget(29);
+  await page.getByRole("button",{name:"Discard change",exact:true}).click();
+  await blocked(page,"discard clears the previous Fever preview",feverBuild);
+  const completion=await exportTarget(30);
+  await page.locator("#changes-tab").click();
+  for(const [role,filename,bytes] of [["vault","Vault4.sav",vault],["profile","spd.dat",profile],["flags","nvf.dat",flags]]){
+    const recovered=await downloadBytes(page,page.locator(`[data-original-role="${role}"]`),filename);
+    assert.ok(recovered.equals(bytes),`The original ${filename} must remain byte-identical`);
+  }
+  await openSeason(page);
+  return {oneAway,completion};
+}
+
+async function ultraciteWriter(page,vaultText){
+  const vaultModel=exactJSON.parse(vaultText);
+  vaultModel.seasonId=feverEdition;
+  vaultModel.vault.VaultMode="Normal";
+  const matchingVault=exactJSON.stringify(vaultModel);
+  const profileModel={
+    schemaVersion:2,currentSeason:feverEdition,saveTime:"__synthetic_spd_ticks__",currentLevel:1,currentTokens:0,
+    allSeasonChallenges:feverCatalogs[feverEdition].challenges.map(definition=>{
+      const requirement={requirementID:definition.requirementId,satisfied:false};
+      if(definition.counter)requirement[definition.counter]=definition.resource?{[definition.resource]:0}:0;
+      if(definition.id===feverBuild.id)requirement[feverBuild.counter]=feverBuild.start;
+      return {objectiveID:definition.id,requirements:[requirement],completed:false,incrementLevel:0};
+    }),
+    completed:[],claimed:[],
+    seasonsData:{[feverEdition]:{maxRankAchieved:1,freeRewardsList:[],premiumRewardsList:[]}},
+    syntheticPreservation:{integer:"__synthetic_large_integer__",decimal:"__synthetic_fraction__"}
+  };
+  const profileText=textWithExactNumbers(profileModel);
+  const flagsText=textWithExactNumbers({season:{id:feverEdition,type:0},big:"__synthetic_large_integer__"});
+  const vault=Buffer.from(await encryptText(page,matchingVault));
+  const profile=Buffer.from(await encryptText(page,profileText));
+  const flags=Buffer.from(await encryptText(page,flagsText));
+  const {oneAway,completion}=await exportUltraciteBuildRooms(page,{vault,profile,flags});
+  assert.equal(oneAway.equals(completion),false);
+  assert.equal(canonical(await decryptedText(page,await downloadVault(page,"Vault4.sav"))),matchingVault);
+
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px Fever writer");
+  await page.setViewportSize({width:1440,height:1000});
+  await exportButton(page).waitFor();
+  await inputCompanion(page,"flags","nvf-premium.dat",JSON.stringify({season:{id:feverEdition,type:1}}));
+  await blocked(page,"premium flags invalidate the Fever preview",feverBuild);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await inputCompanionBytes(page,"flags","nvf.dat",flags);
+  await blocked(page,"restoring Free flags requires fresh acknowledgement",feverBuild);
+
+  await prepare(page,29,feverBuild);
+  await inputVaultBytes(page,"Vault3.sav",vault);
+  await openSeason(page);
+  await blocked(page,"another vault slot invalidates the Fever preview",feverBuild);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await inputVaultBytes(page,"Vault4.sav",vault);
+  await openSeason(page);
+  await blocked(page,"restoring Vault4 requires fresh acknowledgement",feverBuild);
+
+  await prepare(page,30,feverBuild);
+  await inputCompanion(page,"profile","spd-unqualified-start.dat",changedProfile(profileText,3,feverBuild));
+  await blocked(page,"unqualified counter invalidates the Fever preview",feverBuild);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+
+  const originalId="UltraciteFever";
+  vaultModel.seasonId=originalId;
+  profileModel.currentSeason=originalId;
+  profileModel.seasonsData={[originalId]:profileModel.seasonsData[feverEdition]};
+  await inputVault(page,"Vault4.sav",exactJSON.stringify(vaultModel));
+  await openSeason(page);
+  await inputCompanion(page,"flags","nvf-original.dat",JSON.stringify({season:{id:originalId,type:0}}));
+  await inputCompanion(page,"profile","spd-original.dat",textWithExactNumbers(profileModel));
+  await page.locator("#season-read-only").waitFor();
+  assert.equal(await page.locator(".season-edit").count(),0,"even a complete matching original Fever save stays read-only");
+  await noExport(page,"original Fever has no export");
+  console.log("PASS Ultracite Fever Build rooms exact 29/30 exports, immutable originals, context guards and stale preview invalidation");
+}
+
 async function ultraciteReader(page, vaultText, profileText, flagsText) {
-  const catalogs = new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8") +
-    "\nreturn ultraciteSeasonCatalogs;")();
-  const edition = "UltraciteFever_27_03";
-  const catalog = catalogs[edition];
+  const edition = feverEdition;
+  const catalog = feverCatalogs[edition];
   const [progress, pending, claimed] = catalog.challenges.filter(row => row.counter && !row.resource &&
     !["RequirementCollectCaps", "RequirementRaiseSpecialLevel"].includes(row.className));
   const free = catalog.rewards.free[0];
@@ -283,8 +401,8 @@ async function ultraciteReader(page, vaultText, profileText, flagsText) {
   assert.equal(await page.locator(".season-summary").count(),0,"flags alone cannot report saved rank or claims");
 
   const profileOriginal = await inputCompanion(page,"profile","spd.dat",JSON.stringify(profile));
-  await page.locator("#season-read-only").waitFor();
-  assert.equal(await page.locator(".season-edit").count(),0,"Ultracite has no writer controls");
+  await blocked(page,"incomplete rerun profile and mismatched vault",feverBuild);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true,"incomplete or mismatched context blocks the rerun writer");
   assert.match(await page.locator("#season-profile-context").innerText(),/UltraciteFever_27_03/);
   assert.equal(await page.locator("[data-season-challenge]").count(),32);
   assert.equal((await challenge(progress).locator(".season-progress").innerText()).trim(),`1 / ${progress.target}`);
@@ -328,6 +446,7 @@ async function ultraciteReader(page, vaultText, profileText, flagsText) {
   };
   await inputCompanion(page,"profile","spd-legacy.dat",JSON.stringify(profile));
   await page.locator("#season-read-only").waitFor();
+  assert.equal(await page.locator(".season-edit").count(),0,"original Ultracite Fever stays read-only");
   assert.match(await freeRows.first().innerText(),/Vault3/);
   assert.doesNotMatch(await freeRows.first().innerText(),/Vault1|Vault4/);
   assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Vault slot unknown");
@@ -335,7 +454,7 @@ async function ultraciteReader(page, vaultText, profileText, flagsText) {
   await inputVault(page,"Vault3.sav",exactJSON.stringify(vault));
   await openSeason(page);
   assert.equal((await freeRows.first().locator(".season-meta").innerText()).trim(),"Claimed");
-  console.log("PASS Ultracite Fever encrypted read-only imports, status precedence, slot claims, companion mismatch and exact originals");
+  console.log("PASS Ultracite Fever encrypted reader, status precedence, slot claims, companion mismatch and exact originals");
 }
 async function unsupportedExpandedStarts(page,profileText){
   for(const operation of editCases.slice(1)){
@@ -442,7 +561,10 @@ async function main(){
       await blocked(page,"replacement companion clears preview and acknowledgement");
       if(width===1440)await unsupportedExpandedStarts(page,profileText);
       const expectedDialogs=width===1440?[await guardedStates(page,fixture,vaultText,profileText,flagsText)]:[];
-      if(width===1440)await ultraciteReader(page,vaultText,profileText,flagsText);
+      if(width===1440){
+        await ultraciteReader(page,vaultText,profileText,flagsText);
+        await ultraciteWriter(page,vaultText);
+      }
       assert.deepEqual(errors,[],width+"px browser errors");
       assert.deepEqual(dialogs,expectedDialogs,width+"px unexpected blocking dialogs");
       assert.deepEqual(rejected,[],"The editor attempted a remote or non-static request while processing synthetic saves");
@@ -454,4 +576,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
+module.exports={exportUltraciteBuildRooms};
+if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
