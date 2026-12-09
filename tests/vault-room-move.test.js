@@ -83,7 +83,7 @@ refuses(/room it can merge with/, {setup:(save,power) => save.vault.rooms.push({
   ...power, row:1, col:19, deserializeID:21, mergeLevel:1, dwellers:[], currentStateName:"Idle", currentState:{}
 })});
 refuses(/ordinary production rooms/, {choose:1});
-refuses(/Normal Fallout Shelter 2.7.0/, {setup:save => { save.seasonId = "season"; }});
+refuses(/Normal and Survival Fallout Shelter 2\.7\.0/, {setup:save => { save.seasonId = "season"; }});
 refuses(/Resolve the vault incident/, {setup:save => { save.vault.emergencyData.active = true; }});
 refuses(/powered/, {setup:(_,power) => { power.power = false; }});
 refuses(/rush timer/, {setup:(_,power) => { power.rushTask = 9; }});

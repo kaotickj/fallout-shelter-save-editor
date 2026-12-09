@@ -479,14 +479,16 @@
 
   function layout(save) {
     const vault = save?.vault;
-    const mode = typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" && vault?.VaultMode === "Normal";
-    const normal = mode && [save.seasonId, vault.seasonId].every(id => id == null || id === "");
-    const season = roomFactory && mode ? supportedSeason(save) : null;
+    const mode = typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" ? vault?.VaultMode : undefined;
+    const hasSeason = [save?.seasonId, vault?.seasonId].some(id => id != null && id !== "");
+    const standard = (mode === "Normal" || mode === "Survival") && !hasSeason;
+    const season = roomFactory && mode === "Normal" ? supportedSeason(save) : null;
     const seasonal = season !== null;
     const ultraciteTerrain = ultraciteSeasons.has(season);
-    requireValid(normal || seasonal, roomFactory && save?.seasonId ?
+    requireValid(mode !== "Survival" || !hasSeason, "Existing Survival room edits require a nonseasonal vault.");
+    requireValid(standard || seasonal, roomFactory && hasSeason ?
       "Seasonal room edits support Enclave and Ultracite Fever vaults on Fallout Shelter 2.7.0." :
-      "Existing room edits support Normal Fallout Shelter 2.7.0 vaults.");
+      "Existing room edits support Normal and Survival Fallout Shelter 2.7.0 vaults.");
     requireValid(Array.isArray(vault.rooms) && vault.rooms.every(room => record(room) && Array.isArray(room.mrHandyList) &&
       room.mrHandyList.every((_, index) => integer(room.mrHandyList, index, 0))),
       "The vault contains an invalid room record or robot assignment list.");
