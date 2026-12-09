@@ -155,8 +155,7 @@
     return {terrain, review};
   }
 
-  function createRoom(room, id, resourceKeys) {
-    const kind = supported[room.type];
+  function createRoom(room, id, resourceKeys, kind = supported[room.type]) {
     const record = {
       emergencyDone:false, type:kind.type, class:kind.class, mergeLevel:room.size,
       row:room.row, col:room.col, power:true, roomHealth:{damageValue:0, initialValue:0},
