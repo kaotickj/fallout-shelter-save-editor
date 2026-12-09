@@ -35,11 +35,16 @@
     return Object.freeze({type, label:planner.optionLabel(type), minSize, maxSize, maxLevel:roomFactory.buildMaxLevel(type)});
   }));
   const ultraciteSeasons = new Set(["UltraciteFever", "UltraciteFever_27_03"]);
-  const seasonalBuildOnlyReason = "Seasonal vaults support building the Ultracite Mine and Ultracite Weapon Workshop.";
+  const seasonalEditReason = "Seasonal vault edits support only the Ultracite Mine and Ultracite Weapon Workshop.";
+  const seasonalMergeReason = "Merging rooms is unavailable in seasonal vaults.";
+  const mineType = "UltraciteMining";
+  const mineMoveReason = "The Ultracite Mine must stay on its original deposit.";
+  const mineRemovalReason = "The Ultracite Mine is permanent once built.";
   const seasonalRooms = new Map([
-    ["ultracite-mine", {type:"UltraciteMining", class:"Production", label:"Ultracite Mine"}],
+    ["ultracite-mine", {type:mineType, class:"Production", label:"Ultracite Mine"}],
     ["ultracite-weapon", {type:"UltraciteWeaponFactory", class:"Crafting", label:"Ultracite Weapon Workshop"}]
   ]);
+  const seasonalClasses = new Map([...seasonalRooms.values()].map(room => [room.type, room.class]));
   const seasonalBuildOptions = Object.freeze([...seasonalRooms].map(([type, room]) => Object.freeze({
     type, label:room.label, minSize:3, maxSize:3, maxLevel:3
   })));
@@ -229,7 +234,8 @@
     return index;
   }
 
-  function editableClass(type) {
+  function editableClass(type, seasonal = false) {
+    if (seasonal) return seasonalClasses.get(type);
     if (roomFactory && serviceRooms.has(type)) return serviceRooms.get(type).class;
     if (facilityTypes.has(type)) return "Facility";
     if (consumableTypes.has(type)) return "Consumable";
@@ -244,11 +250,16 @@
   }
 
   function layoutStateReason(room, entry, grid) {
-    const service = serviceRooms.has(room.type);
+    const service = serviceRooms.has(room.type) || seasonalClasses.has(room.type);
     const validPower = service ? typeof room.power === "boolean" : room.power === true;
     if (grid.reachable.has(entry) && ready(room) && record(room.currentState) && validPower) return "";
     return service ? "The room must be connected and idle with a valid power state." :
       "The room must be connected, powered, and idle or working.";
+  }
+
+  function ultraciteTutorialReason(save) {
+    return ["PhaseUltraciteWeaponCrafting", 22].includes(save.tutorialManager?.phase) ?
+      "Finish the Ultracite crafting tutorial in the game before editing these rooms." : "";
   }
 
   function officeSceneReason(save) {
@@ -278,15 +289,20 @@
     return "";
   }
 
-  function reasonFor(room, save, grid, entry, workers, tasks) {
+  function reasonFor(room, save, grid, entry, workers, tasks, seasonal) {
     const {vault} = save;
-    const supportedClass = editableClass(room.type);
-    if (!supportedClass) return "Moves support " + movableRoomTypes;
+    const supportedClass = editableClass(room.type, seasonal);
+    if (!supportedClass) return seasonal ? seasonalEditReason : "Moves support " + movableRoomTypes;
+    if (room.type === mineType) return mineMoveReason;
     if (room.class !== supportedClass || !integer(room, "level", 1, upgradeLimit(room.type)) || room.roomOutline !== false)
       return "This room has an unsupported room or upgrade record.";
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before moving rooms.";
     const layoutReason = layoutStateReason(room, entry, grid);
     if (layoutReason) return layoutReason;
+    if (seasonal) {
+      const tutorialReason = ultraciteTutorialReason(save);
+      if (tutorialReason) return tutorialReason;
+    }
     if (grid.robotCounts.has(room.row) && grid.robotCounts.get(room.row) > 0)
       return "Move the robot off this floor in the game before changing its patrol layout.";
     if (room.type === "Overseer") {
@@ -415,8 +431,31 @@
     return "";
   }
 
+  function ultraciteStateReason(room, tasks) {
+    const occupied = room.currentStateName !== "Idle" || Object.keys(room.currentState).length ||
+      room.dwellers.length || room.deadDwellers.length;
+    if (room.type !== mineType) {
+      if (occupied || room.CraftingItemId)
+        return "Finish and collect the craft or cancel it, then vacate the workshop before editing it.";
+      return craftingStateReason(room, tasks);
+    }
+    if (occupied) return "Finish production and vacate the Ultracite Mine before upgrading it.";
+    const cycles = room.numberOfProductionCycle;
+    if (Object.keys(room).some(key => !productionFields.has(key)) ||
+        room.roomVisibility !== false || !knownHealth(room.roomHealth) ||
+        !record(room.storage) || Object.keys(room.storage).some(key => !["resources", "bonus"].includes(key)) ||
+        !Number.isSafeInteger(cycles) || cycles < 0 ||
+        !/^\d+(?:\.0+)?$/.test(codec.numberToken(room, "numberOfProductionCycle")) ||
+        typeof room.ExperienceRewardIsDirty !== "boolean")
+      return "This Ultracite Mine has unsupported saved state.";
+    if (!emptyResources(room.storage.resources) || !emptyResources(room.storage.bonus))
+      return "Collect the Ultracite Mine's stored production and bonus resources before upgrading it.";
+    return "";
+  }
+
   function roomStateReason(room, vault, workers, tasks, allowedSavedRoom) {
     if (!integer(room, "rushTask", -1, -1)) return "Finish the room's rush timer in the game before editing it.";
+    if (seasonalClasses.has(room.type)) return ultraciteStateReason(room, tasks);
     const service = serviceRooms.get(room.type);
     if (service) return serviceStateReason(room, service, vault);
     if (room.deadDwellers.length || room.dwellers.length > room.mergeLevel * 2 ||
@@ -437,13 +476,13 @@
     return "";
   }
 
-  function layout(save, allowSeasonal = false) {
+  function layout(save) {
     const vault = save?.vault;
     const mode = typeof save?.appVersion === "string" && save.appVersion.trim() === "2.7.0" && vault?.VaultMode === "Normal";
     const normal = mode && [save.seasonId, vault.seasonId].every(id => id == null || id === "");
-    const seasonal = allowSeasonal && roomFactory && mode && supportsUltraciteSeason(save);
-    requireValid(normal || seasonal, allowSeasonal && save?.seasonId ?
-      "Ultracite builds support Ultracite Fever vaults on Fallout Shelter 2.7.0." :
+    const seasonal = !!roomFactory && mode && supportsUltraciteSeason(save);
+    requireValid(normal || seasonal, roomFactory && save?.seasonId ?
+      "Ultracite builds and edits support Ultracite Fever vaults on Fallout Shelter 2.7.0." :
       "Existing room edits support Normal Fallout Shelter 2.7.0 vaults.");
     requireValid(Array.isArray(vault.rooms) && vault.rooms.every(room => record(room) && Array.isArray(room.mrHandyList) &&
       room.mrHandyList.every((_, index) => integer(room.mrHandyList, index, 0))),
@@ -456,7 +495,7 @@
     const workers = collectWorkers(save, vault.rooms);
     const tasks = seasonal ? null : readTasks(save);
     const rooms = grid.entries.map(entry =>
-      describe(entry.room, entry.width, seasonal ? seasonalBuildOnlyReason : reasonFor(entry.room, save, grid, entry, workers, tasks))
+      describe(entry.room, entry.width, reasonFor(entry.room, save, grid, entry, workers, tasks, seasonal))
     ).sort((a, b) => a.row - b.row || a.col - b.col);
     return {rooms, terrain, grid, workers, tasks, seasonal};
   }
@@ -498,9 +537,10 @@
     return ids;
   }
 
-  function editReason(room, source, references) {
-    const supportedClass = editableClass(room.type);
-    if (!supportedClass) return "Select an eligible room for merging or removal.";
+  function editReason(room, source, references, seasonal) {
+    const supportedClass = editableClass(room.type, seasonal);
+    if (!supportedClass) return seasonal ? seasonalEditReason : "Select an eligible room for merging or removal.";
+    if (room.type === mineType) return mineRemovalReason;
     if (source.reason) return source.reason;
     const facility = supportedClass === "Facility";
     const training = supportedClass === "Training";
@@ -603,8 +643,8 @@
   function upgradeReason(entry, destination, save, current) {
     const {vault} = save;
     const {room} = entry;
-    const supportedClass = editableClass(room.type);
-    if (!supportedClass) return "Upgrades support " + upgradeableRoomTypes;
+    const supportedClass = editableClass(room.type, current.seasonal);
+    if (!supportedClass) return current.seasonal ? seasonalEditReason : "Upgrades support " + upgradeableRoomTypes;
     const limit = upgradeLimit(room.type);
     if (room.class !== supportedClass || !integer(room, "level", 1, limit) ||
         room.roomOutline !== false || room.roomVisibility !== false)
@@ -615,6 +655,10 @@
     if (vault.emergencyData?.active !== false) return "Resolve the vault incident in the game before upgrading rooms.";
     const layoutReason = layoutStateReason(room, entry, current.grid);
     if (layoutReason) return layoutReason;
+    if (current.seasonal) {
+      const tutorialReason = ultraciteTutorialReason(save);
+      if (tutorialReason) return tutorialReason;
+    }
     if (room.type === "Overseer") {
       const sceneReason = officeSceneReason(save);
       if (sceneReason) return sceneReason;
@@ -632,18 +676,17 @@
   }
 
   function inspect(save) {
-    const current = layout(save, true);
-    const {rooms, terrain, grid} = current;
-    if (current.seasonal) return {rooms, terrain, buildOptions:seasonalBuildOptions, roomEdits:{}, buildOnly:true};
+    const current = layout(save);
+    const {rooms, terrain, grid, seasonal} = current;
     const references = referencedRooms(save);
     const entries = new Map(grid.entries.map(entry => [entry.room.deserializeID, entry]));
-    const reasons = new Map(rooms.map(room => [room.id, editReason(entries.get(room.id).room, room, references)]));
+    const reasons = new Map(rooms.map(room => [room.id, editReason(entries.get(room.id).room, room, references, seasonal)]));
     const capacityReason = inspectCapacity(save);
     const roomEdits = Object.fromEntries(rooms.map(room => {
       const reason = reasons.get(room.id);
       const entry = entries.get(room.id);
       const removeReason = reason || (room.type === "Overseer" ? officeRemovalReason(save) : capacityReason([entry.room]));
-      const mergeBlocked = mergeBlockReason(room.type);
+      const mergeBlocked = seasonal ? seasonalMergeReason : mergeBlockReason(room.type);
       const mergeTargets = [];
       let blockedMerge = "";
       if (!reason && !mergeBlocked) {
@@ -662,7 +705,8 @@
       return [room.id, {canMerge:mergeTargets.length > 0, canRemove:!removeReason, editReason:reason,
         mergeTargets, removeReason, mergeReason, canUpgrade:!blockedUpgrade, upgradeReason:blockedUpgrade}];
     }));
-    return {rooms, terrain, buildOptions, roomEdits};
+    return {rooms, terrain, buildOptions:seasonal ? seasonalBuildOptions : buildOptions, roomEdits,
+      ...(seasonal && {seasonal:true})};
   }
 
   function checkPlacement({row, col, width}, terrain, grid) {
@@ -679,8 +723,8 @@
       other.col < col + width && other.col + other.width > col), "The destination overlaps another room.");
   }
 
-  function checkReachable(vault, grid, destinationId, removedId, disconnectMessage, deposits) {
-    const newGrid = roomGeometry(vault, deposits);
+  function checkReachable(vault, grid, destinationId, removedId, disconnectMessage, seasonal = false) {
+    const newGrid = roomGeometry(vault, seasonal ? seasonalDepositCells(vault) : undefined);
     const reachable = new Set([...newGrid.reachable].map(entry => entry.room.deserializeID));
     requireValid(destinationId === null || reachable.has(destinationId),
       "Connect the destination to the vault entrance through existing rooms or elevators.");
@@ -689,7 +733,7 @@
   }
 
   function prepare(save, roomId, row, col) {
-    const {rooms, terrain, grid} = layout(save);
+    const {rooms, terrain, grid, seasonal} = layout(save);
     const source = rooms.find(room => room.id === roomId);
     requireValid(source, "Select a room in the current vault.");
     requireValid(source.movable, source.reason);
@@ -706,12 +750,12 @@
     const next = codec.parse(before);
     Object.assign(next.vault.rooms[placement.index], {row, col});
     checkReachable(next.vault, grid, roomId, null,
-      "This move would disconnect another room from the vault entrance.");
+      "This move would disconnect another room from the vault entrance.", seasonal);
     return withRoomCapacity({before, after:codec.stringify(next), source, destination}, save, [placement.room]);
   }
 
   function prepareBuild(save, plan) {
-    const {rooms, terrain, grid, seasonal} = layout(save, true);
+    const {rooms, terrain, grid, seasonal} = layout(save);
     const option = (seasonal ? seasonalBuildOptions : buildOptions).find(item => item.type === plan?.type);
     requireValid(option, "Select a supported room type to build.");
     const {type, row, col, size, level} = plan;
@@ -732,10 +776,10 @@
     const resources = save.vault.storage?.resources;
     requireValid(record(resources) && Object.keys(resources).length > 0, "The vault resource ledger is unavailable.");
     const room = roomFactory.createRoom({type, row, col, size, level}, counter + 1, Object.keys(resources), seasonalRooms.get(type));
-    const destination = describe(room, seasonal ? size * 3 : planner.width(plan), seasonal ? seasonalBuildOnlyReason :
-      editableClass(room.type) ? "" : "Moves support " + movableRoomTypes);
-    const excluded = new Set();
     const mine = type === "ultracite-mine";
+    const moveReason = mine ? mineMoveReason : editableClass(room.type, seasonal) ? "" : "Moves support " + movableRoomTypes;
+    const destination = describe(room, seasonal ? size * 3 : planner.width(plan), moveReason);
+    const excluded = new Set();
     const buildTerrain = mine ? readTerrain(save.vault, []) : terrain;
     checkPlacement(destination, buildTerrain, grid);
     const deposit = mine ? mineDepositIndex(save.vault, destination) : -1;
@@ -748,8 +792,7 @@
     next.constructMgr.roomDeserializeID = room.deserializeID;
     if (mine) next.vault.ultracite.splice(deposit, 1);
     next.vault.rooms.push(room);
-    checkReachable(next.vault, grid, room.deserializeID, null, "This build would disconnect another room.",
-      seasonal ? seasonalDepositCells(next.vault) : undefined);
+    checkReachable(next.vault, grid, room.deserializeID, null, "This build would disconnect another room.", seasonal);
     return {before, after:codec.stringify(next), destination, ...(mine && {depositsUsed:1})};
   }
 
@@ -759,13 +802,14 @@
     const mergeBlocked = action === "merge" && mergeBlockReason(source.type);
     requireValid(!mergeBlocked, mergeBlocked);
     const entry = layout.grid.entries.find(({room}) => room.deserializeID === id);
-    const reason = editReason(entry.room, source, references);
+    const reason = editReason(entry.room, source, references, layout.seasonal);
     requireValid(!reason, reason);
     return {source, entry};
   }
 
   function prepareMerge(save, roomId, otherId) {
     const current = layout(save);
+    requireValid(!current.seasonal, seasonalMergeReason);
     const references = referencedRooms(save);
     const {source, entry} = selectEditable(current, roomId, references, "merge");
     const {source:other, entry:partner} = selectEditable(current, otherId, references, "merge");
@@ -796,7 +840,8 @@
     const before = codec.stringify(save);
     const next = codec.parse(before);
     next.vault.rooms.splice(entry.index, 1);
-    checkReachable(next.vault, current.grid, null, roomId, "This removal would disconnect another room from the vault entrance.");
+    checkReachable(next.vault, current.grid, null, roomId, "This removal would disconnect another room from the vault entrance.",
+      current.seasonal);
     return withRoomCapacity({before, after:codec.stringify(next), source}, save, [entry.room]);
   }
 

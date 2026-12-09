@@ -178,8 +178,8 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   save.vault.ultracite = [{r:1, c:10}, {r:6, c:17}];
   const before = codec.stringify(save);
   const report = edits.inspect(save);
-  assert.equal(report.buildOnly, true);
-  assert.deepEqual(report.roomEdits, {});
+  assert.equal(report.seasonal, true);
+  assert.ok(Object.values(report.roomEdits).every(edit => !edit.canMerge && !edit.canRemove && !edit.canUpgrade));
   assert.ok(report.rooms.every(room => !room.movable));
   assert.deepEqual(report.buildOptions, [
     {type:mine.type, label:"Ultracite Mine", minSize:3, maxSize:3, maxLevel:3},
@@ -225,15 +225,15 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   assert.throws(() => edits.prepareBuild(save, {...workshop, level:4}), /size and upgrade level/);
   assert.throws(() => edits.prepareBuild(save, {...workshop, size:2}), /size and upgrade level/);
   assert.throws(() => edits.prepareBuild(save, build), /Select a supported room type/);
-  assert.throws(() => edits.prepare(save, 8, 1, 0), /Normal Fallout Shelter/);
-  assert.throws(() => edits.prepareMerge(save, 9, 10), /Normal Fallout Shelter/);
-  assert.throws(() => edits.prepareRemove(save, 8), /Normal Fallout Shelter/);
-  assert.throws(() => edits.prepareUpgrade(save, 8), /Normal Fallout Shelter/);
+  assert.throws(() => edits.prepare(save, 8, 1, 0), /Seasonal vault edits support only/);
+  assert.throws(() => edits.prepareMerge(save, 9, 10), /Merging rooms is unavailable in seasonal vaults/);
+  assert.throws(() => edits.prepareRemove(save, 8), /Seasonal vault edits support only/);
+  assert.throws(() => edits.prepareUpgrade(save, 8), /Seasonal vault edits support only/);
   assert.equal(codec.stringify(save), before);
 
   save.seasonId = "UltraciteFever_27_03";
   save.vault.seasonId = save.seasonId;
-  assert.equal(edits.inspect(save).buildOnly, true);
+  assert.equal(edits.inspect(save).seasonal, true);
   save.vault.seasonId = "UltraciteFever";
   assert.throws(() => edits.inspect(save), /Ultracite Fever vaults/);
   delete save.vault.seasonId;
@@ -245,6 +245,103 @@ const officeFixture = () => codec.parse(edits.prepareBuild(fixture(), {...build,
   save.vault.VaultMode = "Normal";
   save.vault.ultracite.push({r:1, c:11});
   assert.throws(() => edits.inspect(save), /overlapping Ultracite deposits/);
+}
+
+function ultraciteFixture() {
+  const save = fixture();
+  save.seasonId = "UltraciteFever_27_03";
+  save.vault.ultracite = [{r:1,c:10}, {r:6,c:17}];
+  const mine = edits.prepareBuild(save, {type:"ultracite-mine", row:1, col:10, size:3, level:1});
+  const workshop = edits.prepareBuild(codec.parse(mine.after), {
+    type:"ultracite-weapon", row:2, col:10, size:3, level:1
+  });
+  return codec.parse(workshop.after);
+}
+
+{
+  const save = ultraciteFixture();
+  const before = codec.stringify(save);
+  const report = edits.inspect(save);
+  assert.match(report.rooms.find(({id}) => id === 11).reason, /original deposit/i);
+  assert.match(report.roomEdits[11].removeReason, /permanent once built/i);
+  assert.equal(report.roomEdits[11].canUpgrade, true);
+  assert.equal(report.rooms.find(({id}) => id === 12).movable, true);
+  assert.deepEqual(
+    [report.roomEdits[12].canUpgrade, report.roomEdits[12].canRemove, report.roomEdits[12].canMerge],
+    [true, true, false]);
+  assert.throws(() => edits.prepare(save, 11, 0, 16), /original deposit/i);
+  assert.throws(() => edits.prepareRemove(save, 11), /permanent once built/i);
+  assert.throws(() => edits.prepare(save, 12, 6, 17), /reserved terrain/i);
+  assert.throws(() => edits.prepareMerge(save, 11, 12), /unavailable in seasonal vaults/i);
+
+  const moved = edits.prepare(save, 12, 0, 16);
+  const expected = codec.parse(before);
+  Object.assign(room(expected, 12), {row:0, col:16});
+  assert.equal(moved.before, before);
+  assert.equal(moved.after, codec.stringify(expected), "seasonal Workshop move changes only its position");
+  let current = moved.after;
+  for (const id of [11, 12]) {
+    for (const level of [2, 3]) {
+      const result = edits.prepareUpgrade(codec.parse(current), id);
+      room(expected, id).level = level;
+      assert.equal(result.before, current);
+      assert.equal(result.after, codec.stringify(expected), "seasonal upgrade changes only the room level");
+      current = result.after;
+    }
+    const capped = codec.parse(current);
+    assert.throws(() => edits.prepareUpgrade(capped, id), /maximum upgrade level/i);
+    assert.equal(edits.inspect(capped).roomEdits[id].canUpgrade, false);
+  }
+  const removed = edits.prepareRemove(codec.parse(current), 12);
+  expected.vault.rooms.splice(expected.vault.rooms.indexOf(room(expected, 12)), 1);
+  assert.equal(removed.after, codec.stringify(expected), "seasonal Workshop removal removes only its room record");
+  assert.equal(codec.stringify(save), before, "seasonal previews leave their original vault intact");
+}
+
+{
+  const save = ultraciteFixture();
+  const mine = room(save, 11);
+  const workshop = room(save, 12);
+  const moveWorkshop = () => edits.prepare(save, 12, 0, 16);
+  const upgradeWorkshop = () => edits.prepareUpgrade(save, 12);
+  const removeWorkshop = () => edits.prepareRemove(save, 12);
+
+  save.tutorialManager.phase = "PhaseUltraciteWeaponCrafting";
+  for (const edit of [moveWorkshop, upgradeWorkshop, removeWorkshop, () => edits.prepareUpgrade(save, 11)])
+    assert.throws(edit, /finish the Ultracite crafting tutorial/i);
+  save.tutorialManager.phase = "Phase5";
+
+  workshop.CraftingItemId = "BBGun";
+  workshop.IngredientItemIds = ["ToyCar"];
+  workshop.CompletedTime = 10;
+  for (const edit of [moveWorkshop, upgradeWorkshop, removeWorkshop])
+    assert.throws(edit, /finish and collect the craft/i);
+  Object.assign(workshop, {CraftingItemId:"", IngredientItemIds:[], CompletedTime:0, power:false});
+  assert.equal(edits.inspect(save).roomEdits[12].canRemove, true);
+  workshop.dwellers.push(save.dwellers.dwellers[0].serializeId);
+  for (const edit of [moveWorkshop, upgradeWorkshop, removeWorkshop])
+    assert.throws(edit, /vacate the workshop/i);
+  workshop.dwellers.pop();
+
+  mine.storage.resources.DummyUltracite = 1;
+  assert.throws(() => edits.prepareUpgrade(save, 11), /collect the Ultracite Mine's stored production/i);
+  mine.storage.resources.DummyUltracite = 0;
+  mine.currentStateName = "Working";
+  assert.throws(() => edits.prepareUpgrade(save, 11), /finish production and vacate/i);
+  mine.currentStateName = "Idle";
+  save.dwellers.dwellers[0].savedRoom = 12;
+  assert.throws(removeWorkshop, /still references/i);
+  save.dwellers.dwellers[0].savedRoom = -1;
+
+  const downstream = newVault.createRoom({type:"storage", row:2, col:19, size:1, level:1},
+    ++save.constructMgr.roomDeserializeID, Object.keys(save.vault.storage.resources));
+  save.vault.rooms.push(downstream);
+  assert.throws(moveWorkshop, /disconnect another room/i);
+  assert.throws(removeWorkshop, /disconnect another room/i);
+  delete save.seasonId;
+  assert.throws(moveWorkshop, /Moves support/i, "seasonal workshop edits stay unavailable in Normal vaults");
+  assert.throws(upgradeWorkshop, /Upgrades support/i);
+  assert.throws(removeWorkshop, /eligible room/i);
 }
 
 {
@@ -1050,4 +1147,4 @@ for (const corrupt of [
   assert.equal(codec.stringify(save), before, "blocked edits leave the malformed training save intact");
 }
 
-console.log("PASS: loaded-vault room builds and edits, exact training and workshop saves, and layout, worker and destructive edit guards");
+console.log("PASS: loaded-vault room builds and edits, exact training, workshop and Ultracite saves, and layout, worker and destructive edit guards");
