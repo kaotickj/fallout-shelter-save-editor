@@ -236,9 +236,13 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <p class="plan-status" id="plan-status" role="status" aria-live="polite"></p>
       <form id="plan-new-vault" aria-labelledby="plan-new-vault-heading">
         <h3 id="plan-new-vault-heading">New Vault</h3>
-        <p>Create a Normal-mode save with seven starting dwellers. Assign them to work rooms or leave them waiting at the entrance. Keep the starter elevators and connect every room to the entrance.</p>
+        <p>Create a vault with seven starting dwellers. Assign them to work rooms or leave them waiting at the entrance. Keep the starter elevators and connect every room to the entrance.</p>
         <div class="plan-controls">
           <button type="button" id="plan-load-starter" class="btn btn-default" disabled>Load starter layout</button>
+          <label>Vault mode <select class="form-control" id="plan-playable-mode">
+            <option value="Normal">Normal</option>
+            <option value="Survival">Survival</option>
+          </select></label>
           <label>Vault number <input class="form-control" id="plan-vault-number" inputmode="numeric" value="001" maxlength="3" required></label>
           <label>Save slot <select class="form-control" id="plan-vault-slot">
             <option value="1">Slot 1</option>
@@ -1980,7 +1984,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
           <div class="faq-answer">
             <h3>Can I build rooms or plan a vault layout?</h3>
-            <p><strong>New Vault</strong> exports a playable Normal vault with a starting crew. In <strong>Vault Planner</strong>, use <strong>Edit existing vault</strong> to build, move, merge, upgrade or remove eligible rooms. Blueprint mode lets you draft and share layouts. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/vault-planner.md">Vault Planner guide</a> for supported rooms and save formats.</p>
+            <p><strong>New Vault</strong> exports a playable Normal or Survival vault with a starting crew. In <strong>Vault Planner</strong>, use <strong>Edit existing vault</strong> to build, move, merge, upgrade or remove eligible rooms. Blueprint mode lets you draft and share layouts. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/vault-planner.md">Vault Planner guide</a> for supported rooms and save formats.</p>
           </div>
           <div class="faq-answer">
             <h3>Can I use the editor offline?</h3>

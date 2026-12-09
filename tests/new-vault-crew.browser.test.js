@@ -48,12 +48,14 @@ async function download(page, button, filename) {
   return fs.readFileSync(await file.path());
 }
 
-function verify(bytes, fixture, vaultNumber) {
+function verify(bytes, fixture, vaultNumber, mode) {
   const save = codec.parse(decrypt(bytes));
   const base = codec.parse(read("presets/PlannerStarter.json"));
   const rooms = save.vault.rooms;
   assert.equal(save.vault.VaultName, vaultNumber);
-  assert.equal(save.vault.VaultMode, "Normal");
+  assert.equal(save.vault.VaultMode, mode);
+  assert.equal(save.seasonId, "");
+  assert.ok(!save.vault.seasonId, "the playable export is nonseasonal");
   assert.deepEqual(rooms.slice(0, base.vault.rooms.length), base.vault.rooms);
   assert.equal(rooms.length, base.vault.rooms.length + fixture.length);
   assert.equal(new Set(rooms.map(room => room.deserializeID)).size, rooms.length);
@@ -77,10 +79,11 @@ function verify(bytes, fixture, vaultNumber) {
   assert.deepEqual(save.unlockableMgr, base.unlockableMgr);
 }
 
-async function exportFixture(page, name, vaultNumber) {
+async function draftFixture(page, name, vaultNumber, mode) {
   if (!(await control(page, "load-starter").isVisible()))
-    await page.getByRole("button", {name:"Vault planner", exact:true}).click();
+    await page.getByRole("button", {name:"New Vault", exact:true}).click();
   await control(page, "load-starter").click();
+  await control(page, "playable-mode").selectOption(mode);
   const fixture = fixtures[name];
   const ids = {};
   for (const room of fixture) ids[room.type] = await addRoom(page, room);
@@ -89,13 +92,24 @@ async function exportFixture(page, name, vaultNumber) {
   }
   await control(page, "vault-number").fill(vaultNumber);
   await control(page, "vault-slot").selectOption("3");
+  return ids;
+}
+
+async function exportFixture(page, name, vaultNumber, mode = "Normal") {
+  const ids = await draftFixture(page, name, vaultNumber, mode);
   const bytes = await download(page, "playable", "Vault3.sav");
-  verify(bytes, fixture, vaultNumber);
+  verify(bytes, fixtures[name], vaultNumber, mode);
   return {bytes, ids};
 }
 
+function exportSurvivalFixture(page, vaultNumber = "644") {
+  return exportFixture(page, "production", vaultNumber, "Survival");
+}
+
 async function regression(page) {
-  await exportFixture(page, "production", "642");
+  await page.getByRole("button", {name:"New Vault", exact:true}).click();
+  assert.equal(await control(page, "playable-mode").inputValue(), "Normal", "New Vault starts in Normal mode");
+  const {bytes:normal} = await exportFixture(page, "production", "642");
   const {ids} = await exportFixture(page, "consumables", "643");
   const science = String(ids.science);
   const crewSummary = control(page, "crew-summary");
@@ -141,13 +155,73 @@ async function regression(page) {
   await page.setViewportSize({width:390, height:844});
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
     "all assignment controls fit a narrow screen");
+  return normal;
 }
 
-module.exports = {addRoom, exportFixture};
+async function sessionSnapshot(page) {
+  return page.evaluate(() => {
+    const {fileName, save, session} = angular.element(document.body).scope();
+    return {fileName, json:saveJSON.stringify(save), count:session.count, index:session.index};
+  });
+}
+
+async function survivalRegression(page, source) {
+  await page.locator("#sav_file").setInputFiles({
+    name:"Source.sav", mimeType:"application/octet-stream", buffer:source
+  });
+  await page.waitForFunction(() => {
+    const {fileName, session} = angular.element(document.body).scope();
+    return fileName === "Source.sav" && !session.loading;
+  });
+  const original = await sessionSnapshot(page);
+  await page.getByRole("button", {name:"New Vault", exact:true}).click();
+  const mode = control(page, "playable-mode");
+  const ids = await draftFixture(page, "production", "644", "Normal");
+  const blueprint = await download(page, "download", "vault-plan.json");
+
+  await mode.selectOption("Survival");
+  const crewSummary = control(page, "crew-summary");
+  assert.match(await crewSummary.innerText(), /5 assigned · 2 waiting.*8 vault capacity/);
+  assert.equal(await dweller(page, 3).inputValue(), String(ids.garden));
+  assert.equal(await dweller(page, 5).inputValue(), "");
+  const bytes = await download(page, "playable", "Vault3.sav");
+  verify(bytes, fixtures.production, "644", "Survival");
+  assert.match(await control(page, "playable-status").innerText(), /Survival/);
+  assert.deepEqual(await sessionSnapshot(page), original, "New Vault keeps the imported vault and its edit history");
+  assert.ok((await download(page, "download", "vault-plan.json")).equals(blueprint), "the blueprint excludes vault mode and crew");
+
+  await dweller(page, 5).selectOption(String(ids.garden));
+  assert.equal(await dweller(page, 7).locator(`option[value="${ids.garden}"]`).evaluate(option => option.disabled), true,
+    "a full Survival workroom has no slot for another dweller");
+  await control(page, "undo").click();
+  assert.equal(await dweller(page, 5).inputValue(), "");
+  assert.equal(await mode.inputValue(), "Survival");
+
+  // Remove the Garden first so connectivity cannot mask the capacity check.
+  for (const room of [ids.garden, ids.living]) {
+    await control(page, "selected").selectOption(String(room));
+    await control(page, "remove").click();
+  }
+  await control(page, "playable").click();
+  assert.match(await control(page, "playable-status").innerText(), /Vault not exported:.*Add Living Quarters/i);
+  await control(page, "undo").click();
+  await control(page, "undo").click();
+
+  await mode.selectOption("Normal");
+  const normal = await download(page, "playable", "Vault3.sav");
+  verify(normal, fixtures.production, "644", "Normal");
+  assert.deepEqual(await sessionSnapshot(page), original);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+}
+
+module.exports = {addRoom, exportFixture, exportSurvivalFixture};
 
 if (require.main === module) {
-  withBrowser(regression).then(() => {
-    console.log("PASS: six playable room types, starter assignments, capacity, Undo, blueprint isolation and exact exports");
+  withBrowser(async page => {
+    const source = await regression(page);
+    await survivalRegression(page, source);
+  }).then(() => {
+    console.log("PASS: playable Normal and Survival exports, starting assignments, capacity, Undo and blueprint and session isolation");
   }).catch(error => {
     console.error(error);
     process.exitCode = 1;

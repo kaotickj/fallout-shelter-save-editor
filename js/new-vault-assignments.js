@@ -11,7 +11,7 @@
   }
 
   function inspect(save, roomsByPlanId) {
-    const report = admission.inspect(save);
+    const report = admission.inspectStarter(save);
     const bySaveId = new Map(report.rooms.map(room => [room.id, room]));
     const compiledRooms = new Set(save.vault.rooms);
     const mappedRooms = new Set();

@@ -79,6 +79,17 @@ assert.equal(codec.exactInteger(exact.timeMgr, "timeSaveDate"), expectedTime);
 assert.equal(codec.exactInteger(exact.timeMgr, "timeGameBegin"), expectedTime - 200000000n);
 assert.equal(codec.exactInteger(exact.vault.emergencyData, "lastWaveTime"), expectedTime - 210000000n);
 assert.equal(codec.exactInteger(exact.StatsWindow.vaultData, "measuringSince"), expectedTime - 210000000n);
+assert.equal(codec.stringify(normal(plan, {mode:"Normal"}).save), codec.stringify(save));
+
+const survival = (draft, overrides) => newVault.compile(text, draft, {...options, mode:"Survival", ...overrides});
+const survivalResult = survival(plan);
+assert.equal(survivalResult.filename, "Vault3.sav");
+const expectedSurvival = codec.parse(codec.stringify(save));
+expectedSurvival.vault.VaultMode = "Survival";
+assert.equal(codec.stringify(survivalResult.save), codec.stringify(expectedSurvival));
+assert.deepEqual(survivalResult.save.dwellerSpawner.dwellersWaiting, starter.dwellerSpawner.dwellersWaiting);
+assert.equal(survivalResult.save.seasonId, "");
+assert.equal(starter.vault.VaultMode, "Normal");
 
 assert.throws(() => normal(planner.newPlan()), /starter elevators/);
 assert.throws(() => normal(add(starterPlan, "power", 24, 0)), /Connect every room/);
@@ -87,6 +98,12 @@ assert.throws(() => normal(add(add(starterPlan, "power", 0, 10), "power", 0, 13)
 assert.throws(() => normal(add(add(add(starterPlan, "elevator", 3, 9), "power", 3, 6), "living", 3, 3)), /crosses rock/i);
 assert.throws(() => normal(starterPlan, {vaultNumber:"12"}), /three-digit/);
 assert.throws(() => normal(starterPlan, {slot:4}), /Normal vault slot/);
+assert.throws(() => survival(starterPlan, {slot:4}), /Survival vault slot/);
+assert.throws(() => survival(starterPlan, {mode:"Experimental"}), /Choose Normal or Survival/);
+assert.throws(() => survival(starterPlan, {mode:null}), /Choose Normal or Survival/);
+const seasonalStarter = codec.parse(text);
+seasonalStarter.vault.seasonId = "Enclave_26_10";
+assert.throws(() => newVault.compile(codec.stringify(seasonalStarter), starterPlan, {...options, mode:"Survival"}), /starter could not be verified/);
 assert.throws(() => normal(starterPlan, {assignments:null}), /assignments are invalid/);
 assert.equal(normal(starterPlan).save.vault.rooms.length, 5, "each export starts with a fresh template");
 assert.deepEqual(newVault.buildTypes, [
@@ -245,4 +262,4 @@ const coversElevator = add(moved, "living", 1, 7);
 const warnings = rules.review(coversElevator).issues;
 assert(warnings.some(issue => issue.roomId === null && /floor 2/.test(issue.message)));
 assert(warnings.some(issue => issue.roomId === 3 && /covers a required starter elevator/i.test(issue.message)));
-console.log("PASS: exact new-vault room exports, starter state and placement guards");
+console.log("PASS: exact Normal and Survival new-vault exports, starter state and placement guards");

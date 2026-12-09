@@ -1,4 +1,4 @@
-/* Compile a layout into a new Normal vault using the exact save codec. */
+/* Compile a layout into a new vault using the exact save codec. */
 (function (root, factory) {
   "use strict";
   if (typeof module === "object" && module.exports) module.exports = factory;
@@ -51,6 +51,10 @@
     if (!condition) throw new Error(message);
   }
 
+  function requirePlayableMode(mode) {
+    requireValid(mode === "Normal" || mode === "Survival", "Choose Normal or Survival for the new vault.");
+  }
+
   function buildLevelReason(type, level) {
     const limit = buildMaxLevel(type);
     return level > limit ? "Playable export supports this room at level " + limit + " on Steam 2.7.0." : "";
@@ -59,7 +63,8 @@
   function starter(text) {
     const save = codec.parse(text);
     requireValid(save?.appVersion?.trim() === "2.7.0" && save.vault?.VaultMode === "Normal" &&
-      save.seasonId === "" && save.deviceName === "" && save.vault.rooms.length === 5,
+      save.seasonId === "" && (save.vault.seasonId == null || save.vault.seasonId === "") &&
+      save.deviceName === "" && save.vault.rooms.length === 5,
       "The bundled Normal starter could not be verified.");
 
     const ids = new Set(save.vault.rooms.map(room => room.deserializeID));
@@ -201,8 +206,9 @@
     }
   }
 
-  function prepare(text, plan) {
+  function prepare(text, plan, mode) {
     const save = starter(text);
+    save.vault.VaultMode = mode;
     const {additions, issues} = layoutRules(save).review(plan);
     if (issues.length) {
       const {roomId, message} = issues[0];
@@ -221,17 +227,19 @@
     return {save, roomsByPlanId};
   }
 
-  function assignmentOptions(text, plan) {
+  function assignmentOptions(text, plan, {mode = "Normal"} = {}) {
     requireValid(crew, "Starting dweller assignments are unavailable.");
-    const {save, roomsByPlanId} = prepare(text, plan);
+    requirePlayableMode(mode);
+    const {save, roomsByPlanId} = prepare(text, plan, mode);
     return crew.inspect(save, roomsByPlanId);
   }
 
-  function compile(text, plan, {vaultNumber, slot, date = new Date(), assignments = []}) {
+  function compile(text, plan, {vaultNumber, slot, date = new Date(), mode = "Normal", assignments = []}) {
     requireValid(typeof vaultNumber === "string" && /^[0-9]{3}$/.test(vaultNumber), "Enter a three-digit vault number.");
-    requireValid(/^[123]$/.test(String(slot)), "Choose a Normal vault slot from 1 to 3.");
+    requirePlayableMode(mode);
+    requireValid(/^[123]$/.test(String(slot)), "Choose a " + mode + " vault slot from 1 to 3.");
     requireValid(Array.isArray(assignments), "Starting dweller assignments are invalid.");
-    const {save, roomsByPlanId} = prepare(text, plan);
+    const {save, roomsByPlanId} = prepare(text, plan, mode);
     if (assignments.length) {
       requireValid(crew, "Starting dweller assignments are unavailable.");
       crew.apply(save, roomsByPlanId, assignments);
