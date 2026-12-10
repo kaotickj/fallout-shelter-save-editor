@@ -25,7 +25,9 @@ var seasonOps = (function () {
     {id:"UC_ScrapWeaponsOrOutfits", seasonId:FEVER, title:"Scrap weapons or outfits", className:"RequirementScrapItem", counter:"currentNumberItems", start:0, target:25,
       oneAway:"Leave one scrap remaining", action:"Scrap one weapon or outfit. Make space in storage first."},
     {id:"UC_SellJunk", seasonId:FEVER, title:"Sell Junk", className:"RequirementSellItems", counter:"currentItems", start:0, target:50,
-      oneAway:"Leave one junk sale remaining", action:"Sell one junk item from storage."}
+      oneAway:"Leave one junk sale remaining", action:"Sell one junk item from storage."},
+    {id:"UC_SuccessfulRushes", seasonId:FEVER, title:"Complete successful rushes", className:"RequirementRush", counter:"rushCount", start:0, target:8,
+      oneAway:"Leave one successful rush remaining", action:"Successfully rush one eligible production room in the vault."}
   ];
   var DEFAULT_OPERATION = operations[0].id;
   function operationFor(id) {
@@ -167,7 +169,7 @@ var seasonOps = (function () {
     checkVaultAndFlags(vault, nvf, operation.seasonId, vaultFilename, reasons);
     return reasons;
   }
-  function checkVaultAndFlags(vault, nvf, season, vaultFilename, reasons) {
+  function checkVaultAndFlags(vault, nvf, season, vaultFilename, reasons, paid = false) {
     if (!object(vault)) add(reasons, "Load the matching Vault4.sav snapshot.");
     else {
       if (version(vault) !== "2.7.0") add(reasons, "Editing requires vault appVersion 2.7.0.");
@@ -178,8 +180,21 @@ var seasonOps = (function () {
       if (ticks === null || ticks <= 0n) add(reasons, "The vault needs an exact, positive timeSaveDate for snapshot comparison.");
     }
     if (!object(nvf)) add(reasons, "Import the matching nvf.dat flags.");
-    else if (!object(nvf.season) || nvf.season.id !== season || exact(nvf.season, "type") !== 0n)
-      add(reasons, "The flags must identify " + season + " with type 0.");
+    else if (!object(nvf.season) || nvf.season.id !== season ||
+        !(paid ? [1n, 2n] : [0n]).includes(exact(nvf.season, "type")))
+      add(reasons, "The flags must identify " + season + (paid ? " with a Premium pass." : " with type 0."));
+  }
+  function paidPassClaimAllowed(profile, flags, seasonId) {
+    var type = exact(flags?.season, "type");
+    if (type !== 1n && type !== 2n) return false;
+    var plus = type === 2n, season = profile?.seasonsData?.[seasonId];
+    if (season?.isPremium !== true || season.isPremiumPlus !== plus) return false;
+    // The global purchase history records ownership. The similarly named
+    // vault list tracks purchase-box delivery and is not entitlement data.
+    var history = profile?.purchaseHistory?.SeasonPassLunchboxClaims;
+    if (!Array.isArray(history)) return false;
+    var matches = history.filter(function (entry) { return entry?.ID === seasonId; });
+    return matches.length === 1 && matches[0].Premium === true && matches[0].PremiumPlus === plus;
   }
   function counterText(parent, key) {
     if (!object(parent) || !own(parent, key) || typeof parent[key] !== "number" || !Number.isFinite(parent[key]) || parent[key] < 0) return null;
@@ -410,58 +425,100 @@ var seasonOps = (function () {
   function prepareSellJunk(profile, vault, nvf, target, catalog) {
     return prepareProgress(profile, vault, nvf, target, catalog, DEFAULT_OPERATION);
   }
-  function feverFreeRewards(profile) {
-    return profile?.seasonsData?.[FEVER]?.freeRewardsList;
+  function feverRewards(profile, track) {
+    return profile?.seasonsData?.[FEVER]?.[track + "RewardsList"];
   }
 
   var freeRewardSpecs = new Map([
-    ["lunchbox", {rank:2, valueInt:1, valueString:"regular", inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
-    ["caps", {rank:3, valueInt:700, valueString:"none", inspectAmount:inspectCapsBalance, apply:applyCaps}]
+    ["lunchbox", {rank:2, title:"Rank 2 Free lunchbox", action:"Prepare lunchbox claim", balance:"Unopened box total",
+      quantity:1, valueString:"regular", boxType:0, boxDeck:"Normal", inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
+    ["caps", {rank:3, title:"Rank 3 Free 700 Caps", action:"Prepare 700 Caps claim", balance:"Vault Caps",
+      quantity:700, valueString:"none", inspectAmount:inspectCapsBalance, apply:applyCaps}],
+    ["uniform", {rank:5, title:"Rank 5 Free RobCo Factory Uniform", action:"Prepare uniform claim", balance:"Stored uniform count",
+      quantity:1, rewardType:"outfit", valueInt:0, valueString:"RobCoFactoryUniform", itemType:"Outfit", guideSection:"outfits",
+      guideCode:"165", collectedStat:"collectedOutfits", inspectAmount:inspectStoredItemCount, apply:applyStoredItem}],
+    ["handy-7", {rank:7, title:"Rank 7 Free Mr. Handy", action:"Prepare Mr. Handy claim", balance:"Unopened box total",
+      quantity:1, rewardType:"lunchbox", valueInt:0, valueString:"mrhandy", boxType:1, boxDeck:"Normal",
+      inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
+    ["burnmaster", {rank:8, title:"Rank 8 Free Burnmaster", action:"Prepare Burnmaster claim", balance:"Stored Burnmaster count",
+      quantity:1, rewardType:"weapon", valueInt:0, valueString:"Flamer_Burnmaster", itemType:"Weapon", guideSection:"weapons",
+      guideCode:"40", collectedStat:"collectedWeapons", inspectAmount:inspectStoredItemCount, apply:applyStoredItem}],
+    ["lunchboxes-10", {rank:10, title:"Rank 10 Free 3 lunchboxes", action:"Prepare lunchbox bundle claim", balance:"Unopened box total",
+      quantity:3, rewardType:"lunchbox", valueString:"regular", boxType:0, boxDeck:"Normal",
+      inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
+    ["pet-carrier", {rank:12, title:"Rank 12 Free pet carrier", action:"Prepare pet carrier claim", balance:"Unopened box total",
+      quantity:1, rewardType:"lunchbox", valueString:"petcarrier", boxType:2, boxDeck:"Normal",
+      inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
+    ["caps-13", {rank:13, title:"Rank 13 Free 3,000 Caps", action:"Prepare 3,000 Caps claim", balance:"Vault Caps",
+      quantity:3000, rewardType:"caps", valueString:"none", inspectAmount:inspectCapsBalance, apply:applyCaps}],
+    ["macaw", Object.assign({rank:15, title:"Rank 15 Free Scarlet Macaw", action:"Prepare Scarlet Macaw claim", balance:"Stored Scarlet Macaw count"},
+      petRewardDelivery("scarletmacaw_r", "breeds", "22", {uniqueName:"Oscar", bonusValue:37}))],
+    ["sturdy-gear", {rank:17, title:"Rank 17 Free Sturdy Wasteland Gear", action:"Prepare gear claim", balance:"Stored Sturdy Wasteland Gear count",
+      quantity:1, rewardType:"outfit", valueInt:0, valueString:"HazmatSuit_Sturdy", itemType:"Outfit", guideSection:"outfits",
+      guideCode:"43", collectedStat:"collectedOutfits", inspectAmount:inspectStoredItemCount, apply:applyStoredItem}],
+    ["lunchboxes-18", {rank:18, title:"Rank 18 Free 3 lunchboxes", action:"Prepare lunchbox bundle claim", balance:"Unopened box total",
+      quantity:3, rewardType:"lunchbox", valueString:"regular", boxType:0, boxDeck:"Normal",
+      inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
+    ["handy-20", {rank:20, title:"Rank 20 Free Mr. Handy", action:"Prepare Mr. Handy claim", balance:"Unopened box total",
+      quantity:1, rewardType:"lunchbox", valueString:"mrhandy", boxType:1, boxDeck:"Normal",
+      inspectAmount:inspectLunchboxCount, apply:applyLunchbox}]
   ]);
+  var freeRewardOptions = Object.freeze(Array.from(freeRewardSpecs, function ([id, spec]) {
+    return Object.freeze({id:id, rank:spec.rank, title:spec.title, action:spec.action, balance:spec.balance});
+  }));
+  var premiumRewardSpecs = buildPremiumRewardSpecs();
+  var passRewardOptions = Object.freeze(freeRewardOptions.concat(Array.from(premiumRewardSpecs, function ([id, spec]) {
+    return Object.freeze({id:id, rank:spec.rank, title:spec.title, action:spec.action, balance:spec.balance});
+  })));
 
-  function inspectFreeReward(profile, vault, flags, catalog, vaultFilename, rewardId) {
-    var spec = freeRewardSpecs.get(rewardId);
-    if (!spec) return {ok:false, reasons:["Choose a supported Free reward."], before:null};
+  function inspectPassReward(profile, vault, flags, catalog, vaultFilename, rewardId) {
+    var spec = freeRewardSpecs.get(rewardId) || premiumRewardSpecs.get(rewardId);
+    if (!spec) return {ok:false, reasons:["Choose a supported pass reward."], before:null};
 
-    var reasons = [], rank = spec.rank, exactRank = BigInt(rank);
-    var definitions = catalogOK(catalog, FEVER) ? catalog.rewards.free.filter(function (reward) {
+    var reasons = [], rank = spec.rank, exactRank = BigInt(rank), track = spec.track || "free";
+    var paidClaim = track === "premium", trackName = paidClaim ? "Premium" : "Free";
+    var definitions = catalogOK(catalog, FEVER) ? catalog.rewards[track].filter(function (reward) {
       return reward?.levelRequired === rank;
     }) : [];
     var definition = definitions[0];
-    if (definitions.length !== 1 || definition.rewardType !== rewardId || definition.valueInt !== spec.valueInt ||
-        definition.valueString !== spec.valueString || definition.isPrestige !== false || definition.isActive !== true ||
+    if (definitions.length !== 1 || definition.rewardType !== (spec.rewardType ?? rewardId) || definition.valueInt !== (spec.valueInt ?? spec.quantity) ||
+        definition.valueString !== spec.valueString || definition.isPrestige !== !!spec.prestige || definition.isActive !== true ||
         definition.disallowClaimingInExVault !== false)
-      add(reasons, "The qualified Ultracite Fever rank " + rank + " Free " + rewardId + " catalog entry is unavailable.");
+      add(reasons, "The qualified Ultracite Fever rank " + rank + " " + trackName + " catalog entry is unavailable.");
 
     if (!object(profile) || exact(profile, "schemaVersion") !== 2n || profile.currentSeason !== FEVER)
       add(reasons, "Import the schema 2 spd.dat profile for " + FEVER + ".");
-    if (exact(profile, "currentLevel") !== exactRank)
+    var earnedRank = exact(profile, "currentLevel");
+    if (earnedRank === null || earnedRank < exactRank || earnedRank > 25n)
       add(reasons, "The seasonal profile must have earned rank " + rank + ".");
     var saved = exact(profile, "saveTime");
     if (saved === null || saved <= 0n)
       add(reasons, "The seasonal profile needs an exact, positive saveTime.");
-    checkVaultAndFlags(vault, flags, FEVER, vaultFilename, reasons);
+    var paidPass = paidPassClaimAllowed(profile, flags, FEVER);
+    if (paidClaim && !paidPass)
+      add(reasons, "Import matching flags and a profile that already records ownership of this Premium pass.");
+    checkVaultAndFlags(vault, flags, FEVER, vaultFilename, reasons, paidClaim || paidPass);
 
-    var rewards = feverFreeRewards(profile);
+    var rewards = feverRewards(profile, track);
     var matches = Array.isArray(rewards) ? rewards.filter(function (reward) {
       return exact(reward, "levelRequired") === exactRank;
     }) : [];
     var claimedSlots = new Set();
     if (matches.length !== 1 || !rewards.every(function (reward) { return nonnegative(reward, "levelRequired"); }) ||
         !exactKeys(matches[0], ["levelRequired", "claimedList"]) || !Array.isArray(matches[0].claimedList))
-      add(reasons, "The profile must have one supported rank " + rank + " Free reward record.");
+      add(reasons, "The profile must have one supported rank " + rank + " " + trackName + " reward record.");
     else {
       var list = matches[0].claimedList;
       for (var [index, slot] of list.entries()) {
         var savedSlot = exact(list, index);
         if (savedSlot === null || savedSlot < 0n || savedSlot > 3n || Object.is(slot, -0) || claimedSlots.has(slot))
-          add(reasons, "The rank " + rank + " Free reward has an invalid or duplicate claim slot.");
+          add(reasons, "The rank " + rank + " " + trackName + " reward has an invalid or duplicate claim slot.");
         else claimedSlots.add(slot);
       }
-      if (claimedSlots.has(3)) add(reasons, "The rank " + rank + " Free " + rewardId + " has already been claimed in Vault4.");
+      if (claimedSlots.has(3)) add(reasons, "The rank " + rank + " " + trackName + " reward has already been claimed in Vault4.");
     }
 
-    var amount = spec.inspectAmount(vault, reasons, spec.valueInt);
+    var amount = spec.inspectAmount(vault, reasons, spec, paidPass);
     if (!reasons.length) {
       try {
         saveJSON.stringify(profile);
@@ -474,58 +531,66 @@ var seasonOps = (function () {
       before:reasons.length ? null : {amount:amount, claimedSlots:Array.from(claimedSlots)}};
   }
 
-  function inspectLunchboxCount(vault, reasons) {
+  function inspectLunchboxCount(vault, reasons, spec, paidPass) {
     var boxes = vault?.vault, boxCount = exact(boxes, "LunchBoxesCount");
     var types = boxes?.LunchBoxesByType, decks = boxes?.LunchBoxDeckNames;
-    // Leave room for one more box in the signed 32-bit count.
-    if (boxCount === null || boxCount < 0n || boxCount >= 2147483647n || Object.is(boxes.LunchBoxesCount, -0) ||
+    if (boxCount === null || boxCount < 0n || boxCount + BigInt(spec.quantity) > 2147483647n || Object.is(boxes.LunchBoxesCount, -0) ||
         !Array.isArray(types) || boxCount !== BigInt(types.length) || !Array.isArray(decks) || decks.length !== types.length)
       add(reasons, "The vault needs an aligned ordinary lunchbox count, type list and deck list.");
     else {
       for (var [index, type] of types.entries()) {
         var savedType = exact(types, index);
-        if (savedType === null || savedType < 0n || savedType > 3n || Object.is(type, -0) || decks[index] !== "Normal") {
-          add(reasons, "The vault needs ordinary box types and Normal decks.");
+        var ordinary = savedType !== null && savedType >= 0n && savedType <= (paidPass ? 7n : 3n) && savedType !== 5n && decks[index] === "Normal";
+        var savedBonus = paidPass && savedType === 5n && typeof decks[index] === "string" &&
+          /^UltraciteFever_(?:Base|Premium|Upgrade)$/.test(decks[index]);
+        if (Object.is(type, -0) || (!ordinary && !savedBonus)) {
+          add(reasons, paidPass ? "The vault has an unsupported box type or deck association." : "The vault needs ordinary box types and Normal decks.");
           break;
         }
       }
     }
     var claims = boxes?.SeasonPassLunchboxClaims;
-    if (!exactKeys(claims, ["SeasonPassLunchboxClaims"]) || !Array.isArray(claims.SeasonPassLunchboxClaims) ||
-        claims.SeasonPassLunchboxClaims.length !== 0)
-      add(reasons, "The vault needs the supported empty seasonal lunchbox claim record.");
+    var history = claims?.SeasonPassLunchboxClaims;
+    if (!exactKeys(claims, ["SeasonPassLunchboxClaims"]) || !Array.isArray(history) || (!paidPass && history.length !== 0) ||
+        history.some(function (entry) {
+          return !exactKeys(entry, ["ID", "Premium", "PremiumPlus"]) || typeof entry.ID !== "string" || !entry.ID ||
+            typeof entry.Premium !== "boolean" || typeof entry.PremiumPlus !== "boolean" || (entry.PremiumPlus && !entry.Premium);
+        }))
+      add(reasons, paidPass ? "The vault needs its saved purchase box history." : "The vault needs the supported empty seasonal lunchbox claim record.");
     return Number(boxCount);
   }
 
-  function applyLunchbox(vault, after) {
+  function applyLunchbox(vault, after, spec) {
     vault.vault.LunchBoxesCount = after;
-    vault.vault.LunchBoxesByType.push(0);
-    vault.vault.LunchBoxDeckNames.push("Normal");
+    for (var index = 0; index < spec.quantity; index++) {
+      vault.vault.LunchBoxesByType.unshift(spec.boxType);
+      vault.vault.LunchBoxDeckNames.unshift(spec.boxDeck);
+    }
   }
 
-  function exactCapsAmount(ledger) {
-    var amount = ledger?.Nuka;
+  function exactResourceAmount(ledger, resource = "Nuka") {
+    var amount = ledger?.[resource];
     // Native resource balances are single-precision and may have decimal zeroes in JSON.
-    if (!object(ledger) || !own(ledger, "Nuka") || !Number.isSafeInteger(amount) ||
+    if (!object(ledger) || !own(ledger, resource) || !Number.isSafeInteger(amount) ||
         Math.fround(amount) !== amount || Object.is(amount, -0) ||
-        !/^(?:0|[1-9]\d*)(?:\.0+)?$/.test(saveJSON.numberToken(ledger, "Nuka"))) return null;
+        !/^(?:0|[1-9]\d*)(?:\.0+)?$/.test(saveJSON.numberToken(ledger, resource))) return null;
     return amount;
   }
 
-  function canAddCaps(amount, gain) {
+  function canAddResource(amount, gain) {
     if (amount === null) return false;
     var after = amount + gain;
     return Number.isSafeInteger(after) && Math.fround(after) === after;
   }
 
-  function inspectCapsBalance(vault, reasons, valueInt) {
-    var amount = exactCapsAmount(vault?.vault?.storage?.resources);
-    if (!canAddCaps(amount, valueInt))
+  function inspectCapsBalance(vault, reasons, spec) {
+    var valueInt = spec.quantity, amount = exactResourceAmount(vault?.vault?.storage?.resources);
+    if (!canAddResource(amount, valueInt))
       add(reasons, "The vault needs a nonnegative whole Caps balance that can accept exactly " + valueInt + " Caps.");
     var stats = vault?.StatsWindow?.vaultData;
-    var previous = exactCapsAmount(stats?.previousVResources);
-    var collected = exactCapsAmount(stats?.collectedRes);
-    if (previous === null || !canAddCaps(collected, valueInt))
+    var previous = exactResourceAmount(stats?.previousVResources);
+    var collected = exactResourceAmount(stats?.collectedRes);
+    if (previous === null || !canAddResource(collected, valueInt))
       add(reasons, "The vault needs exact saved Caps statistics that can record the full reward.");
     else if (amount !== null && previous !== amount)
       add(reasons, "The vault's Caps balance and saved previous Caps total differ.");
@@ -542,32 +607,247 @@ var seasonOps = (function () {
     stats.previousVResources.Nuka = after;
   }
 
-  function prepareFreeReward(profile, vault, flags, catalog, vaultFilename, rewardId) {
-    var edit = inspectFreeReward(profile, vault, flags, catalog, vaultFilename, rewardId);
+  function inspectStimpacks(vault, reasons, spec) {
+    var amount = exactResourceAmount(vault?.vault?.storage?.resources, "StimPack");
+    if (!canAddResource(amount, spec.quantity))
+      add(reasons, "The vault needs an exact Stimpak count that can accept the full reward.");
+    return amount;
+  }
+
+  function applyStimpacks(vault, after) {
+    vault.vault.storage.resources.StimPack = after;
+  }
+
+  function inspectThemeParts(vault, reasons, spec) {
+    if (reasons.length) return null;
+    if (typeof vaultRoomCapacity === "undefined" || typeof overseerOps === "undefined") {
+      add(reasons, "Vault theme verification is unavailable.");
+      return null;
+    }
+    var guide = vault.survivalW, themes = guide?.collectedThemes?.themeList;
+    if (!Array.isArray(themes) || themes.some(function (item) { return !object(item) || typeof item.id !== "string" || item.type !== "Theme"; })) {
+      add(reasons, "The vault needs a supported Survival Guide theme list.");
+      return null;
+    }
+    if (!Array.isArray(guide.recipes) || guide.recipes.some(function (id) { return typeof id !== "string" || !id; }))
+      add(reasons, "The vault needs a supported Survival Guide recipe list.");
+    try {
+      var storage = vaultRoomCapacity.project(vault, "Storage", [], null, true);
+      if (storage.used >= storage.before) add(reasons, "Make one inventory slot available before claiming this theme.");
+    } catch (error) { add(reasons, error.message); }
+    var matching = themes.filter(function (theme) { return theme.id === spec.valueString; });
+    if (!matching.length) return 0;
+    var data = matching[0].extraData, count = exact(data, "partsCollectedCount");
+    if (matching.length !== 1 || count === null || count < 0n || count > 2147483647n ||
+        ["IsCraftingInProgress", "IsCrafted", "IsClaimed", "IsClaimedInCraftingRoom", "IsNew"].some(function (key) {
+          return typeof data?.[key] !== "boolean";
+        }) || data.IsCraftingInProgress)
+      add(reasons, "The vault has an unsupported or active copy of this theme recipe.");
+    return Number(count);
+  }
+
+  function applyTheme(vault, after, spec) {
+    var themes = vault.survivalW.collectedThemes.themeList;
+    var existing = themes.find(function (theme) { return theme.id === spec.valueString; });
+    if (existing) {
+      if (existing.extraData.partsCollectedCount >= 9) return;
+      existing.extraData.partsCollectedCount = after;
+    } else {
+      var item = overseerOps.makeItem(spec.valueString, "Theme");
+      item.extraData = {partsCollectedCount:after, IsCraftingInProgress:false, IsCrafted:spec.exterior,
+        IsClaimed:false, IsClaimedInCraftingRoom:spec.exterior, IsNew:true};
+      themes.push(item);
+    }
+    vault.survivalW.recipes.push(spec.valueString);
+  }
+
+  function inspectRewardDweller(vault, reasons, spec) {
+    if (reasons.length) return null;
+    var guide = vault.survivalW;
+    for (var [section, id] of spec.discovery) {
+      var entries = guide?.[section];
+      if (!Array.isArray(entries) || entries.some(function (entry) { return typeof entry !== "string" || !/^[NO].+/.test(entry); }) ||
+          entries.filter(function (entry) { return guideEntryMatches(entry, id); }).length > 1)
+        add(reasons, "The vault needs an unambiguous Survival Guide " + section + " list.");
+    }
+    var stats = vault.StatsWindow?.vaultData;
+    for (var key of ["collectedWeapons", "collectedOutfits"]) {
+      var n = exact(stats, key);
+      if (n === null || n < 0n || n >= 2147483647n)
+        add(reasons, "The vault needs exact saved outfit and weapon statistics.");
+    }
+    try {
+      if (typeof overseerOps === "undefined" || typeof overseerCatalog === "undefined" || typeof dwellerBatch === "undefined")
+        throw Error("The named-dweller catalog is unavailable.");
+      overseerOps.create(saveJSON.parse(saveJSON.stringify(vault)), overseerCatalog, {uniqueId:spec.uniqueId});
+    } catch (error) { add(reasons, error.message); }
+    return vault.dwellerSpawner?.dwellersWaiting?.length ?? null;
+  }
+
+  function applyRewardDweller(vault, after, spec) {
+    var dweller = overseerOps.create(vault, overseerCatalog, {uniqueId:spec.uniqueId});
+    // The installed build draws legendary arrivals at levels 20–45. Use
+    // the lowest native level for a reproducible reward and paired readback.
+    var level = 20;
+    dwellerBatch.applyLevel(dweller, level);
+    Object.keys(spec.outfitMods).forEach(function (stat) { dweller.stats.stats[stat].mod = spec.outfitMods[stat]; });
+    var endurance = dweller.stats.stats[3];
+    var maxHealth = 105 + (level - 1) * (2.5 + (endurance.value + endurance.mod) * 0.5);
+    Object.assign(dweller.health, {maxHealth:maxHealth, healthValue:maxHealth, lastLevelUpdated:level});
+    for (var [section, id] of spec.discovery) {
+      var entries = vault.survivalW[section];
+      if (!entries.some(function (entry) { return guideEntryMatches(entry, id); })) entries.push("N" + id);
+    }
+    vault.StatsWindow.vaultData.collectedOutfits++;
+    vault.StatsWindow.vaultData.collectedWeapons++;
+  }
+
+  function buildPremiumRewardSpecs() {
+    var specs = new Map();
+    function addSpec(rank, name, balance, delivery) {
+      var prestige = rank > 20;
+      specs.set("premium-" + rank, Object.assign({rank:rank, track:"premium", prestige:prestige,
+        title:(prestige ? "Prestige rank " : "Rank ") + rank + " Premium " + name,
+        action:"Prepare " + name + " claim", balance:balance}, delivery));
+    }
+    function boxes(rank, name, quantity, type, variant) {
+      addSpec(rank, name, "Unopened box total", {rewardType:"lunchbox", quantity:quantity,
+        valueString:variant, boxType:type, boxDeck:"Normal", inspectAmount:inspectLunchboxCount, apply:applyLunchbox});
+    }
+    function item(rank, name, type, id, code) {
+      var weapon = type === "Weapon";
+      addSpec(rank, name, "Copies in storage", {rewardType:type.toLowerCase(), valueInt:0,
+        valueString:id, quantity:1, itemType:type, guideSection:weapon ? "weapons" : "outfits",
+        guideCode:code, collectedStat:weapon ? "collectedWeapons" : "collectedOutfits",
+        inspectAmount:inspectStoredItemCount, apply:applyStoredItem});
+    }
+    function stimpacks(rank, quantity) {
+      addSpec(rank, quantity + " Stimpaks", "Vault Stimpaks", {rewardType:"stimpack", quantity:quantity,
+        valueString:"none", inspectAmount:inspectStimpacks, apply:applyStimpacks});
+    }
+    function theme(rank, name, id, exterior) {
+      addSpec(rank, name, "Saved recipe parts", {rewardType:"theme", valueString:id,
+        quantity:9, valueInt:0, exterior:exterior, inspectAmount:inspectThemeParts, apply:applyTheme,
+        nextAmount:function (before) { return before < 9 ? before + 9 : before; }});
+    }
+    function dweller(rank, name, id, rewardId, outfitMods, outfitCode, weaponCode) {
+      addSpec(rank, name, "Entrance queue", {rewardType:"dweller", valueInt:3, valueString:rewardId, quantity:1,
+        uniqueId:id, outfitMods:outfitMods, discovery:[["dwellers", id], ["outfits", outfitCode], ["weapons", weaponCode]],
+        inspectAmount:inspectRewardDweller, apply:applyRewardDweller});
+    }
+    stimpacks(1, 3);
+    item(2, "Ultracite Sword", "Weapon", "UltraciteSword1", "249");
+    boxes(3, "lunchbox", 1, 0, "regular");
+    theme(4, "Ultracite exterior theme", "ExteriorUltracite", true);
+    addSpec(5, "Rottweiler", "Copies in storage", petRewardDelivery("rottweiler_r", "breeds", "9"));
+    item(6, "Sturdy Battle Armor", "Outfit", "BattleArmor_Sturdy", "8");
+    item(7, "Ultracite Plasma Rifle", "Weapon", "UltracitePlasma1", "251");
+    stimpacks(8, 8);
+    dweller(9, "Scribe Valdez", "L_ScribeValdez", "Scribe Valdez", {4:3, 6:2}, "93", "80");
+    item(10, "Ultracite Terror Sword", "Weapon", "UltraciteSword2", "250");
+    boxes(11, "pet carrier", 1, 2, "petcarrier");
+    item(12, "Heavy Leather Armor", "Outfit", "WandererArmor_Heavy", "107");
+    item(13, "Ultracite Gatling Laser", "Weapon", "UltraciteGatling1", "248");
+    boxes(14, "Mr. Handy", 1, 1, "mrhandy");
+    item(15, "Optimized Ultracite Plasma Rifle", "Weapon", "UltracitePlasma2", "246");
+    addSpec(16, "Havana Brown", "Copies in storage", petRewardDelivery("havanabrown_l", "pets", "83"));
+    dweller(17, "Vault 76 Overseer", "L_Vault76Overseer", "76 Overseer", {2:5}, "105", "196");
+    boxes(18, "five lunchboxes", 5, 0, "regular");
+    item(19, "Maximized Ultracite Gatling Laser", "Weapon", "UltraciteGatling2", "247");
+    theme(20, "Ultracite weapons workshop theme", "WeaponFactory_Ultracite", false);
+    [21, 22, 23, 24, 25].forEach(function (rank) { boxes(rank, "lunchbox", 1, 0, "regular"); });
+    return specs;
+  }
+
+  function petRewardDelivery(id, guideSection, guideCode, observedRoll) {
+    var pets = typeof shelterPetCatalog === "undefined" ? null : shelterPetCatalog.pets;
+    var pet = Array.isArray(pets) && pets.find(function (definition) { return definition.id === id; });
+    var name = observedRoll?.uniqueName ?? pet?.name;
+    var bonusValue = observedRoll?.bonusValue ?? pet?.min;
+    var data = pet && typeof name === "string" && name.trim() && typeof pet.bonus === "string" && pet.bonus &&
+      Number.isFinite(pet.min) && Number.isFinite(pet.max) && Number.isFinite(bonusValue) &&
+      bonusValue >= pet.min && bonusValue <= pet.max ? {uniqueName:name, bonus:pet.bonus, bonusValue:bonusValue} : null;
+    return {quantity:1, valueInt:0, rewardType:"pet", valueString:id, itemType:"Pet", guideSection:guideSection,
+      guideCode:guideCode, collectedStat:"collectedPets", petData:data, inspectAmount:inspectStoredItemCount, apply:applyStoredItem};
+  }
+
+  function storedItemMatches(item, spec) {
+    return item.id === spec.valueString && item.type === spec.itemType && item.extraData?.isRecipe !== true;
+  }
+
+  function guideEntryMatches(entry, code) {
+    return entry === "N" + code || entry === "O" + code;
+  }
+
+  function inspectStoredItemCount(vault, reasons, spec) {
+    if (reasons.length) return null;
+    if (spec.itemType === "Pet" && spec.petData === null) {
+      add(reasons, "The qualified pet definition is unavailable.");
+      return null;
+    }
+    if (typeof vaultRoomCapacity === "undefined" || typeof overseerOps === "undefined") {
+      add(reasons, "Vault inventory verification is unavailable.");
+      return null;
+    }
+    try {
+      var capacity = vaultRoomCapacity.project(vault, "Storage", [], null, true);
+      if (capacity.used >= capacity.before)
+        add(reasons, "Make one inventory slot available for this reward in the game first.");
+    } catch (error) {
+      add(reasons, error.message);
+      return null;
+    }
+
+    var guide = vault.survivalW?.[spec.guideSection];
+    if (!Array.isArray(guide) || guide.some(function (entry) { return typeof entry !== "string" || !/^[NO].+/.test(entry); }) ||
+        guide.filter(function (entry) { return guideEntryMatches(entry, spec.guideCode); }).length > 1)
+      add(reasons, "The vault needs a supported Survival Guide " + spec.itemType.toLowerCase() + " list.");
+    var stats = vault.StatsWindow?.vaultData, collected = exact(stats, spec.collectedStat);
+    if (collected === null || collected < 0n || collected >= 2147483647n || Object.is(stats[spec.collectedStat], -0))
+      add(reasons, "The vault needs an exact lifetime " + spec.itemType.toLowerCase() + " count with room for one more.");
+    return vault.vault.inventory.items.filter(function (item) { return storedItemMatches(item, spec); }).length;
+  }
+
+  function applyStoredItem(vault, _after, spec) {
+    var items = vault.vault.inventory.items;
+    var first = items.findIndex(function (item) { return storedItemMatches(item, spec); });
+    var item = overseerOps.makeItem(spec.valueString, spec.itemType);
+    if (spec.petData) item.extraData = Object.assign({}, spec.petData);
+    // Match the game's order by grouping copies and prepending new types.
+    items.splice(Math.max(0, first), 0, item);
+    vault.StatsWindow.vaultData[spec.collectedStat]++;
+    var guide = vault.survivalW[spec.guideSection];
+    if (!guide.some(function (entry) { return guideEntryMatches(entry, spec.guideCode); })) guide.push("N" + spec.guideCode);
+  }
+
+  function preparePassReward(profile, vault, flags, catalog, vaultFilename, rewardId) {
+    var edit = inspectPassReward(profile, vault, flags, catalog, vaultFilename, rewardId);
     if (!edit.ok) throw Error(edit.reasons.join(" "));
-    var spec = freeRewardSpecs.get(rewardId), rank = BigInt(spec.rank);
+    var spec = freeRewardSpecs.get(rewardId) || premiumRewardSpecs.get(rewardId), rank = BigInt(spec.rank);
     var nextProfile = saveJSON.parse(saveJSON.stringify(profile));
     var nextVault = saveJSON.parse(saveJSON.stringify(vault));
-    var reward = feverFreeRewards(nextProfile).find(function (entry) {
+    var reward = feverRewards(nextProfile, spec.track || "free").find(function (entry) {
       return exact(entry, "levelRequired") === rank;
     });
     reward.claimedList.push(3);
-    var after = edit.before.amount + spec.valueInt;
-    spec.apply(nextVault, after);
+    var after = spec.nextAmount ? spec.nextAmount(edit.before.amount) : edit.before.amount + spec.quantity;
+    spec.apply(nextVault, after, spec, nextProfile);
     return {vault:nextVault, profile:nextProfile, before:edit.before, after:after};
   }
 
-  function verifyFreeRewardExport(originalProfile, originalVault, exportedProfile, exportedVault, flags, catalog, vaultFilename, rewardId) {
-    var expected = prepareFreeReward(originalProfile, originalVault, flags, catalog, vaultFilename, rewardId);
+  function verifyPassRewardExport(originalProfile, originalVault, exportedProfile, exportedVault, flags, catalog, vaultFilename, rewardId) {
+    var expected = preparePassReward(originalProfile, originalVault, flags, catalog, vaultFilename, rewardId);
     var actualProfile = typeof exportedProfile === "string" ? saveJSON.parse(exportedProfile) : exportedProfile;
     var actualVault = typeof exportedVault === "string" ? saveJSON.parse(exportedVault) : exportedVault;
     if (saveJSON.stringify(actualProfile) !== saveJSON.stringify(expected.profile) ||
         saveJSON.stringify(actualVault) !== saveJSON.stringify(expected.vault))
-      throw Error("Free reward export verification failed. Both files must contain exactly the intended reward changes.");
+      throw Error("Pass reward export verification failed. Both files must contain exactly the intended reward changes.");
     return true;
   }
 
   return {defaultOperation:DEFAULT_OPERATION, inspect:inspect, prepareProgress:prepareProgress,
     prepareSellJunk:prepareSellJunk, planSellJunk:prepareSellJunk, verifyExport:verifyExport,
-    inspectFreeReward:inspectFreeReward, prepareFreeReward:prepareFreeReward, verifyFreeRewardExport:verifyFreeRewardExport};
+    freeRewardOptions:freeRewardOptions, passRewardOptions:passRewardOptions,
+    inspectPassReward:inspectPassReward, preparePassReward:preparePassReward, verifyPassRewardExport:verifyPassRewardExport,
+    inspectFreeReward:inspectPassReward, prepareFreeReward:preparePassReward, verifyFreeRewardExport:verifyPassRewardExport};
 })();

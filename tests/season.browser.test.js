@@ -29,7 +29,8 @@ const feverUpgrade={id:"UC_UpgradeRooms",title:"Upgrade rooms",counter:"accepted
 const feverLevelUp={id:"UC_LevelUpDwellers",title:"Level up dwellers",counter:"currentDwellers",start:3,goal:100,oneAway:"Leave one dweller level-up remaining"};
 const feverScrap={id:"UC_ScrapWeaponsOrOutfits",title:"Scrap weapons or outfits",counter:"currentNumberItems",start:0,goal:25,oneAway:"Leave one scrap remaining"};
 const feverSellJunk={id:"UC_SellJunk",title:"Sell Junk",counter:"currentItems",start:0,goal:50,oneAway:"Leave one junk sale remaining"};
-const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap,feverSellJunk];
+const feverRush={id:"UC_SuccessfulRushes",title:"Complete successful rushes",counter:"rushCount",start:0,goal:8,oneAway:"Leave one successful rush remaining"};
+const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap,feverSellJunk,feverRush];
 const feverCatalogs=new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8")+
   "\nreturn ultraciteSeasonCatalogs;")();
 const numericTokens={
@@ -324,6 +325,7 @@ const exportUltraciteUpgradeRooms=(page,files)=>exportUltraciteTargets(page,file
 const exportUltraciteLevelUpDwellers=(page,files)=>exportUltraciteTargets(page,files,feverLevelUp);
 const exportUltraciteScrapItems=(page,files)=>exportUltraciteTargets(page,files,feverScrap);
 const exportUltraciteSellJunk=(page,files)=>exportUltraciteTargets(page,files,feverSellJunk);
+const exportUltraciteSuccessfulRushes=(page,files)=>exportUltraciteTargets(page,files,feverRush);
 
 async function loadUltraciteRewards(page,{vault,profile,flags},vaultFilename="Vault4.sav"){
   await inputVaultBytes(page,vaultFilename,vault);
@@ -339,16 +341,23 @@ async function prepareUltraciteFreeReward(page,reward){
   await page.locator(`#season-${reward}-download`).waitFor();
 }
 
+async function selectUltraciteReward(page,reward){
+  await page.locator("#season-pass-reward").selectOption(reward);
+}
+
 async function exportUltraciteFreeReward(page,files,reward){
   await loadUltraciteRewards(page,files);
+  await selectUltraciteReward(page,reward);
   await prepareUltraciteFreeReward(page,reward);
-  const archive=await downloadBytes(page,page.locator(`#season-${reward}-download`),`ultracite-free-${reward}.zip`);
+  const filename=["lunchbox","caps","uniform"].includes(reward)?`ultracite-free-${reward}.zip`:"ultracite-pass-reward.zip";
+  const archive=await downloadBytes(page,page.locator(`#season-${reward}-download`),filename);
   await unchangedFeverOriginals(page,files);
   return archive;
 }
 
 const exportUltraciteFreeLunchbox=(page,files)=>exportUltraciteFreeReward(page,files,"lunchbox");
 const exportUltraciteFreeCaps=(page,files)=>exportUltraciteFreeReward(page,files,"caps");
+const exportUltraciteFreeUniform=(page,files)=>exportUltraciteFreeReward(page,files,"uniform");
 
 function unzipRewardPair(bytes){
   const directory=fs.mkdtempSync(path.join(os.tmpdir(),"fsse-season-reward-"));
@@ -365,11 +374,21 @@ function unzipRewardPair(bytes){
   }
 }
 
-async function verifyRewardPair(page,files,{vault,profile}){
+async function exportUltraciteFreeRewardSequence(page,files,rewardIds,onExport){
+  let pair=files, archive;
+  for(const reward of rewardIds){
+    archive=await exportUltraciteFreeReward(page,pair,reward);
+    pair={...unzipRewardPair(archive),flags:files.flags};
+    if(onExport)await onExport(pair,reward);
+  }
+  return {...pair,archive};
+}
+
+async function verifyRewardPair(page,files,{vault,profile},reward="Reward"){
   for(const [key,expected] of [["vault",vault],["profile",profile]]){
     const encrypted=files[key].toString("utf8");
     assert.match(encrypted,/^[A-Za-z0-9+/]+={0,2}$/,"Archive entries must remain encrypted");
-    assert.equal(canonical(await decryptedText(page,encrypted)),exactJSON.stringify(expected),"The paired export must preserve all other fields and exact numeric values");
+    assert.equal(canonical(await decryptedText(page,encrypted)),exactJSON.stringify(expected),`${reward} export must preserve all other ${key} fields and exact numeric values`);
   }
 }
 
@@ -379,6 +398,24 @@ async function noRewardExport(page,reward,label){
   if(await confirm.count())assert.equal(await confirm.isChecked(),false,label+": acknowledgement cleared");
   const prepare=page.locator(`#season-${reward}-prepare`);
   if(await prepare.count())assert.equal(await prepare.isDisabled(),true,label+": preparation disabled");
+}
+
+function expectedRewardItem(id,type){
+  return {id,type,hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false};
+}
+
+function addExpectedRewardBoxes(vault,type,count){
+  vault.vault.LunchBoxesCount+=count;
+  vault.vault.LunchBoxesByType.unshift(...Array(count).fill(type));
+  vault.vault.LunchBoxDeckNames.unshift(...Array(count).fill("Normal"));
+}
+
+function addExpectedRewardPet(vault,id,extraData,guideSection,guideCode){
+  const pet=expectedRewardItem(id,"Pet");
+  pet.extraData=extraData;
+  vault.vault.inventory.items.unshift(pet);
+  vault.StatsWindow.vaultData.collectedPets++;
+  vault.survivalW[guideSection].push("N"+guideCode);
 }
 
 function feverModels(vaultText){
@@ -419,6 +456,7 @@ async function ultraciteFreeLunchbox(page,vaultText){
     flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
   };
   await loadUltraciteRewards(page,files);
+  await selectUltraciteReward(page,"lunchbox");
   await noRewardExport(page,"lunchbox","the paired export requires explicit acknowledgement");
   await prepareUltraciteFreeReward(page,"lunchbox");
   await audit(page,"prepared free lunchbox pair");
@@ -429,8 +467,8 @@ async function ultraciteFreeLunchbox(page,vaultText){
   const matchedFiles=unzipRewardPair(await exportUltraciteFreeLunchbox(page,files));
   const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
   expectedVault.vault.LunchBoxesCount++;
-  expectedVault.vault.LunchBoxesByType.push(0);
-  expectedVault.vault.LunchBoxDeckNames.push("Normal");
+  expectedVault.vault.LunchBoxesByType.unshift(0);
+  expectedVault.vault.LunchBoxDeckNames.unshift("Normal");
   expectedProfile.seasonsData[feverEdition].freeRewardsList[1].claimedList.push(3);
   await verifyRewardPair(page,matchedFiles,{vault:expectedVault,profile:expectedProfile});
 
@@ -500,6 +538,7 @@ async function ultraciteFreeCaps(page,vaultText){
     flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
   };
   await loadUltraciteRewards(page,files);
+  await selectUltraciteReward(page,"caps");
   await noRewardExport(page,"caps","the paired Caps export requires explicit acknowledgement");
   await prepareUltraciteFreeReward(page,"caps");
   await audit(page,"prepared free Caps pair");
@@ -528,6 +567,305 @@ async function ultraciteFreeCaps(page,vaultText){
     assert.equal((await row.locator(".season-meta").innerText()).trim(),status);
   }
   console.log("PASS Ultracite Fever rank-3 Free Caps changes only the wallet, two Caps statistics and the Free Vault 4 claim, preserves originals and other rewards, invalidates stale previews and blocks duplicates");
+}
+
+async function ultraciteFreeUniform(page,vaultText){
+  const {vaultModel,profileModel}=feverModels(vaultText);
+  const junk={id:"AlarmClock",type:"Junk",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false};
+  vaultModel.vault.inventory.items=Array.from({length:19},()=>({...junk}));
+  vaultModel.survivalW.outfits=["O1"];
+  vaultModel.StatsWindow.vaultData.collectedOutfits=4;
+  profileModel.currentLevel=5;
+  profileModel.seasonsData[feverEdition]={
+    maxRankAchieved:5,
+    freeRewardsList:[{levelRequired:2,claimedList:[3]},{levelRequired:3,claimedList:[3]},{levelRequired:5,claimedList:[0,2]}],
+    premiumRewardsList:[{levelRequired:5,claimedList:[1]}]
+  };
+  const vaultOriginal=exactJSON.stringify(vaultModel),profileOriginal=textWithExactNumbers(profileModel);
+  const files={
+    vault:Buffer.from(await encryptText(page,vaultOriginal)),
+    profile:Buffer.from(await encryptText(page,profileOriginal)),
+    flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
+  };
+  await loadUltraciteRewards(page,files);
+  await selectUltraciteReward(page,"uniform");
+  await noRewardExport(page,"uniform","the paired Uniform export requires explicit acknowledgement");
+  await prepareUltraciteFreeReward(page,"uniform");
+  await audit(page,"prepared free Uniform pair");
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px free Uniform pair preview");
+  await page.setViewportSize({width:1440,height:1000});
+
+  const fullVault=exactJSON.parse(vaultOriginal);
+  fullVault.vault.inventory.items.push({...junk});
+  await inputVault(page,"Vault4.sav",exactJSON.stringify(fullVault));
+  await openSeason(page);
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  await noRewardExport(page,"uniform","a full vault replaces the qualified vault and clears the Uniform preview");
+  assert.equal(await page.locator("#season-uniform-confirm").isDisabled(),true);
+  await page.getByText(/Preparation unavailable\..*(?:inventory|storage)/i).waitFor();
+  await inputVaultBytes(page,"Vault4.sav",files.vault);
+  await openSeason(page);
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  await noRewardExport(page,"uniform","restoring the vault with a free slot requires fresh acknowledgement");
+
+  const matchedFiles=unzipRewardPair(await exportUltraciteFreeUniform(page,files));
+  const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
+  expectedVault.vault.inventory.items.unshift({id:"RobCoFactoryUniform",type:"Outfit",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false});
+  expectedVault.survivalW.outfits.push("N165");
+  expectedVault.StatsWindow.vaultData.collectedOutfits++;
+  expectedProfile.seasonsData[feverEdition].freeRewardsList[2].claimedList.push(3);
+  await verifyRewardPair(page,matchedFiles,{vault:expectedVault,profile:expectedProfile});
+
+  await loadUltraciteRewards(page,{...matchedFiles,flags:files.flags});
+  await noRewardExport(page,"uniform","re-importing the matched pair blocks a duplicate Uniform grant");
+  assert.equal(await page.locator("#season-uniform-confirm").isDisabled(),true);
+  await page.getByText(/rank 5 Free .*already been claimed in Vault4/i).waitFor();
+  console.log("PASS Ultracite Fever rank-5 Free Uniform fills one storage slot with the native outfit, preserves originals and other rewards, and blocks stale previews, full storage and duplicates");
+}
+
+async function ultraciteRemainingFreeRewards(page,vaultText){
+  const {vaultModel,profileModel}=feverModels(vaultText);
+  const junk={id:"AlarmClock",type:"Junk",hasBeenAssigned:false,hasRandonWeaponBeenAssigned:false};
+  vaultModel.vault.inventory.items=[{...junk}];
+  vaultModel.vault.storage.resources.Nuka=2500;
+  vaultModel.StatsWindow.vaultData.previousVResources.Nuka=2500;
+  vaultModel.StatsWindow.vaultData.collectedRes.Nuka=4800;
+  vaultModel.StatsWindow.vaultData.collectedPets=0;
+  Object.assign(vaultModel.vault,{
+    LunchBoxesCount:1,LunchBoxesByType:[0],LunchBoxDeckNames:["Normal"],
+    SeasonPassLunchboxClaims:{SeasonPassLunchboxClaims:[]}
+  });
+  Object.assign(vaultModel.survivalW,{weapons:["O1"],outfits:["O165"],pets:[],breeds:[]});
+  profileModel.currentLevel=20;
+  const rewards=[
+    {id:"handy-7",rank:7},
+    {id:"burnmaster",rank:8},
+    {id:"lunchboxes-10",rank:10},
+    {id:"pet-carrier",rank:12},
+    {id:"caps-13",rank:13},
+    {id:"macaw",rank:15},
+    {id:"sturdy-gear",rank:17},
+    {id:"lunchboxes-18",rank:18},
+    {id:"handy-20",rank:20}
+  ];
+  profileModel.seasonsData[feverEdition]={
+    maxRankAchieved:20,
+    freeRewardsList:[2,3,5].map(levelRequired=>({levelRequired,claimedList:[3]})).concat(
+      rewards.map(({rank:levelRequired})=>({levelRequired,claimedList:[0,2]}))
+    ),
+    premiumRewardsList:rewards.map(({rank:levelRequired})=>({levelRequired,claimedList:[1]}))
+  };
+  const vaultOriginal=exactJSON.stringify(vaultModel),profileOriginal=textWithExactNumbers(profileModel);
+  const files={
+    vault:Buffer.from(await encryptText(page,vaultOriginal)),
+    profile:Buffer.from(await encryptText(page,profileOriginal)),
+    flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
+  };
+
+  await loadUltraciteRewards(page,files);
+  await selectUltraciteReward(page,"burnmaster");
+  await prepareUltraciteFreeReward(page,"burnmaster");
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px expanded reward chooser and preview");
+  await page.setViewportSize({width:1440,height:1000});
+  await selectUltraciteReward(page,"caps-13");
+  await noRewardExport(page,"caps-13","choosing another reward clears the previous preview");
+  await selectUltraciteReward(page,"burnmaster");
+  await noRewardExport(page,"burnmaster","returning to Burnmaster requires fresh acknowledgement");
+
+  const fullVault=exactJSON.parse(vaultOriginal);
+  fullVault.vault.inventory.items.push(...Array.from({length:19},()=>({...junk})));
+  await inputVault(page,"Vault4.sav",exactJSON.stringify(fullVault));
+  await openSeason(page);
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  await noRewardExport(page,"burnmaster","a full vault blocks weapon delivery");
+  assert.equal(await page.locator("#season-burnmaster-confirm").isDisabled(),true);
+  await page.getByText(/Preparation unavailable\..*(?:inventory|storage)/i).waitFor();
+
+  await loadUltraciteRewards(page,files);
+  const lowRankProfile=exactJSON.parse(profileOriginal);
+  lowRankProfile.currentLevel=12;
+  lowRankProfile.seasonsData[feverEdition].maxRankAchieved=12;
+  await inputCompanion(page,"profile","spd-rank-12.dat",exactJSON.stringify(lowRankProfile));
+  await selectUltraciteReward(page,"caps-13");
+  await noRewardExport(page,"caps-13","rank 12 cannot prepare the rank 13 Caps reward");
+  assert.equal(await page.locator("#season-caps-13-confirm").isDisabled(),true);
+  await page.getByText(/Preparation unavailable\..*rank 13/i).waitFor();
+
+  const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
+  const addBoxes=(type,count)=>addExpectedRewardBoxes(expectedVault,type,count);
+  const addEquipment=(id,type)=>{
+    expectedVault.vault.inventory.items.unshift(expectedRewardItem(id,type));
+  };
+  const expectedChanges={
+    "handy-7":()=>addBoxes(1,1),
+    burnmaster:()=>{
+      addEquipment("Flamer_Burnmaster","Weapon");
+      expectedVault.StatsWindow.vaultData.collectedWeapons++;
+      expectedVault.survivalW.weapons.push("N40");
+    },
+    "lunchboxes-10":()=>addBoxes(0,3),
+    "pet-carrier":()=>addBoxes(2,1),
+    "caps-13":()=>{
+      expectedVault.vault.storage.resources.Nuka=5500;
+      expectedVault.StatsWindow.vaultData.previousVResources.Nuka=5500;
+      expectedVault.StatsWindow.vaultData.collectedRes.Nuka=7800;
+    },
+    macaw:()=>addExpectedRewardPet(expectedVault,"scarletmacaw_r",{uniqueName:"Oscar",bonus:"Resistance",bonusValue:37},"breeds","22"),
+    "sturdy-gear":()=>{
+      addEquipment("HazmatSuit_Sturdy","Outfit");
+      expectedVault.StatsWindow.vaultData.collectedOutfits++;
+      expectedVault.survivalW.outfits.push("N43");
+    },
+    "lunchboxes-18":()=>addBoxes(0,3),
+    "handy-20":()=>addBoxes(1,1)
+  };
+  const rewardIds=rewards.map(reward=>reward.id);
+  const finalPair=await exportUltraciteFreeRewardSequence(page,files,rewardIds,async(pair,id)=>{
+    expectedChanges[id]();
+    const rank=rewards.find(reward=>reward.id===id).rank;
+    expectedProfile.seasonsData[feverEdition].freeRewardsList.find(row=>row.levelRequired===rank).claimedList.push(3);
+    await verifyRewardPair(page,pair,{vault:expectedVault,profile:expectedProfile},id);
+  });
+  await loadUltraciteRewards(page,finalPair);
+  for(const reward of rewardIds){
+    await selectUltraciteReward(page,reward);
+    await noRewardExport(page,reward,"re-importing the matched sequence blocks a duplicate "+reward);
+    assert.equal(await page.locator(`#season-${reward}-confirm`).isDisabled(),true);
+    await page.getByText(/Preparation unavailable\..*already been claimed in Vault4/i).waitFor();
+  }
+  await audit(page,"Ultracite Fever reward chooser after the paired exports");
+  console.log(`PASS Ultracite Fever ${rewardIds.length} Free reward downloads, exact cumulative effects, immutable originals, rank and inventory limits and duplicate guards`);
+}
+
+async function ultracitePremiumRewards(page,vaultText){
+  const {vaultModel,profileModel}=feverModels(vaultText);
+  vaultModel.vault.storage.resources.StimPack=4;
+  vaultModel.StatsWindow.vaultData.collectedPets=0;
+  Object.assign(vaultModel.vault,{
+    LunchBoxesCount:1,LunchBoxesByType:[5],LunchBoxDeckNames:["UltraciteFever_Premium"],
+    SeasonPassLunchboxClaims:{SeasonPassLunchboxClaims:[{ID:feverEdition,Premium:true,PremiumPlus:false}]}
+  });
+  Object.assign(vaultModel.survivalW,{pets:[],breeds:[],recipes:["costume_08"],collectedThemes:{themeList:[]}});
+  vaultModel.dwellerSpawner.dwellersWaiting=vaultModel.dwellerSpawner.dwellersWaiting.slice(0,2);
+  profileModel.currentLevel=25;
+  const ranks=Array.from({length:25},(_,index)=>index+1);
+  profileModel.seasonsData[feverEdition]={
+    maxRankAchieved:25,isPremium:true,isPremiumPlus:false,
+    freeRewardsList:[{levelRequired:2,claimedList:[3]},{levelRequired:3,claimedList:[0]}],
+    premiumRewardsList:ranks.map(levelRequired=>({levelRequired,claimedList:[1]}))
+  };
+  profileModel.purchaseHistory={SeasonPassLunchboxClaims:[
+    {ID:feverEdition,Premium:true,PremiumPlus:false},
+    {ID:"UltraciteFever",Premium:true,PremiumPlus:true}
+  ]};
+  const vaultOriginal=exactJSON.stringify(vaultModel),profileOriginal=textWithExactNumbers(profileModel);
+  const encrypted=(data)=>encryptText(page,data).then(text=>Buffer.from(text));
+  const flags=(type)=>encrypted(JSON.stringify({season:{id:feverEdition,type}}));
+  const files={vault:await encrypted(vaultOriginal),profile:await encrypted(profileOriginal),flags:await flags(1)};
+
+  await loadUltraciteRewards(page,{...files,flags:await flags(0)});
+  await selectUltraciteReward(page,"premium-1");
+  await noRewardExport(page,"premium-1","Free flags cannot prepare a Premium reward");
+  assert.equal(await page.locator("#season-premium-1-confirm").isDisabled(),true);
+  await page.getByText(/Preparation unavailable\..*ownership/i).waitFor();
+
+  const missingHistory=exactJSON.parse(profileOriginal);
+  delete missingHistory.purchaseHistory;
+  await loadUltraciteRewards(page,{...files,profile:await encrypted(exactJSON.stringify(missingHistory))});
+  await selectUltraciteReward(page,"premium-1");
+  await noRewardExport(page,"premium-1","Premium flags alone cannot establish ownership");
+  await page.getByText(/Preparation unavailable\..*ownership/i).waitFor();
+
+  await loadUltraciteRewards(page,{...files,flags:await flags(2)});
+  await selectUltraciteReward(page,"premium-1");
+  await noRewardExport(page,"premium-1","mismatched Premium Plus flags cannot prepare a reward");
+  await page.getByText(/Preparation unavailable\..*ownership/i).waitFor();
+
+  const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
+  const createWaiting=new Function("saveJSON",[
+    fs.readFileSync(path.join(root,"js/overseer-catalog.js"),"utf8"),
+    fs.readFileSync(path.join(root,"js/overseer-ops.js"),"utf8"),
+    "return (vault,uniqueId)=>overseerOps.create(vault,overseerCatalog,{uniqueId});"
+  ].join("\n"))(exactJSON);
+  const boxes=(type,count)=>addExpectedRewardBoxes(expectedVault,type,count);
+  const item=(id,type,code)=>{
+    expectedVault.vault.inventory.items.unshift(expectedRewardItem(id,type));
+    const weapon=type==="Weapon";
+    expectedVault.StatsWindow.vaultData[weapon?"collectedWeapons":"collectedOutfits"]++;
+    expectedVault.survivalW[weapon?"weapons":"outfits"].push("N"+code);
+  };
+  const theme=(id,exterior)=>{
+    const record=expectedRewardItem(id,"Theme");
+    record.extraData={partsCollectedCount:9,IsCraftingInProgress:false,IsCrafted:exterior,
+      IsClaimed:false,IsClaimedInCraftingRoom:exterior,IsNew:true};
+    expectedVault.survivalW.collectedThemes.themeList.push(record);
+    expectedVault.survivalW.recipes.push(id);
+  };
+  const dweller=(id,{health,outfitMods,outfitGuide,weaponGuide})=>{
+    const arrival=createWaiting(expectedVault,id);
+    Object.assign(arrival.experience,{currentLevel:20,experienceValue:364500});
+    Object.assign(arrival.health,{healthValue:health,maxHealth:health,lastLevelUpdated:20});
+    for(const [index,mod] of Object.entries(outfitMods))arrival.stats.stats[index].mod=mod;
+    expectedVault.survivalW.dwellers.push("N"+id);
+    expectedVault.survivalW.outfits.push("N"+outfitGuide);
+    expectedVault.survivalW.weapons.push("N"+weaponGuide);
+    expectedVault.StatsWindow.vaultData.collectedOutfits++;
+    expectedVault.StatsWindow.vaultData.collectedWeapons++;
+  };
+  const expectedChanges={
+    1:()=>{expectedVault.vault.storage.resources.StimPack+=3;},
+    2:()=>item("UltraciteSword1","Weapon","249"),
+    3:()=>boxes(0,1),
+    4:()=>theme("ExteriorUltracite",true),
+    5:()=>addExpectedRewardPet(expectedVault,"rottweiler_r",{uniqueName:"Rottweiler",bonus:"AddMaxHP",bonusValue:58},"breeds","9"),
+    6:()=>item("BattleArmor_Sturdy","Outfit","8"),
+    7:()=>item("UltracitePlasma1","Weapon","251"),
+    8:()=>{expectedVault.vault.storage.resources.StimPack+=8;},
+    9:()=>dweller("L_ScribeValdez",{health:200,outfitMods:{4:3,6:2},outfitGuide:"93",weaponGuide:"80"}),
+    10:()=>item("UltraciteSword2","Weapon","250"),
+    11:()=>boxes(2,1),
+    12:()=>item("WandererArmor_Heavy","Outfit","107"),
+    13:()=>item("UltraciteGatling1","Weapon","248"),
+    14:()=>boxes(1,1),
+    15:()=>item("UltracitePlasma2","Weapon","246"),
+    16:()=>addExpectedRewardPet(expectedVault,"havanabrown_l",{uniqueName:"Merlin",bonus:"FasterCrafting",bonusValue:36},"pets","83"),
+    17:()=>dweller("L_Vault76Overseer",{health:219,outfitMods:{2:5},outfitGuide:"105",weaponGuide:"196"}),
+    18:()=>boxes(0,5),
+    19:()=>item("UltraciteGatling2","Weapon","247"),
+    20:()=>theme("WeaponFactory_Ultracite",false),
+    21:()=>boxes(0,1),
+    22:()=>boxes(0,1),
+    23:()=>boxes(0,1),
+    24:()=>boxes(0,1),
+    25:()=>boxes(0,1)
+  };
+  const rewardIds=ranks.map(rank=>`premium-${rank}`);
+  const finalPair=await exportUltraciteFreeRewardSequence(page,files,rewardIds,async(pair,id)=>{
+    const rank=Number(id.slice("premium-".length));
+    expectedChanges[rank]();
+    expectedProfile.seasonsData[feverEdition].premiumRewardsList[rank-1].claimedList.push(3);
+    await verifyRewardPair(page,pair,{vault:expectedVault,profile:expectedProfile},id);
+  });
+  await loadUltraciteRewards(page,finalPair);
+  for(const reward of ["premium-1","premium-25"]){
+    await selectUltraciteReward(page,reward);
+    await noRewardExport(page,reward,"re-importing the matched pair blocks a duplicate "+reward);
+    assert.equal(await page.locator(`#season-${reward}-confirm`).isDisabled(),true);
+    await page.getByText(/Preparation unavailable\..*already been claimed in Vault4/i).waitFor();
+  }
+
+  const plusProfile=exactJSON.parse(profileOriginal);
+  plusProfile.seasonsData[feverEdition].isPremiumPlus=true;
+  plusProfile.purchaseHistory.SeasonPassLunchboxClaims[0].PremiumPlus=true;
+  const plusFiles={...files,profile:await encrypted(exactJSON.stringify(plusProfile)),flags:await flags(2)};
+  const plusPair=unzipRewardPair(await exportUltraciteFreeReward(page,plusFiles,"premium-25"));
+  const plusVault=exactJSON.parse(vaultOriginal);
+  addExpectedRewardBoxes(plusVault,0,1);
+  plusProfile.seasonsData[feverEdition].premiumRewardsList[24].claimedList.push(3);
+  await verifyRewardPair(page,plusPair,{vault:plusVault,profile:plusProfile},"Premium Plus Prestige");
+  console.log(`PASS Ultracite Fever ${rewardIds.length} Premium and Prestige reward downloads, preserved purchase history and Free track, verified ownership, and blocked duplicate claims`);
 }
 
 async function ultraciteWriter(page,vaultText){
@@ -639,6 +977,39 @@ async function ultraciteWriter(page,vaultText){
   await blocked(page,"switching challenges requires fresh acknowledgement",feverScrap);
   assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Sell Junk counter does not block Scrap weapons or outfits");
 
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await selectOperation(page,feverSellJunk);
+  await prepare(page,50,feverSellJunk);
+  await selectOperation(page,feverRush);
+  await blocked(page,"switching to Complete successful rushes invalidates the Sell Junk preview",feverRush);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverRush.id);
+  const instructions=page.locator(".season-edit").filter({has:page.locator("#season-operation")}).locator(".season-install");
+  await instructions.locator("summary").click();
+  await instructions.getByText("Successfully rush one eligible production room in the vault.",{exact:true}).waitFor();
+  await instructions.locator("summary").click();
+  await prepare(page,7,feverRush);
+  await selectOperation(page,feverSellJunk);
+  await blocked(page,"switching from Complete successful rushes invalidates its preview",feverSellJunk);
+  await selectOperation(page,feverRush);
+  await blocked(page,"returning to Complete successful rushes requires fresh acknowledgement",feverRush);
+  const rush=await exportFeverTargets(page,profile,feverRush);
+  assert.equal(rush.oneAway.equals(rush.completion),false);
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px Complete successful rushes preview");
+  await page.setViewportSize({width:1440,height:1000});
+  await unchangedFeverOriginals(page,files);
+
+  const pendingRush=exactJSON.parse(profileText);
+  pendingRush.completed.push(feverRush.id);
+  await inputCompanion(page,"profile","spd-pending-rush.dat",exactJSON.stringify(pendingRush));
+  await blocked(page,"a pending rush reward invalidates the preview",feverRush);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await inputCompanion(page,"profile","spd-unqualified-rush-start.dat",changedProfile(profileText,1,feverRush));
+  await blocked(page,"a nonzero successful rush count blocks adjustment",feverRush);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await selectOperation(page,feverSellJunk);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified successful rush count leaves Sell Junk available");
+
   const originalId="UltraciteFever";
   vaultModel.seasonId=originalId;
   profileModel.currentSeason=originalId;
@@ -650,7 +1021,7 @@ async function ultraciteWriter(page,vaultText){
   await page.locator("#season-read-only").waitFor();
   assert.equal(await page.locator(".season-edit").count(),0,"even a complete matching original Fever save stays read-only");
   await noExport(page,"original Fever has no export");
-  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5, Level up dwellers 99/100, Scrap weapons or outfits 24/25 and Sell Junk 49/50 exports, immutable originals, context guards and stale preview invalidation");
+  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5, Level up dwellers 99/100, Scrap weapons or outfits 24/25, Sell Junk 49/50 and Successful Rushes 7/8 exports, immutable originals, context guards and stale preview invalidation");
 }
 
 async function ultraciteReader(page, vaultText, profileText, flagsText) {
@@ -856,6 +1227,9 @@ async function main(){
         await ultraciteWriter(page,vaultText);
         await ultraciteFreeLunchbox(page,vaultText);
         await ultraciteFreeCaps(page,vaultText);
+        await ultraciteFreeUniform(page,vaultText);
+        await ultraciteRemainingFreeRewards(page,vaultText);
+        await ultracitePremiumRewards(page,vaultText);
       }
       assert.deepEqual(errors,[],width+"px browser errors");
       assert.deepEqual(dialogs,expectedDialogs,width+"px unexpected blocking dialogs");
@@ -868,5 +1242,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteFreeLunchbox,exportUltraciteFreeCaps};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteSuccessfulRushes,exportUltraciteFreeLunchbox,exportUltraciteFreeCaps,exportUltraciteFreeUniform,exportUltraciteFreeReward,exportUltraciteFreeRewardSequence};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

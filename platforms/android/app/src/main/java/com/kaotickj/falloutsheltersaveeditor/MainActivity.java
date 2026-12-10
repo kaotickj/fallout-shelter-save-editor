@@ -148,7 +148,7 @@ public final class MainActivity extends Activity {
             return start(filename, true);
         }
         private boolean start(String filename, boolean binary) {
-            boolean claimArchive=binary && ("ultracite-free-lunchbox.zip".equals(filename) || "ultracite-free-caps.zip".equals(filename));
+            boolean claimArchive=binary && filename!=null && filename.matches("ultracite-(?:free-(?:lunchbox|caps|uniform)|pass-reward)\\.zip");
             if (pending || payload!=null || binaryPayload!=null || filename==null || (!claimArchive && !filename.matches("(?i).{1,200}\\.(sav|dat|json|csv|bkp)"))) return false;
             name=filename.replaceAll("[/\\\\\\p{Cntrl}]", "_");
             String lower=name.toLowerCase(java.util.Locale.ROOT);
