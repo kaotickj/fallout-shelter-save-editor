@@ -34,7 +34,7 @@ For save conversion, use the [Fallout Shelter save decryptor and encryptor](http
 - View the reward schedule, shorten the next eligible daily Vault Report, and check seasonal Spin to Win availability. [Daily rewards](docs/daily-rewards.md)
 - Check saved links in **Management → Save health** and preview repairs for missing roster IDs, repeated entries and missing remembered rooms. [Save health and repairs](docs/management-suite.md#save-health)
 - Inspect Enclave and Ultracite Fever companion files, challenge progress, and pass reward claims. In the qualified Enclave and Ultracite Fever rerun contexts, prepare guarded adjustments for **Build rooms**, **Upgrade rooms**, **Level up dwellers**, **Scrap weapons or outfits**, and **Sell Junk**. Enclave also has quest diagnostics. [Seasonal tool guide](docs/seasonal-tools.md)
-- Prepare the earned rank-2 Free lunchbox in a matching Ultracite Fever rerun Vault 4. The paired download contains the vault reward and its per-slot claim. [Free lunchbox export](docs/seasonal-tools.md#ultracite-fever-rank-2-free-lunchbox)
+- Prepare the earned rank-2 Free lunchbox or rank-3 Free 700 Caps in a matching Ultracite Fever rerun Vault 4. The paired download contains the vault reward and its per-slot claim. [Free lunchbox export](docs/seasonal-tools.md#ultracite-fever-rank-2-free-lunchbox) · [Free 700 Caps export](docs/seasonal-tools.md#ultracite-fever-rank-3-free-700-caps)
 - Import and export compatible encrypted saves; game-version and platform compatibility vary. See the [save compatibility record](COMPATIBILITY.md).
 - Pip-Boy Radio tab with Goodneighbor Blues and Plague Radio, play/stop, station selection and independent volume.
 

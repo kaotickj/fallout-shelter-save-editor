@@ -414,21 +414,29 @@ var seasonOps = (function () {
     return profile?.seasonsData?.[FEVER]?.freeRewardsList;
   }
 
-  function inspectFreeLunchbox(profile, vault, flags, catalog, vaultFilename) {
-    var reasons = [];
+  var freeRewardSpecs = new Map([
+    ["lunchbox", {rank:2, valueInt:1, valueString:"regular", inspectAmount:inspectLunchboxCount, apply:applyLunchbox}],
+    ["caps", {rank:3, valueInt:700, valueString:"none", inspectAmount:inspectCapsBalance, apply:applyCaps}]
+  ]);
+
+  function inspectFreeReward(profile, vault, flags, catalog, vaultFilename, rewardId) {
+    var spec = freeRewardSpecs.get(rewardId);
+    if (!spec) return {ok:false, reasons:["Choose a supported Free reward."], before:null};
+
+    var reasons = [], rank = spec.rank, exactRank = BigInt(rank);
     var definitions = catalogOK(catalog, FEVER) ? catalog.rewards.free.filter(function (reward) {
-      return reward?.levelRequired === 2;
+      return reward?.levelRequired === rank;
     }) : [];
     var definition = definitions[0];
-    if (definitions.length !== 1 || definition.rewardType !== "lunchbox" || definition.valueInt !== 1 ||
-        definition.valueString !== "regular" || definition.isPrestige !== false || definition.isActive !== true ||
+    if (definitions.length !== 1 || definition.rewardType !== rewardId || definition.valueInt !== spec.valueInt ||
+        definition.valueString !== spec.valueString || definition.isPrestige !== false || definition.isActive !== true ||
         definition.disallowClaimingInExVault !== false)
-      add(reasons, "The qualified Ultracite Fever rank 2 Free lunchbox catalog entry is unavailable.");
+      add(reasons, "The qualified Ultracite Fever rank " + rank + " Free " + rewardId + " catalog entry is unavailable.");
 
     if (!object(profile) || exact(profile, "schemaVersion") !== 2n || profile.currentSeason !== FEVER)
       add(reasons, "Import the schema 2 spd.dat profile for " + FEVER + ".");
-    if (exact(profile, "currentLevel") !== 2n)
-      add(reasons, "The seasonal profile must have earned rank 2.");
+    if (exact(profile, "currentLevel") !== exactRank)
+      add(reasons, "The seasonal profile must have earned rank " + rank + ".");
     var saved = exact(profile, "saveTime");
     if (saved === null || saved <= 0n)
       add(reasons, "The seasonal profile needs an exact, positive saveTime.");
@@ -436,23 +444,37 @@ var seasonOps = (function () {
 
     var rewards = feverFreeRewards(profile);
     var matches = Array.isArray(rewards) ? rewards.filter(function (reward) {
-      return exact(reward, "levelRequired") === 2n;
+      return exact(reward, "levelRequired") === exactRank;
     }) : [];
     var claimedSlots = new Set();
     if (matches.length !== 1 || !rewards.every(function (reward) { return nonnegative(reward, "levelRequired"); }) ||
         !exactKeys(matches[0], ["levelRequired", "claimedList"]) || !Array.isArray(matches[0].claimedList))
-      add(reasons, "The profile must have one supported rank 2 Free reward record.");
+      add(reasons, "The profile must have one supported rank " + rank + " Free reward record.");
     else {
       var list = matches[0].claimedList;
       for (var [index, slot] of list.entries()) {
         var savedSlot = exact(list, index);
         if (savedSlot === null || savedSlot < 0n || savedSlot > 3n || Object.is(slot, -0) || claimedSlots.has(slot))
-          add(reasons, "The rank 2 Free reward has an invalid or duplicate claim slot.");
+          add(reasons, "The rank " + rank + " Free reward has an invalid or duplicate claim slot.");
         else claimedSlots.add(slot);
       }
-      if (claimedSlots.has(3)) add(reasons, "The rank 2 Free lunchbox has already been claimed in Vault4.");
+      if (claimedSlots.has(3)) add(reasons, "The rank " + rank + " Free " + rewardId + " has already been claimed in Vault4.");
     }
 
+    var amount = spec.inspectAmount(vault, reasons, spec.valueInt);
+    if (!reasons.length) {
+      try {
+        saveJSON.stringify(profile);
+        saveJSON.stringify(vault);
+      } catch (error) {
+        add(reasons, "The profile and vault cannot be preserved exactly. " + error.message);
+      }
+    }
+    return {ok:!reasons.length, reasons:reasons,
+      before:reasons.length ? null : {amount:amount, claimedSlots:Array.from(claimedSlots)}};
+  }
+
+  function inspectLunchboxCount(vault, reasons) {
     var boxes = vault?.vault, boxCount = exact(boxes, "LunchBoxesCount");
     var types = boxes?.LunchBoxesByType, decks = boxes?.LunchBoxDeckNames;
     // Leave room for one more box in the signed 32-bit count.
@@ -472,45 +494,80 @@ var seasonOps = (function () {
     if (!exactKeys(claims, ["SeasonPassLunchboxClaims"]) || !Array.isArray(claims.SeasonPassLunchboxClaims) ||
         claims.SeasonPassLunchboxClaims.length !== 0)
       add(reasons, "The vault needs the supported empty seasonal lunchbox claim record.");
-
-    if (!reasons.length) {
-      try {
-        saveJSON.stringify(profile);
-        saveJSON.stringify(vault);
-      } catch (error) {
-        add(reasons, "The profile and vault cannot be preserved exactly. " + error.message);
-      }
-    }
-    return {ok:!reasons.length, reasons:reasons,
-      before:reasons.length ? null : {boxCount:Number(boxCount), claimedSlots:Array.from(claimedSlots)}};
+    return Number(boxCount);
   }
 
-  function prepareFreeLunchbox(profile, vault, flags, catalog, vaultFilename) {
-    var edit = inspectFreeLunchbox(profile, vault, flags, catalog, vaultFilename);
+  function applyLunchbox(vault, after) {
+    vault.vault.LunchBoxesCount = after;
+    vault.vault.LunchBoxesByType.push(0);
+    vault.vault.LunchBoxDeckNames.push("Normal");
+  }
+
+  function exactCapsAmount(ledger) {
+    var amount = ledger?.Nuka;
+    // Native resource balances are single-precision and may have decimal zeroes in JSON.
+    if (!object(ledger) || !own(ledger, "Nuka") || !Number.isSafeInteger(amount) ||
+        Math.fround(amount) !== amount || Object.is(amount, -0) ||
+        !/^(?:0|[1-9]\d*)(?:\.0+)?$/.test(saveJSON.numberToken(ledger, "Nuka"))) return null;
+    return amount;
+  }
+
+  function canAddCaps(amount, gain) {
+    if (amount === null) return false;
+    var after = amount + gain;
+    return Number.isSafeInteger(after) && Math.fround(after) === after;
+  }
+
+  function inspectCapsBalance(vault, reasons, valueInt) {
+    var amount = exactCapsAmount(vault?.vault?.storage?.resources);
+    if (!canAddCaps(amount, valueInt))
+      add(reasons, "The vault needs a nonnegative whole Caps balance that can accept exactly " + valueInt + " Caps.");
+    var stats = vault?.StatsWindow?.vaultData;
+    var previous = exactCapsAmount(stats?.previousVResources);
+    var collected = exactCapsAmount(stats?.collectedRes);
+    if (previous === null || !canAddCaps(collected, valueInt))
+      add(reasons, "The vault needs exact saved Caps statistics that can record the full reward.");
+    else if (amount !== null && previous !== amount)
+      add(reasons, "The vault's Caps balance and saved previous Caps total differ.");
+    return amount;
+  }
+
+  function applyCaps(vault, after) {
+    var wallet = vault.vault.storage.resources;
+    var stats = vault.StatsWindow.vaultData;
+    var gain = after - wallet.Nuka;
+    wallet.Nuka = after;
+    stats.collectedRes.Nuka += gain;
+    // The next native resource update measures new gains from this snapshot.
+    stats.previousVResources.Nuka = after;
+  }
+
+  function prepareFreeReward(profile, vault, flags, catalog, vaultFilename, rewardId) {
+    var edit = inspectFreeReward(profile, vault, flags, catalog, vaultFilename, rewardId);
     if (!edit.ok) throw Error(edit.reasons.join(" "));
+    var spec = freeRewardSpecs.get(rewardId), rank = BigInt(spec.rank);
     var nextProfile = saveJSON.parse(saveJSON.stringify(profile));
     var nextVault = saveJSON.parse(saveJSON.stringify(vault));
     var reward = feverFreeRewards(nextProfile).find(function (entry) {
-      return exact(entry, "levelRequired") === 2n;
+      return exact(entry, "levelRequired") === rank;
     });
     reward.claimedList.push(3);
-    nextVault.vault.LunchBoxesCount = edit.before.boxCount + 1;
-    nextVault.vault.LunchBoxesByType.push(0);
-    nextVault.vault.LunchBoxDeckNames.push("Normal");
-    return {vault:nextVault, profile:nextProfile, before:edit.before};
+    var after = edit.before.amount + spec.valueInt;
+    spec.apply(nextVault, after);
+    return {vault:nextVault, profile:nextProfile, before:edit.before, after:after};
   }
 
-  function verifyFreeLunchboxExport(originalProfile, originalVault, exportedProfile, exportedVault, flags, catalog, vaultFilename) {
-    var expected = prepareFreeLunchbox(originalProfile, originalVault, flags, catalog, vaultFilename);
+  function verifyFreeRewardExport(originalProfile, originalVault, exportedProfile, exportedVault, flags, catalog, vaultFilename, rewardId) {
+    var expected = prepareFreeReward(originalProfile, originalVault, flags, catalog, vaultFilename, rewardId);
     var actualProfile = typeof exportedProfile === "string" ? saveJSON.parse(exportedProfile) : exportedProfile;
     var actualVault = typeof exportedVault === "string" ? saveJSON.parse(exportedVault) : exportedVault;
     if (saveJSON.stringify(actualProfile) !== saveJSON.stringify(expected.profile) ||
         saveJSON.stringify(actualVault) !== saveJSON.stringify(expected.vault))
-      throw Error("Free lunchbox export verification failed. Both files must contain exactly the intended reward changes.");
+      throw Error("Free reward export verification failed. Both files must contain exactly the intended reward changes.");
     return true;
   }
 
   return {defaultOperation:DEFAULT_OPERATION, inspect:inspect, prepareProgress:prepareProgress,
     prepareSellJunk:prepareSellJunk, planSellJunk:prepareSellJunk, verifyExport:verifyExport,
-    inspectFreeLunchbox:inspectFreeLunchbox, prepareFreeLunchbox:prepareFreeLunchbox, verifyFreeLunchboxExport:verifyFreeLunchboxExport};
+    inspectFreeReward:inspectFreeReward, prepareFreeReward:prepareFreeReward, verifyFreeRewardExport:verifyFreeRewardExport};
 })();

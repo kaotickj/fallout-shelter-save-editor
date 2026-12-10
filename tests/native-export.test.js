@@ -93,12 +93,12 @@ async function testDesktopDownloads(){
     });
     return result;
   }
-  for(const name of ["spd.dat","spd-edited.dat","SPD.DAT","Vault1.sav","Vault1.sav.bkp","spd.dat.bkp","vault.json","vault-dwellers.csv","ultracite-free-lunchbox.zip"]){
+  for(const name of ["spd.dat","spd-edited.dat","SPD.DAT","Vault1.sav","Vault1.sav.bkp","spd.dat.bkp","vault.json","vault-dwellers.csv","ultracite-free-lunchbox.zip","ultracite-free-caps.zip"]){
     const result=inspect(name);
     assert.equal(result.cancelled,false,"Supported export cancelled: "+name);
     assert.equal(result.options.defaultPath,path.join(root,"synthetic-documents",name));
   }
-  for(const name of ["spd.dat.exe","Vault1.bkp.exe","page.html","code.js","notes.txt","other.zip","ultracite-free-lunchbox.zip.exe","no-extension"]){
+  for(const name of ["spd.dat.exe","Vault1.bkp.exe","page.html","code.js","notes.txt","other.zip","ultracite-free-lunchbox.zip.exe","ultracite-free-caps.zip.exe","no-extension"]){
     const result=inspect(name);
     assert.equal(result.cancelled,true,"Unsupported export accepted: "+name);
     assert.equal(result.options,null);
@@ -166,7 +166,8 @@ async function testAndroidTransport(){
     ["Vault1.sav.bkp","application/octet-stream",Buffer.concat([Buffer.from([0xef,0xbb,0xbf]),Buffer.from('{"name":"测试"}\r\n')])],
     ["original.bkp","application/octet-stream",Buffer.from(Array.from({length:100003},(_,i)=>i%256))],
     ["empty.json","application/json",Buffer.alloc(0)],
-    ["ultracite-free-lunchbox.zip","application/zip",Buffer.from([0x50,0x4b,0x03,0x04,0,0xff])]
+    ["ultracite-free-lunchbox.zip","application/zip",Buffer.from([0x50,0x4b,0x03,0x04,0,0xff])],
+    ["ultracite-free-caps.zip","application/zip",Buffer.from([0x50,0x4b,0x03,0x04,0xff,0])]
   ]){
     const result=await runAndroidAdapter(new Blob([content],{type}),name);
     assert.deepEqual(result.begins,[{filename:name,type}]);

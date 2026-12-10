@@ -14,7 +14,7 @@ The reader distinguishes **Claimed**, **Ready to claim**, and saved progress. Pe
 
 The power-within-one-minute challenge has no saved rolling accumulator. Its target and recorded status can be shown, but its current live progress cannot be reconstructed. Unsupported seasons and inconsistent records are shown as unknown or diagnostic information, not joined silently to the known season.
 
-Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The Ultracite Fever rerun has one [guarded Free reward export](#ultracite-fever-rank-2-free-lunchbox).
+Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The Ultracite Fever rerun supports guarded Free exports for the [rank-2 lunchbox](#ultracite-fever-rank-2-free-lunchbox) and [rank-3 700 Caps](#ultracite-fever-rank-3-free-700-caps).
 
 ## Ultracite Fever
 
@@ -74,6 +74,33 @@ Clicking the reward on the first launch and again after a cold restart
 awarded no second box. Both **Save & Exit** checks kept one lunchbox and one
 Vault 4 claim. All other reward rows and the original `nvf.dat` matched the
 baseline.
+
+### Ultracite Fever rank-3 Free 700 Caps
+
+Use the same Steam build, Experimental Vault 4 and matching rerun files as
+the rank-2 lunchbox export. The saved pass rank must be 3, and the rank-3 Free
+reward must be unclaimed in Vault 4. Open the imported vault without other
+pending edits.
+
+In **Seasonal → Pass rewards**, confirm the context and choose **Prepare
+700 Caps claim**. The preview shows the new Caps balance and the Vault 4
+claim. The export also adds 700 to lifetime Caps collected and synchronizes
+the previous balance used by the game's resource statistics. It requires
+the full amount to fit exactly in the saved balance and collection total.
+Use the in-game claim when you need credit for an eligible Caps objective.
+
+**Download paired files** packages the verified encrypted vault and profile
+in `ultracite-free-caps.zip`. Keep the matching original `nvf.dat` and
+install both files from the archive together with the game closed.
+
+An in-game claim and the actual Chromium download were tested in separate
+copies of the same rank-3 save on offline Steam build 25639016. Both raised
+the balance from 1,030 to 1,730 Caps and produced the same saved Caps
+statistics and Vault 4 claim. The browser export showed the Free rank-3
+reward already checked on first load. Clicking it on first load and again
+after a cold restart awarded no second payment. Both **Save & Exit**
+checks retained 1,730 Caps and one Vault 4 claim. The other reward rows,
+lunchbox count, and original `nvf.dat` matched the baseline.
 
 ## Guarded challenge adjustments
 

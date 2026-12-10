@@ -1471,32 +1471,33 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <div ng-show="season.view === 'Pass rewards'">
         <h3 class="section-heading">Pass rewards</h3>
         <p>Reward claims are recorded per vault. {{seasonReport.summary.rewardSlot ? 'Status shown for Vault' + seasonReport.summary.rewardSlot + '.' : 'Open a file named Vault1 through Vault4 to see its slot status.'}}</p>
-        <div class="season-edit" ng-if="seasonReport.summary.profileLoaded && seasonReport.summary.seasonId === 'UltraciteFever_27_03'">
-          <h4>Rank 2 Free lunchbox</h4>
-          <p>Prepare one earned regular lunchbox and its claim for Experimental Vault 4. Download the two encrypted files together.</p>
-          <p ng-if="!seasonLunchboxReport.ok"><strong>Preparation unavailable.</strong> {{seasonLunchboxReport.reasons[0]}}</p>
-          <label class="season-confirm" for="season-lunchbox-confirm">
-            <input id="season-lunchbox-confirm" type="checkbox" ng-model="season.lunchbox.acknowledged"
-                   ng-disabled="!seasonLunchboxReport.ok || session.loading || season.loading.profile || season.loading.flags">
-            <span>I use Fallout Shelter 2.7.0, Steam build 25639016. I copied these files together after Save &amp; Exit, kept the originals, and closed the game with Steam Cloud paused.</span>
-          </label>
-          <div class="season-actions">
-            <button id="season-lunchbox-prepare" type="button" class="btn btn-primary" ng-click="prepareSeasonLunchbox()"
-                    ng-disabled="!seasonLunchboxReport.ok || !season.lunchbox.acknowledged || season.lunchbox.preview || session.loading">Prepare lunchbox claim</button>
-          </div>
-          <div class="season-preview" ng-if="season.lunchbox.preview">
-            <h4>Prepared Vault 4 claim</h4>
-            <p>The unopened box total goes from {{season.lunchbox.preview.before}} to {{season.lunchbox.preview.after}}. The Free rank-2 reward is marked claimed in Vault 4.</p>
+        <div ng-if="seasonReport.summary.profileLoaded && seasonReport.summary.seasonId === 'UltraciteFever_27_03'">
+          <div class="season-edit" ng-repeat="reward in seasonFreeRewards track by reward.id">
+            <h4>{{reward.title}}</h4>
+            <p ng-if="!reward.report.ok"><strong>Preparation unavailable.</strong> {{reward.report.reasons[0]}}</p>
+            <label class="season-confirm" ng-attr-for="season-{{reward.id}}-confirm">
+              <input ng-attr-id="season-{{reward.id}}-confirm" type="checkbox" ng-model="reward.acknowledged"
+                     ng-disabled="!reward.report.ok || session.loading || season.loading.profile || season.loading.flags">
+              <span>I use Fallout Shelter 2.7.0, Steam build 25639016. I copied these files together after Save &amp; Exit, kept the originals, and closed the game with Steam Cloud paused.</span>
+            </label>
             <div class="season-actions">
-              <button id="season-lunchbox-download" type="button" class="btn btn-primary" ng-click="downloadSeasonLunchbox()" ng-disabled="!seasonLunchboxReport.ok || session.loading">Download paired files</button>
-              <button type="button" class="btn btn-default" ng-click="discardSeasonLunchbox()">Discard claim</button>
+              <button ng-attr-id="season-{{reward.id}}-prepare" type="button" class="btn btn-primary" ng-click="prepareSeasonFreeReward(reward)"
+                      ng-disabled="!reward.report.ok || !reward.acknowledged || reward.preview || session.loading">{{reward.action}}</button>
+            </div>
+            <div class="season-preview" ng-if="reward.preview">
+              <h4>Prepared Vault 4 claim</h4>
+              <p>{{reward.balance}} changes from {{reward.preview.before}} to {{reward.preview.after}}. The Free rank-{{reward.rank}} reward is marked claimed in Vault 4.</p>
+              <div class="season-actions">
+                <button ng-attr-id="season-{{reward.id}}-download" type="button" class="btn btn-primary" ng-click="downloadSeasonFreeReward(reward)" ng-disabled="!reward.report.ok || session.loading">Download paired files</button>
+                <button type="button" class="btn btn-default" ng-click="discardSeasonFreeReward(reward)">Discard claim</button>
+              </div>
             </div>
           </div>
           <details class="season-install"><summary>Install the paired files</summary>
             <ol>
               <li>Keep the game closed and Steam Cloud paused. Back up the original Experimental Vault4.sav, spd.dat, nvf.dat, and existing backup files together.</li>
               <li>Extract the downloaded ZIP. Replace Vault4.sav and spd.dat with both files from the archive before restarting the game. Keep the matching original nvf.dat.</li>
-              <li>Open Experimental Vault 4 and check the unopened lunchbox count and claimed reward. If a check fails, close the game and restore the complete original set.</li>
+              <li>Open Experimental Vault 4 and check the new balance and claimed reward. If a check fails, close the game and restore the complete original set.</li>
             </ol>
           </details>
         </div>

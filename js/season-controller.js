@@ -105,33 +105,37 @@ app.controller("seasonController", function ($scope) {
   var profile = null, flags = null, sequence = {profile: 0, flags: 0};
   var accepted = {profile: null, flags: null};
   var readerCatalogs = Object.values(ultraciteSeasonCatalogs);
-  var lunchboxCatalog = ultraciteSeasonCatalogs.UltraciteFever_27_03;
+  var freeRewardCatalog = ultraciteSeasonCatalogs.UltraciteFever_27_03;
   var questTitles = new Map(missionCatalog.map(function (quest) { return [quest.id, quest.title]; }));
   $scope.season = {
     view: "Challenges", search: "", statusFilter: "", acknowledged: false, operationId: seasonOps.defaultOperation,
     files: {profile: "", flags: ""}, loading: {profile: false, flags: false},
-    preview: null, lunchbox: {acknowledged: false, preview: null}, status: "[READY] Open spd.dat to read your seasonal progress."
+    preview: null, status: "[READY] Open spd.dat to read your seasonal progress."
   };
+  var freeRewards = $scope.seasonFreeRewards = [
+    {id: "lunchbox", rank: 2, title: "Rank 2 Free lunchbox", action: "Prepare lunchbox claim", balance: "Unopened box total"},
+    {id: "caps", rank: 3, title: "Rank 3 Free 700 Caps", action: "Prepare 700 Caps claim", balance: "Vault Caps"}
+  ];
   $scope.seasonViews = ["Challenges", "Quest diagnostics", "Pass rewards"];
   $scope.seasonStatuses = ["In progress", "Ready to claim", "Claimed", "Not recorded", "Unknown", "Catalog"];
 
   function resetChange() {
     $scope.season.preview = null;
     $scope.season.acknowledged = false;
-    resetLunchbox();
+    freeRewards.forEach(resetFreeReward);
   }
-  function resetLunchbox() {
-    $scope.season.lunchbox.preview = null;
-    $scope.season.lunchbox.acknowledged = false;
+  function resetFreeReward(reward) {
+    reward.preview = null;
+    reward.acknowledged = false;
   }
   function vaultContext() { return $scope.fileName && $scope.save ? $scope.save : null; }
-  function refreshLunchbox() {
-    var report = seasonOps.inspectFreeLunchbox(profile, vaultContext(), flags, lunchboxCatalog, $scope.fileName);
-    if (report.ok && ($scope.session?.dirty || $scope.session?.error)) {
-      report.ok = false;
-      report.reasons = ["Restore or reopen the original vault before preparing the paired export."];
-    }
-    $scope.seasonLunchboxReport = report;
+  function refreshFreeRewards() {
+    freeRewards.forEach(function (reward) {
+      reward.report = seasonOps.inspectFreeReward(profile, vaultContext(), flags, freeRewardCatalog, $scope.fileName, reward.id);
+      if (reward.report.ok && ($scope.session?.dirty || $scope.session?.error)) {
+        reward.report = {ok: false, reasons: ["Restore or reopen the original vault before preparing the paired export."]};
+      }
+    });
   }
   function refresh() {
     try {
@@ -143,7 +147,7 @@ app.controller("seasonController", function ($scope) {
       $scope.seasonReport.issues.push("Could not inspect this profile: " + error.message);
       $scope.season.status = "[BLOCKED] " + error.message;
     }
-    refreshLunchbox();
+    refreshFreeRewards();
   }
   $scope.refreshSeason = refresh;
   $scope.seasonQuestTitle = function (id) { return questTitles.get(id) || id; };
@@ -260,48 +264,52 @@ app.controller("seasonController", function ($scope) {
       $scope.season.status = "[EXPORT READY] spd-edited.dat contains the verified " + plan.diff.before + " to " + target + " change. Follow the installation steps below.";
     } catch (error) { $scope.season.status = "[BLOCKED] " + error.message; }
   };
-  function prepareLunchbox() {
+  function prepareFreeReward(reward) {
+    if (!freeRewards.includes(reward)) throw Error("Choose a supported Free track reward.");
     if ($scope.session?.loading || $scope.season.loading.profile || $scope.season.loading.flags)
       throw Error("Wait for the selected files to finish loading.");
-    if (!$scope.season.lunchbox.acknowledged) throw Error("Confirm the conditions for this pass reward first.");
+    if (!reward.acknowledged) throw Error("Confirm the conditions for this pass reward first.");
     var vault = vaultContext();
     var original = $scope.sessionOriginalVaultJSON && $scope.sessionOriginalVaultJSON();
     if (!original || saveJSON.stringify(vault) !== original)
       throw Error("Restore or reopen the original vault before preparing the paired export.");
-    return seasonOps.prepareFreeLunchbox(profile, vault, flags, lunchboxCatalog, $scope.fileName);
+    return seasonOps.prepareFreeReward(profile, vault, flags, freeRewardCatalog, $scope.fileName, reward.id);
   }
-  $scope.prepareSeasonLunchbox = function () {
+  $scope.prepareSeasonFreeReward = function (reward) {
     try {
-      var plan = prepareLunchbox();
-      $scope.season.lunchbox.preview = {before: plan.before.boxCount, after: plan.before.boxCount + 1};
-      $scope.season.status = "[PREPARED] Review the lunchbox and Vault 4 claim before downloading the pair.";
+      var plan = prepareFreeReward(reward);
+      reward.preview = {before: plan.before.amount, after: plan.after};
+      $scope.season.status = "[PREPARED] Review the reward and Vault 4 claim before downloading the pair.";
     } catch (error) {
-      $scope.season.lunchbox.preview = null;
+      if (freeRewards.includes(reward)) reward.preview = null;
       $scope.season.status = "[BLOCKED] " + error.message;
     }
   };
-  $scope.downloadSeasonLunchbox = function () {
+  $scope.downloadSeasonFreeReward = function (reward) {
     try {
-      if (!$scope.season.lunchbox.preview) throw Error("Prepare the pass reward first.");
-      var plan = prepareLunchbox();
+      if (!freeRewards.includes(reward) || !reward.preview) throw Error("Prepare the pass reward first.");
+      var plan = prepareFreeReward(reward);
       var vault = seasonFiles.encode(plan.vault), progress = seasonFiles.encode(plan.profile);
-      seasonOps.verifyFreeLunchboxExport(profile, vaultContext(), seasonFiles.decode(progress), decodeVault(vault),
-        flags, lunchboxCatalog, $scope.fileName);
-      saveAs(seasonFiles.claimArchive(vault, progress), "ultracite-free-lunchbox.zip");
+      seasonOps.verifyFreeRewardExport(profile, vaultContext(), seasonFiles.decode(progress), decodeVault(vault),
+        flags, freeRewardCatalog, $scope.fileName, reward.id);
+      saveAs(seasonFiles.claimArchive(vault, progress), "ultracite-free-" + reward.id + ".zip");
       window.dispatchEvent(new window.CustomEvent("terminal:export"));
       $scope.season.status = "[EXPORT READY] Install both files from the same archive with the game closed.";
     } catch (error) { $scope.season.status = "[BLOCKED] " + error.message; }
   };
-  $scope.discardSeasonLunchbox = function () {
-    resetLunchbox();
+  $scope.discardSeasonFreeReward = function (reward) {
+    resetFreeReward(reward);
     $scope.season.status = "[READY] Prepared pass reward discarded.";
   };
   $scope.$watch("save", function () { resetChange(); refresh(); });
   $scope.$watch("section", function (section) { if (section === "seasonal") refresh(); });
   $scope.$watch("season.acknowledged", function (checked) { if (!checked) $scope.season.preview = null; });
-  $scope.$watch("session.revision", function () { resetLunchbox(); refreshLunchbox(); });
-  $scope.$watch("session.error", function () { resetLunchbox(); refreshLunchbox(); });
-  $scope.$watch("season.lunchbox.acknowledged", function (checked) { if (!checked) $scope.season.lunchbox.preview = null; });
+  function invalidateFreeRewards() { freeRewards.forEach(resetFreeReward); refreshFreeRewards(); }
+  $scope.$watch("session.revision", invalidateFreeRewards);
+  $scope.$watch("session.error", invalidateFreeRewards);
+  freeRewards.forEach(function (reward) {
+    $scope.$watch(function () { return reward.acknowledged; }, function (checked) { if (!checked) reward.preview = null; });
+  });
   if ($scope.$on) $scope.$on("session:input-start", function () { resetChange(); refresh(); });
   if ($scope.registerSeasonSession) $scope.registerSeasonSession({replace: function (decoded, records) {
     ++sequence.profile; ++sequence.flags;
