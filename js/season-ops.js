@@ -1,4 +1,4 @@
-// Seasonal inspection and guarded single-counter edits. No game state is inferred
+// Seasonal inspection and guarded edits. No game state is inferred
 // from the browser clock, and originals stay outside the UI's mutable view model.
 var seasonOps = (function () {
   "use strict";
@@ -164,7 +164,10 @@ var seasonOps = (function () {
   }
   function editReasons(profile, vault, nvf, catalog, operation, vaultFilename) {
     var reasons = profileEditReasons(profile, catalog, operation);
-    var season = operation.seasonId;
+    checkVaultAndFlags(vault, nvf, operation.seasonId, vaultFilename, reasons);
+    return reasons;
+  }
+  function checkVaultAndFlags(vault, nvf, season, vaultFilename, reasons) {
     if (!object(vault)) add(reasons, "Load the matching Vault4.sav snapshot.");
     else {
       if (version(vault) !== "2.7.0") add(reasons, "Editing requires vault appVersion 2.7.0.");
@@ -177,7 +180,6 @@ var seasonOps = (function () {
     if (!object(nvf)) add(reasons, "Import the matching nvf.dat flags.");
     else if (!object(nvf.season) || nvf.season.id !== season || exact(nvf.season, "type") !== 0n)
       add(reasons, "The flags must identify " + season + " with type 0.");
-    return reasons;
   }
   function counterText(parent, key) {
     if (!object(parent) || !own(parent, key) || typeof parent[key] !== "number" || !Number.isFinite(parent[key]) || parent[key] < 0) return null;
@@ -408,6 +410,107 @@ var seasonOps = (function () {
   function prepareSellJunk(profile, vault, nvf, target, catalog) {
     return prepareProgress(profile, vault, nvf, target, catalog, DEFAULT_OPERATION);
   }
+  function feverFreeRewards(profile) {
+    return profile?.seasonsData?.[FEVER]?.freeRewardsList;
+  }
+
+  function inspectFreeLunchbox(profile, vault, flags, catalog, vaultFilename) {
+    var reasons = [];
+    var definitions = catalogOK(catalog, FEVER) ? catalog.rewards.free.filter(function (reward) {
+      return reward?.levelRequired === 2;
+    }) : [];
+    var definition = definitions[0];
+    if (definitions.length !== 1 || definition.rewardType !== "lunchbox" || definition.valueInt !== 1 ||
+        definition.valueString !== "regular" || definition.isPrestige !== false || definition.isActive !== true ||
+        definition.disallowClaimingInExVault !== false)
+      add(reasons, "The qualified Ultracite Fever rank 2 Free lunchbox catalog entry is unavailable.");
+
+    if (!object(profile) || exact(profile, "schemaVersion") !== 2n || profile.currentSeason !== FEVER)
+      add(reasons, "Import the schema 2 spd.dat profile for " + FEVER + ".");
+    if (exact(profile, "currentLevel") !== 2n)
+      add(reasons, "The seasonal profile must have earned rank 2.");
+    var saved = exact(profile, "saveTime");
+    if (saved === null || saved <= 0n)
+      add(reasons, "The seasonal profile needs an exact, positive saveTime.");
+    checkVaultAndFlags(vault, flags, FEVER, vaultFilename, reasons);
+
+    var rewards = feverFreeRewards(profile);
+    var matches = Array.isArray(rewards) ? rewards.filter(function (reward) {
+      return exact(reward, "levelRequired") === 2n;
+    }) : [];
+    var claimedSlots = new Set();
+    if (matches.length !== 1 || !rewards.every(function (reward) { return nonnegative(reward, "levelRequired"); }) ||
+        !exactKeys(matches[0], ["levelRequired", "claimedList"]) || !Array.isArray(matches[0].claimedList))
+      add(reasons, "The profile must have one supported rank 2 Free reward record.");
+    else {
+      var list = matches[0].claimedList;
+      for (var [index, slot] of list.entries()) {
+        var savedSlot = exact(list, index);
+        if (savedSlot === null || savedSlot < 0n || savedSlot > 3n || Object.is(slot, -0) || claimedSlots.has(slot))
+          add(reasons, "The rank 2 Free reward has an invalid or duplicate claim slot.");
+        else claimedSlots.add(slot);
+      }
+      if (claimedSlots.has(3)) add(reasons, "The rank 2 Free lunchbox has already been claimed in Vault4.");
+    }
+
+    var boxes = vault?.vault, boxCount = exact(boxes, "LunchBoxesCount");
+    var types = boxes?.LunchBoxesByType, decks = boxes?.LunchBoxDeckNames;
+    // Leave room for one more box in the signed 32-bit count.
+    if (boxCount === null || boxCount < 0n || boxCount >= 2147483647n || Object.is(boxes.LunchBoxesCount, -0) ||
+        !Array.isArray(types) || boxCount !== BigInt(types.length) || !Array.isArray(decks) || decks.length !== types.length)
+      add(reasons, "The vault needs an aligned ordinary lunchbox count, type list and deck list.");
+    else {
+      for (var [index, type] of types.entries()) {
+        var savedType = exact(types, index);
+        if (savedType === null || savedType < 0n || savedType > 3n || Object.is(type, -0) || decks[index] !== "Normal") {
+          add(reasons, "The vault needs ordinary box types and Normal decks.");
+          break;
+        }
+      }
+    }
+    var claims = boxes?.SeasonPassLunchboxClaims;
+    if (!exactKeys(claims, ["SeasonPassLunchboxClaims"]) || !Array.isArray(claims.SeasonPassLunchboxClaims) ||
+        claims.SeasonPassLunchboxClaims.length !== 0)
+      add(reasons, "The vault needs the supported empty seasonal lunchbox claim record.");
+
+    if (!reasons.length) {
+      try {
+        saveJSON.stringify(profile);
+        saveJSON.stringify(vault);
+      } catch (error) {
+        add(reasons, "The profile and vault cannot be preserved exactly. " + error.message);
+      }
+    }
+    return {ok:!reasons.length, reasons:reasons,
+      before:reasons.length ? null : {boxCount:Number(boxCount), claimedSlots:Array.from(claimedSlots)}};
+  }
+
+  function prepareFreeLunchbox(profile, vault, flags, catalog, vaultFilename) {
+    var edit = inspectFreeLunchbox(profile, vault, flags, catalog, vaultFilename);
+    if (!edit.ok) throw Error(edit.reasons.join(" "));
+    var nextProfile = saveJSON.parse(saveJSON.stringify(profile));
+    var nextVault = saveJSON.parse(saveJSON.stringify(vault));
+    var reward = feverFreeRewards(nextProfile).find(function (entry) {
+      return exact(entry, "levelRequired") === 2n;
+    });
+    reward.claimedList.push(3);
+    nextVault.vault.LunchBoxesCount = edit.before.boxCount + 1;
+    nextVault.vault.LunchBoxesByType.push(0);
+    nextVault.vault.LunchBoxDeckNames.push("Normal");
+    return {vault:nextVault, profile:nextProfile, before:edit.before};
+  }
+
+  function verifyFreeLunchboxExport(originalProfile, originalVault, exportedProfile, exportedVault, flags, catalog, vaultFilename) {
+    var expected = prepareFreeLunchbox(originalProfile, originalVault, flags, catalog, vaultFilename);
+    var actualProfile = typeof exportedProfile === "string" ? saveJSON.parse(exportedProfile) : exportedProfile;
+    var actualVault = typeof exportedVault === "string" ? saveJSON.parse(exportedVault) : exportedVault;
+    if (saveJSON.stringify(actualProfile) !== saveJSON.stringify(expected.profile) ||
+        saveJSON.stringify(actualVault) !== saveJSON.stringify(expected.vault))
+      throw Error("Free lunchbox export verification failed. Both files must contain exactly the intended reward changes.");
+    return true;
+  }
+
   return {defaultOperation:DEFAULT_OPERATION, inspect:inspect, prepareProgress:prepareProgress,
-    prepareSellJunk:prepareSellJunk, planSellJunk:prepareSellJunk, verifyExport:verifyExport};
+    prepareSellJunk:prepareSellJunk, planSellJunk:prepareSellJunk, verifyExport:verifyExport,
+    inspectFreeLunchbox:inspectFreeLunchbox, prepareFreeLunchbox:prepareFreeLunchbox, verifyFreeLunchboxExport:verifyFreeLunchboxExport};
 })();

@@ -2,6 +2,8 @@
 "use strict";
 const assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http");
+const os=require("node:os");
+const {execFileSync}=require("node:child_process");
 const {chromium}=require("playwright");
 const root=path.resolve(__dirname,".."),artifacts=path.join(root,"test-artifacts");
 const exactJSON=new Function(fs.readFileSync(path.join(root,"js/save-json.js"),"utf8")+"\nreturn saveJSON;")();
@@ -227,7 +229,7 @@ async function reviewRewardSlots(page,vaultText) {
 async function selectOperation(page,operation){
   await page.locator("#season-operation").selectOption({label:operation.title});
   assert.equal((await page.locator("#season-operation option:checked").innerText()).trim(),operation.title);
-  assert.ok((await page.locator("label.season-confirm").innerText()).includes(operation.title+" is available in game."),"Acknowledgement must name the selected challenge");
+  assert.ok((await page.locator('label[for="season-context-confirm"]').innerText()).includes(operation.title+" is available in game."),"Acknowledgement must name the selected challenge");
 }
 async function expandedChallenges(page,width,profileText){
   const titles=(await page.locator("#season-operation option").allTextContents()).map(text=>text.trim()).filter(Boolean);
@@ -323,11 +325,55 @@ const exportUltraciteLevelUpDwellers=(page,files)=>exportUltraciteTargets(page,f
 const exportUltraciteScrapItems=(page,files)=>exportUltraciteTargets(page,files,feverScrap);
 const exportUltraciteSellJunk=(page,files)=>exportUltraciteTargets(page,files,feverSellJunk);
 
-async function ultraciteWriter(page,vaultText){
+async function loadUltraciteFreeLunchbox(page,{vault,profile,flags},vaultFilename="Vault4.sav"){
+  await inputVaultBytes(page,vaultFilename,vault);
+  await openSeason(page);
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await inputCompanionBytes(page,"flags","nvf.dat",flags);
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+}
+
+async function prepareUltraciteFreeLunchbox(page){
+  await page.locator("#season-lunchbox-confirm").check();
+  await page.locator("#season-lunchbox-prepare").click();
+  await page.locator("#season-lunchbox-download").waitFor();
+}
+
+async function exportUltraciteFreeLunchbox(page,files){
+  await loadUltraciteFreeLunchbox(page,files);
+  await prepareUltraciteFreeLunchbox(page);
+  const archive=await downloadBytes(page,page.locator("#season-lunchbox-download"),"ultracite-free-lunchbox.zip");
+  await unchangedFeverOriginals(page,files);
+  return archive;
+}
+
+function unzipLunchboxPair(bytes){
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),"fsse-season-lunchbox-"));
+  const archive=path.join(directory,"reward.zip");
+  try{
+    fs.writeFileSync(archive,bytes);
+    execFileSync("unzip",["-tq",archive],{stdio:"pipe"});
+    const names=execFileSync("unzip",["-Z1",archive],{encoding:"utf8"}).trim().split(/\r?\n/);
+    assert.deepEqual(names,["Vault4.sav","spd.dat"],"The export must contain exactly the two matching files");
+    const [vault,profile]=names.map(name=>execFileSync("unzip",["-p",archive,name]));
+    return {vault,profile};
+  }finally{
+    fs.rmSync(directory,{recursive:true,force:true});
+  }
+}
+
+async function noLunchboxExport(page,label){
+  assert.equal(await page.locator("#season-lunchbox-download").count(),0,label+": no stale download");
+  const confirm=page.locator("#season-lunchbox-confirm");
+  if(await confirm.count())assert.equal(await confirm.isChecked(),false,label+": acknowledgement cleared");
+  const prepare=page.locator("#season-lunchbox-prepare");
+  if(await prepare.count())assert.equal(await prepare.isDisabled(),true,label+": preparation disabled");
+}
+
+function feverModels(vaultText){
   const vaultModel=exactJSON.parse(vaultText);
   vaultModel.seasonId=feverEdition;
   vaultModel.vault.VaultMode="Normal";
-  const matchingVault=exactJSON.stringify(vaultModel);
   const profileModel={
     schemaVersion:2,currentSeason:feverEdition,saveTime:"__synthetic_spd_ticks__",currentLevel:1,currentTokens:0,
     allSeasonChallenges:feverCatalogs[feverEdition].challenges.map(definition=>{
@@ -343,6 +389,90 @@ async function ultraciteWriter(page,vaultText){
     seasonsData:{[feverEdition]:{maxRankAchieved:1,freeRewardsList:[],premiumRewardsList:[]}},
     syntheticPreservation:{integer:"__synthetic_large_integer__",decimal:"__synthetic_fraction__"}
   };
+  return {vaultModel,profileModel};
+}
+
+async function ultraciteFreeLunchbox(page,vaultText){
+  const {vaultModel,profileModel}=feverModels(vaultText);
+  Object.assign(vaultModel.vault,{
+    LunchBoxesCount:2,LunchBoxesByType:[1,3],LunchBoxDeckNames:["Normal","Normal"],
+    SeasonPassLunchboxClaims:{SeasonPassLunchboxClaims:[]}
+  });
+  profileModel.currentLevel=2;
+  profileModel.seasonsData[feverEdition].maxRankAchieved=2;
+  profileModel.seasonsData[feverEdition].freeRewardsList=[{levelRequired:1,claimedList:[1]},{levelRequired:2,claimedList:[0,2]}];
+  const vaultOriginal=exactJSON.stringify(vaultModel),profileOriginal=textWithExactNumbers(profileModel);
+  const files={
+    vault:Buffer.from(await encryptText(page,vaultOriginal)),
+    profile:Buffer.from(await encryptText(page,profileOriginal)),
+    flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
+  };
+  await loadUltraciteFreeLunchbox(page,files);
+  await noLunchboxExport(page,"the paired export requires explicit acknowledgement");
+  await prepareUltraciteFreeLunchbox(page);
+  await audit(page,"prepared free lunchbox pair");
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px free lunchbox pair preview");
+  await page.setViewportSize({width:1440,height:1000});
+
+  const matchedFiles=unzipLunchboxPair(await exportUltraciteFreeLunchbox(page,files));
+  const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
+  expectedVault.vault.LunchBoxesCount++;
+  expectedVault.vault.LunchBoxesByType.push(0);
+  expectedVault.vault.LunchBoxDeckNames.push("Normal");
+  expectedProfile.seasonsData[feverEdition].freeRewardsList[1].claimedList.push(3);
+  for(const [key,expected] of [["vault",expectedVault],["profile",expectedProfile]]){
+    const encrypted=matchedFiles[key].toString("utf8");
+    assert.match(encrypted,/^[A-Za-z0-9+/]+={0,2}$/,"Archive entries must remain encrypted");
+    assert.equal(canonical(await decryptedText(page,encrypted)),exactJSON.stringify(expected),"The paired export must preserve all other fields and exact numeric values");
+  }
+
+  await loadUltraciteFreeLunchbox(page,{...matchedFiles,flags:files.flags});
+  await noLunchboxExport(page,"re-importing the matched pair blocks a duplicate grant");
+  assert.equal(await page.locator("#season-lunchbox-confirm").isDisabled(),true);
+  await page.getByText(/already been claimed in Vault4/).waitFor();
+  await loadUltraciteFreeLunchbox(page,files,"Vault3.sav");
+  await noLunchboxExport(page,"the paired export only supports Vault4");
+  await page.getByText("Preparation unavailable. Editing requires the matching Experimental Vault4.sav.",{exact:true}).waitFor();
+
+  await loadUltraciteFreeLunchbox(page,files);
+  await prepareUltraciteFreeLunchbox(page);
+  await inputCompanion(page,"flags","nvf-premium.dat",JSON.stringify({season:{id:feverEdition,type:1}}));
+  await noLunchboxExport(page,"replacing flags with Premium clears the preview");
+  await inputCompanionBytes(page,"flags","nvf.dat",files.flags);
+  await noLunchboxExport(page,"restoring the matched flags requires a new acknowledgement");
+  await prepareUltraciteFreeLunchbox(page);
+  await page.locator("#vault-tab").click();
+  const caps=page.getByLabel("Caps",{exact:true}).first();
+  await caps.fill("1234");
+  await caps.press("Tab");
+  await page.waitForFunction(()=>angular.element(document.body).scope().save.vault.storage.resources.Nuka===1234);
+  await openSeason(page);
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  await noLunchboxExport(page,"changing the working vault clears the preview");
+  await page.locator("#changes-tab").click();
+  await page.locator("#session-undo").click();
+  await openSeason(page);
+  await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
+  await noLunchboxExport(page,"undo does not restore a stale acknowledgement");
+
+  const originalId="UltraciteFever";
+  vaultModel.seasonId=originalId;
+  profileModel.currentSeason=originalId;
+  profileModel.seasonsData={[originalId]:profileModel.seasonsData[feverEdition]};
+  await loadUltraciteFreeLunchbox(page,{
+    vault:Buffer.from(await encryptText(page,exactJSON.stringify(vaultModel))),
+    profile:Buffer.from(await encryptText(page,textWithExactNumbers(profileModel))),
+    flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:originalId,type:0}})))
+  });
+  await noLunchboxExport(page,"the original Ultracite Fever edition stays read-only");
+  assert.equal(await page.locator("#season-lunchbox-confirm").count(),0);
+  console.log("PASS Ultracite Fever rank-2 free lunchbox matched ZIP, exact originals and counters, duplicate prevention, stale preview invalidation and unsupported contexts");
+}
+
+async function ultraciteWriter(page,vaultText){
+  const {vaultModel,profileModel}=feverModels(vaultText);
+  const matchingVault=exactJSON.stringify(vaultModel);
   const profileText=textWithExactNumbers(profileModel);
   const flagsText=textWithExactNumbers({season:{id:feverEdition,type:0},big:"__synthetic_large_integer__"});
   const vault=Buffer.from(await encryptText(page,matchingVault));
@@ -664,6 +794,7 @@ async function main(){
       if(width===1440){
         await ultraciteReader(page,vaultText,profileText,flagsText);
         await ultraciteWriter(page,vaultText);
+        await ultraciteFreeLunchbox(page,vaultText);
       }
       assert.deepEqual(errors,[],width+"px browser errors");
       assert.deepEqual(dialogs,expectedDialogs,width+"px unexpected blocking dialogs");
@@ -676,5 +807,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteFreeLunchbox};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
