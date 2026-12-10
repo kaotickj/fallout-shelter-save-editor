@@ -32,8 +32,9 @@ not have partial progress counters in this file. Their saved pending and
 claimed states are still shown. The original run is read-only. The rerun
 also supports the qualified [Build rooms](#ultracite-fever-build-rooms),
 [Upgrade rooms](#ultracite-fever-upgrade-rooms),
-[Level up dwellers](#ultracite-fever-level-up-dwellers), and
-[Scrap weapons or outfits](#ultracite-fever-scrap-weapons-or-outfits) adjustments.
+[Level up dwellers](#ultracite-fever-level-up-dwellers),
+[Scrap weapons or outfits](#ultracite-fever-scrap-weapons-or-outfits), and
+[Sell Junk](#ultracite-fever-sell-junk) adjustments.
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -168,6 +169,30 @@ rank 1 to rank 2. Both claims persisted through a cold restart and a second
 **Save & Exit**. The downloads changed only `currentNumberItems` for **Scrap
 weapons or outfits**. All three original-file downloads matched the inputs
 byte for byte.
+
+### Ultracite Fever Sell Junk
+
+Select **Sell Junk** in the same qualified `UltraciteFever_27_03` rerun
+context. The challenge unlocks on day 14 and requires a saved counter of
+exactly **0 of 50**. **Leave one junk sale remaining** sets
+`UC_SellJunk` → `r1` → `currentItems` to **49**. Sell one stored junk item in
+the game. **Set progress to the completion target** sets the counter to
+**50**. Check the pending challenge on the next fresh launch and collect its
+reward in the game.
+
+Both Chromium downloads used the same game-written 0-of-50 baseline. The
+Steam test enabled the built-in rerun in an isolated game copy and used a
+process-local date after the day-14 unlock.
+
+| Downloaded counter | Offline Steam result before claiming |
+| --- | --- |
+| 49 | Selling one Alarm Clock for two Caps brought the challenge to 50 and made the reward claimable. The Toy Car stayed in storage. |
+| 50 | The reward was claimable on fresh load, with both junk items intact. |
+
+Each native claim awarded three tokens and advanced the seasonal profile from
+rank 1 to rank 2. Both claims persisted through a cold restart and a second
+**Save & Exit**. The downloads changed only `currentItems` for **Sell Junk**,
+and all three original-file downloads matched the inputs byte for byte.
 
 ### Install and verify
 

@@ -26,7 +26,8 @@ const feverBuild={id:"UC_BuildRooms",title:"Build rooms",counter:"acceptedRoom",
 const feverUpgrade={id:"UC_UpgradeRooms",title:"Upgrade rooms",counter:"acceptedRoom",start:2,goal:5,oneAway:"Leave one room upgrade remaining"};
 const feverLevelUp={id:"UC_LevelUpDwellers",title:"Level up dwellers",counter:"currentDwellers",start:3,goal:100,oneAway:"Leave one dweller level-up remaining"};
 const feverScrap={id:"UC_ScrapWeaponsOrOutfits",title:"Scrap weapons or outfits",counter:"currentNumberItems",start:0,goal:25,oneAway:"Leave one scrap remaining"};
-const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap];
+const feverSellJunk={id:"UC_SellJunk",title:"Sell Junk",counter:"currentItems",start:0,goal:50,oneAway:"Leave one junk sale remaining"};
+const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap,feverSellJunk];
 const feverCatalogs=new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8")+
   "\nreturn ultraciteSeasonCatalogs;")();
 const numericTokens={
@@ -320,6 +321,7 @@ const exportUltraciteBuildRooms=(page,files)=>exportUltraciteTargets(page,files,
 const exportUltraciteUpgradeRooms=(page,files)=>exportUltraciteTargets(page,files,feverUpgrade);
 const exportUltraciteLevelUpDwellers=(page,files)=>exportUltraciteTargets(page,files,feverLevelUp);
 const exportUltraciteScrapItems=(page,files)=>exportUltraciteTargets(page,files,feverScrap);
+const exportUltraciteSellJunk=(page,files)=>exportUltraciteTargets(page,files,feverSellJunk);
 
 async function ultraciteWriter(page,vaultText){
   const vaultModel=exactJSON.parse(vaultText);
@@ -418,6 +420,35 @@ async function ultraciteWriter(page,vaultText){
   await blocked(page,"switching challenges requires fresh acknowledgement",feverLevelUp);
   assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified scrap counter does not block Level up dwellers");
 
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await selectOperation(page,feverScrap);
+  await prepare(page,25,feverScrap);
+  await selectOperation(page,feverSellJunk);
+  await blocked(page,"switching to Sell Junk invalidates the Scrap weapons or outfits preview",feverSellJunk);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverSellJunk.id,
+    "the shared Sell Junk label resolves to the Fever objective");
+  await prepare(page,49,feverSellJunk);
+  await selectOperation(page,feverScrap);
+  await blocked(page,"switching from Sell Junk invalidates its preview",feverScrap);
+  await selectOperation(page,feverSellJunk);
+  await blocked(page,"switching back requires fresh Sell Junk acknowledgement",feverSellJunk);
+  const sellJunk=await exportFeverTargets(page,profile,feverSellJunk);
+  assert.equal(sellJunk.oneAway.equals(sellJunk.completion),false);
+  await unchangedFeverOriginals(page,files);
+
+  await inputCompanion(page,"flags","nvf-enclave.dat",JSON.stringify({season:{id:season,type:0}}));
+  await blocked(page,"Enclave flags invalidate the Fever Sell Junk preview",feverSellJunk);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true,"Free flags still need the matching season");
+  await inputCompanionBytes(page,"flags","nvf.dat",flags);
+  await blocked(page,"matching flags require fresh Sell Junk acknowledgement",feverSellJunk);
+  await prepare(page,50,feverSellJunk);
+  await inputCompanion(page,"profile","spd-unqualified-sell-start.dat",changedProfile(profileText,1,feverSellJunk));
+  await blocked(page,"a nonzero Sell Junk counter invalidates the preview",feverSellJunk);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await selectOperation(page,feverScrap);
+  await blocked(page,"switching challenges requires fresh acknowledgement",feverScrap);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Sell Junk counter does not block Scrap weapons or outfits");
+
   const originalId="UltraciteFever";
   vaultModel.seasonId=originalId;
   profileModel.currentSeason=originalId;
@@ -429,7 +460,7 @@ async function ultraciteWriter(page,vaultText){
   await page.locator("#season-read-only").waitFor();
   assert.equal(await page.locator(".season-edit").count(),0,"even a complete matching original Fever save stays read-only");
   await noExport(page,"original Fever has no export");
-  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5, Level up dwellers 99/100 and Scrap weapons or outfits 24/25 exports, immutable originals, context guards and stale preview invalidation");
+  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5, Level up dwellers 99/100, Scrap weapons or outfits 24/25 and Sell Junk 49/50 exports, immutable originals, context guards and stale preview invalidation");
 }
 
 async function ultraciteReader(page, vaultText, profileText, flagsText) {
@@ -645,5 +676,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
