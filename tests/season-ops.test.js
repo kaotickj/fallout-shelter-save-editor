@@ -394,11 +394,13 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   const wastelandId = "UC_LevelUpInWasteland";
   const scrapId = "UC_ScrapWeaponsOrOutfits";
   const craftId = "UC_CraftWeapons";
+  const sellId = "UC_SellJunk";
   const edits = [
     {id:buildId, title:"Build rooms", counter:"acceptedRoom", start:2, oneAway:29, completion:30},
     {id:upgradeId, title:"Upgrade rooms", counter:"acceptedRoom", start:2, oneAway:4, completion:5},
     {id:levelUpId, title:"Level up dwellers", counter:"currentDwellers", start:3, oneAway:99, completion:100},
-    {id:scrapId, title:"Scrap weapons or outfits", counter:"currentNumberItems", start:0, oneAway:24, completion:25}
+    {id:scrapId, title:"Scrap weapons or outfits", counter:"currentNumberItems", start:0, oneAway:24, completion:25},
+    {id:sellId, title:"Sell Junk", counter:"currentItems", start:0, oneAway:49, completion:50}
   ];
   const catalog = catalogs[seasonId];
   const challenge = (profile, objectiveId) => profile.allSeasonChallenges.find(row => row.objectiveID === objectiveId);
@@ -486,6 +488,19 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   assert.throws(() => prepare(state, 99, "Enclave_LevelUpDwellers", catalog), /qualified Enclave_26_10 catalog/);
   assert.throws(() => prepare(state, 49, "Enclave_ScrapItems", catalog), /qualified Enclave_26_10 catalog/);
   assert.throws(() => prepare(state, 50, scrapId), /targets 24 and 25/);
+  assert.equal(inspect(state, "Enclave_SellJunk").edit.operationId, buildId);
+  assert.throws(() => prepare(state, 49, "Enclave_SellJunk", enclave), /seasonal profile must name Enclave_26_10/);
+
+  const foreignSell = fixture();
+  challenge(foreignSell.profile, sellId).objectiveID = "Enclave_SellJunk";
+  assert.equal(inspect(foreignSell, sellId).edit.ok, false);
+  assert.throws(() => prepare(foreignSell, 49, sellId), /unknown challenge ID: Enclave_SellJunk/);
+
+  const nonzeroSell = fixture();
+  challenge(nonzeroSell.profile, sellId).requirements[0].currentItems = 1;
+  assert.equal(inspect(nonzeroSell, sellId).edit.ok, false);
+  assert.equal(inspect(nonzeroSell, scrapId).edit.ok, true);
+  assert.throws(() => prepare(nonzeroSell, 49, sellId), /counter of exactly 0/);
 
   const wrongDwellerCounter = codec.parse(prepare(state, 99, levelUpId).text);
   challenge(wrongDwellerCounter, wastelandId).requirements[0].currentDwellers = 99;
@@ -558,7 +573,7 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     assert.deepEqual(inspect(legacy, objectiveId).edit.options, []);
     assert.throws(() => prepare(legacy, oneAway, objectiveId, catalogs.UltraciteFever), /qualified UltraciteFever_27_03 catalog/);
   }
-  return "PASS: exact Ultracite Fever Build Rooms, Upgrade Rooms, Level Up Dwellers, and Scrap Weapons or Outfits exports, independent qualifications, slot and season guards, and read-only original season";
+  return "PASS: exact targets for five Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
 }
 
 if (typeof module !== "undefined" && require.main === module) {

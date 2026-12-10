@@ -23,7 +23,9 @@ var seasonOps = (function () {
     {id:"UC_LevelUpDwellers", seasonId:FEVER, title:"Level up dwellers", className:"RequirementLevelUpDwellers", counter:"currentDwellers", start:3, target:100,
       oneAway:"Leave one dweller level-up remaining", action:"Collect one available dweller level in the vault."},
     {id:"UC_ScrapWeaponsOrOutfits", seasonId:FEVER, title:"Scrap weapons or outfits", className:"RequirementScrapItem", counter:"currentNumberItems", start:0, target:25,
-      oneAway:"Leave one scrap remaining", action:"Scrap one weapon or outfit. Make space in storage first."}
+      oneAway:"Leave one scrap remaining", action:"Scrap one weapon or outfit. Make space in storage first."},
+    {id:"UC_SellJunk", seasonId:FEVER, title:"Sell Junk", className:"RequirementSellItems", counter:"currentItems", start:0, target:50,
+      oneAway:"Leave one junk sale remaining", action:"Sell one junk item from storage."}
   ];
   var DEFAULT_OPERATION = operations[0].id;
   function operationFor(id) {
