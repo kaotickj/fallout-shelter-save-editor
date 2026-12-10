@@ -576,6 +576,130 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   return "PASS: exact targets for five Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
 }
 
+function runFreeLunchboxTests(ops, catalogs, codec, assert) {
+  const seasonId = "UltraciteFever_27_03";
+  const catalog = catalogs[seasonId];
+  const clone = value => codec.parse(codec.stringify(value));
+  const rewards = profile => profile.seasonsData[seasonId].freeRewardsList;
+  const reward = profile => rewards(profile).find(record => record.levelRequired === 2);
+
+  function fixture(types = [], slots = []) {
+    const profile = codec.parse('{"saveTime":638000000000123456,"unknown":[9007199254740993,0.123456789012345678901]}');
+    Object.assign(profile, {
+      schemaVersion:2, currentSeason:seasonId, currentLevel:2, currentTokens:2,
+      completed:[], claimed:[], allSeasonChallenges:[],
+      seasonsData:{[seasonId]:{
+        freeRewardsList:[{levelRequired:3, claimedList:[]}, {levelRequired:2, claimedList:slots.slice()}],
+        premiumRewardsList:[{levelRequired:2, claimedList:[0]}]
+      }}
+    });
+    const vault = codec.parse('{"timeMgr":{"timeSaveDate":638000000000000011},"futureField":{"exact":9007199254740995,"decimal":1.000000000000000001}}');
+    Object.assign(vault, {appVersion:" 2.7.0 ", seasonId, vault:{
+      VaultMode:"Normal", LunchBoxesCount:types.length, LunchBoxesByType:types.slice(), LunchBoxDeckNames:types.map(() => "Normal"),
+      SeasonPassLunchboxClaims:{SeasonPassLunchboxClaims:[]}
+    }});
+    return {profile, vault, flags:{season:{id:seasonId, type:0}}, filename:"Vault4.sav", catalog};
+  }
+
+  const inspect = ({profile, vault, flags, catalog, filename}) => ops.inspectFreeLunchbox(profile, vault, flags, catalog, filename);
+  const prepare = ({profile, vault, flags, catalog, filename}) => ops.prepareFreeLunchbox(profile, vault, flags, catalog, filename);
+  const verify = ({profile, vault, flags, catalog, filename}, exported) =>
+    ops.verifyFreeLunchboxExport(profile, vault, exported.profile, exported.vault, flags, catalog, filename);
+  const originals = ({profile, vault, flags}) => [profile, vault, flags].map(value => codec.stringify(value));
+
+  for (const [types, slots] of [[[], []], [[3, 0, 2, 1], [2, 0, 1]]]) {
+    const state = fixture(types, slots);
+    const before = {boxCount:types.length, claimedSlots:slots};
+    const original = originals(state);
+    assert.deepEqual(inspect(state), {ok:true, reasons:[], before});
+    const next = prepare(state);
+    assert.deepEqual(next.before, before);
+    const expected = {profile:clone(state.profile), vault:clone(state.vault)};
+    reward(expected.profile).claimedList = [...slots, 3];
+    expected.vault.vault.LunchBoxesCount = types.length + 1;
+    expected.vault.vault.LunchBoxesByType = [...types, 0];
+    expected.vault.vault.LunchBoxDeckNames = Array(types.length + 1).fill("Normal");
+    assert.equal(codec.stringify(next.profile), codec.stringify(expected.profile));
+    assert.equal(codec.stringify(next.vault), codec.stringify(expected.vault));
+    assert.equal(verify(state, next), true);
+    assert.equal(verify(state, {profile:codec.stringify(next.profile), vault:codec.stringify(next.vault)}), true);
+    assert.throws(() => verify(state, {...next, profile:state.profile}), /exactly the intended reward changes/);
+    assert.throws(() => verify(state, {...next, vault:state.vault}), /exactly the intended reward changes/);
+    assert.throws(() => prepare({...state, profile:next.profile, vault:next.vault}), /already been claimed in Vault4/);
+    assert.deepEqual(originals(state), original);
+  }
+
+  const state = fixture();
+  const next = prepare(state);
+  for (const edit of [
+    result => { result.profile.currentTokens++; },
+    result => { reward(result.profile).claimedList[0] = 2; },
+    result => { result.vault.vault.LunchBoxesCount++; },
+    result => { result.vault.vault.LunchBoxesByType[0] = 1; },
+    result => { result.vault.vault.LunchBoxDeckNames[0] = "Special"; },
+    result => { result.vault.vault.SeasonPassLunchboxClaims.SeasonPassLunchboxClaims.push(3); },
+    result => { codec.setInteger(result.vault.timeMgr, "timeSaveDate", 638000000000000012n); }
+  ]) {
+    const tampered = {profile:clone(next.profile), vault:clone(next.vault)};
+    edit(tampered);
+    assert.throws(() => verify(state, tampered), /exactly the intended reward changes/);
+  }
+
+  for (const [edit, expected] of [
+    [state => { state.catalog = catalogs.UltraciteFever; }, /qualified.*catalog entry/],
+    [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[0].valueString = "petcarrier"; }, /qualified.*catalog entry/],
+    [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free.push(state.catalog.rewards.free[0]); }, /qualified.*catalog entry/],
+    [state => { state.profile.schemaVersion = 1; }, /schema 2/],
+    [state => { state.profile.currentSeason = "UltraciteFever"; }, /schema 2/],
+    [state => { state.profile.currentLevel = 1; }, /earned rank 2/],
+    [state => { state.profile.currentLevel = 3; }, /earned rank 2/],
+    [state => { state.profile.currentLevel = "2"; }, /earned rank 2/],
+    [state => { state.profile.saveTime = 0; }, /positive saveTime/],
+    [state => { state.vault.appVersion = "2.8.0"; }, /appVersion 2.7.0/],
+    [state => { state.vault.vault.VaultMode = "Survival"; }, /Experimental Vault4.sav/],
+    [state => { state.vault.vault.seasonId = "UltraciteFever"; }, /conflicting season IDs/],
+    [state => { state.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
+    [state => { state.filename = "Vault4.sav.bkp"; }, /Experimental Vault4.sav/],
+    [state => { state.vault.timeMgr.timeSaveDate = 0; }, /positive timeSaveDate/],
+    [state => { state.flags.season.id = "UltraciteFever"; }, /flags must identify/],
+    [state => { state.flags.season.type = 1; }, /with type 0/],
+    [state => { state.flags = null; }, /matching nvf/],
+    [state => { rewards(state.profile).pop(); }, /one supported rank 2 Free reward record/],
+    [state => { rewards(state.profile).push(reward(state.profile)); }, /one supported rank 2 Free reward record/],
+    [state => { reward(state.profile).extra = true; }, /one supported rank 2 Free reward record/],
+    [state => { reward(state.profile).claimedList = [0, 0]; }, /invalid or duplicate claim slot/],
+    [state => { reward(state.profile).claimedList = ["1"]; }, /invalid or duplicate claim slot/],
+    [state => { reward(state.profile).claimedList = [-0]; }, /invalid or duplicate claim slot/],
+    [state => { reward(state.profile).claimedList = [4]; }, /invalid or duplicate claim slot/],
+    [state => { reward(state.profile).claimedList = [3]; }, /already been claimed/],
+    [state => { state.vault.vault.LunchBoxesCount = 2; }, /aligned ordinary lunchbox count/],
+    [state => { state.vault.vault.LunchBoxesCount = 2147483647; }, /aligned ordinary lunchbox count/],
+    [state => { state.vault.vault.LunchBoxesByType = [4]; }, /ordinary box types/],
+    [state => { state.vault.vault.LunchBoxDeckNames = ["Special"]; }, /Normal decks/],
+    [state => { delete state.vault.vault.LunchBoxDeckNames; }, /aligned ordinary lunchbox count/],
+    [state => { state.vault.vault.SeasonPassLunchboxClaims.SeasonPassLunchboxClaims.push(3); }, /empty seasonal lunchbox claim record/],
+    [state => { state.vault.vault.SeasonPassLunchboxClaims = []; }, /empty seasonal lunchbox claim record/]
+  ]) {
+    const blocked = fixture([0]);
+    edit(blocked);
+    const before = originals(blocked);
+    const view = inspect(blocked);
+    assert.equal(view.ok, false);
+    assert.equal(view.before, null);
+    assert.match(view.reasons.join(" "), expected);
+    assert.throws(() => prepare(blocked), expected);
+    assert.deepEqual(originals(blocked), before);
+  }
+
+  const exportedRank = fixture();
+  exportedRank.profile = codec.parse(codec.stringify(exportedRank.profile).replace('"currentLevel":2', '"currentLevel":2.0'));
+  assert.throws(() => prepare(exportedRank), /earned rank 2/);
+  const exportedTypes = fixture([0]);
+  exportedTypes.vault = codec.parse(codec.stringify(exportedTypes.vault).replace('"LunchBoxesByType":[0]', '"LunchBoxesByType":[0.0]'));
+  assert.throws(() => prepare(exportedTypes), /ordinary box types/);
+  return "PASS: exact paired Free lunchbox reward exports, slot claims, ordinary queue guards, and immutable originals";
+}
+
 if (typeof module !== "undefined" && require.main === module) {
   var fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), root = path.join(__dirname, "..");
   function load(file, name) { return new Function(fs.readFileSync(path.join(root, file), "utf8") + "\nreturn " + name + ";")(); }
@@ -583,5 +707,7 @@ if (typeof module !== "undefined" && require.main === module) {
   var ops = new Function("saveJSON", fs.readFileSync(path.join(root, "js/season-ops.js"), "utf8") + "\nreturn seasonOps;")(codec);
   var enclave = load("js/season-catalog.js", "seasonCatalog");
   console.log(runSeasonTests(ops, enclave, codec, assert));
-  console.log(runFeverEditTests(ops, enclave, load("js/ultracite-season-catalog.js", "ultraciteSeasonCatalogs"), codec, assert));
+  var catalogs = load("js/ultracite-season-catalog.js", "ultraciteSeasonCatalogs");
+  console.log(runFeverEditTests(ops, enclave, catalogs, codec, assert));
+  console.log(runFreeLunchboxTests(ops, catalogs, codec, assert));
 }

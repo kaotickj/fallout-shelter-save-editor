@@ -14,7 +14,7 @@ The reader distinguishes **Claimed**, **Ready to claim**, and saved progress. Pe
 
 The power-within-one-minute challenge has no saved rolling accumulator. Its target and recorded status can be shown, but its current live progress cannot be reconstructed. Unsupported seasons and inconsistent records are shown as unknown or diagnostic information, not joined silently to the known season.
 
-Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The viewer does not verify purchases or grant items.
+Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The Ultracite Fever rerun has one [guarded Free reward export](#ultracite-fever-rank-2-free-lunchbox).
 
 ## Ultracite Fever
 
@@ -45,6 +45,35 @@ to 2 of 30, which Chromium read from the next game-written profile. The game
 had recorded no pass claims, so synthetic profiles covered positive slot
 claim badges. Both original companion downloads matched the imported files
 byte for byte.
+
+### Ultracite Fever rank-2 Free lunchbox
+
+Open matching `Vault4.sav`, `spd.dat`, and Free `nvf.dat` copies saved together
+after **Save & Exit** in Fallout Shelter 2.7.0, Steam build 25639016. This
+operation supports unclaimed rank-2 Free lunchboxes in Experimental Vault 4
+for `UltraciteFever_27_03`. Use the imported vault without other pending edits.
+
+In **Seasonal → Pass rewards**, confirm the context and choose **Prepare
+lunchbox claim**. The preview shows one additional regular unopened lunchbox
+and the Vault 4 claim. **Download paired files** produces a ZIP containing
+encrypted `Vault4.sav` and `spd.dat`. Each file is checked after encryption
+against its intended changes. The editor retains the imported files and
+blocks an already recorded Vault 4 claim.
+
+Keep the game closed while installing both files from the same archive and
+keep the matching original `nvf.dat`. Back up the entire original set,
+including game backup files, before replacing anything. Use a fresh game
+process to check the vault's unopened box count and the claimed reward tile.
+If a check fails, close the game and restore the complete original set.
+
+A Chromium download from a clean rank-2 baseline loaded on offline Steam
+build 25639016. The test enabled the built-in rerun in an isolated game copy
+and used a process-local date within the season. Vault 4 showed exactly one
+unopened regular lunchbox and the rank-2 Free reward was already checked.
+Clicking the reward on the first launch and again after a cold restart
+awarded no second box. Both **Save & Exit** checks kept one lunchbox and one
+Vault 4 claim. All other reward rows and the original `nvf.dat` matched the
+baseline.
 
 ## Guarded challenge adjustments
 

@@ -24,7 +24,54 @@ var seasonFiles = (function () {
     if (kind !== "profile" && kind !== "flags") throw Error("Unknown companion file role.");
     return data;
   }
-  return {decode: decode, encode: encode, validate: validate};
+  function claimArchive(vault, profile) {
+    // ZIP with two stored entries. Both payloads are already encrypted.
+    var encoder = new TextEncoder(), table = new Uint32Array(256);
+    for (var index = 0; index < table.length; index++) {
+      var value = index;
+      for (var bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0);
+      table[index] = value;
+    }
+    var body = [], directory = [], bodySize = 0, directorySize = 0;
+    [["Vault4.sav", vault], ["spd.dat", profile]].forEach(function (file) {
+      var name = encoder.encode(file[0]), data = encoder.encode(file[1]), crc = 0xffffffff;
+      for (var offset = 0; offset < data.length; offset++) crc = (crc >>> 8) ^ table[(crc ^ data[offset]) & 255];
+      crc ^= 0xffffffff;
+
+      var local = new DataView(new ArrayBuffer(30));
+      local.setUint32(0, 0x04034b50, true); // Local file header
+      local.setUint16(4, 20, true);
+      local.setUint16(12, 33, true); // DOS date, January 1, 1980
+      local.setUint32(14, crc, true);
+      local.setUint32(18, data.length, true);
+      local.setUint32(22, data.length, true);
+      local.setUint16(26, name.length, true);
+      body.push(local.buffer, name, data);
+
+      var central = new DataView(new ArrayBuffer(46));
+      central.setUint32(0, 0x02014b50, true); // Central directory file header
+      central.setUint16(4, 20, true);
+      central.setUint16(6, 20, true);
+      central.setUint16(14, 33, true);
+      central.setUint32(16, crc, true);
+      central.setUint32(20, data.length, true);
+      central.setUint32(24, data.length, true);
+      central.setUint16(28, name.length, true);
+      central.setUint32(42, bodySize, true);
+      directory.push(central.buffer, name);
+
+      bodySize += local.byteLength + name.length + data.length;
+      directorySize += central.byteLength + name.length;
+    });
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); // End of central directory
+    end.setUint16(8, 2, true);
+    end.setUint16(10, 2, true);
+    end.setUint32(12, directorySize, true);
+    end.setUint32(16, bodySize, true);
+    return new Blob(body.concat(directory, end.buffer), {type: "application/zip"});
+  }
+  return {decode: decode, encode: encode, validate: validate, claimArchive: claimArchive};
 })();
 
 app.directive("seasonFile", function () {
@@ -58,11 +105,12 @@ app.controller("seasonController", function ($scope) {
   var profile = null, flags = null, sequence = {profile: 0, flags: 0};
   var accepted = {profile: null, flags: null};
   var readerCatalogs = Object.values(ultraciteSeasonCatalogs);
+  var lunchboxCatalog = ultraciteSeasonCatalogs.UltraciteFever_27_03;
   var questTitles = new Map(missionCatalog.map(function (quest) { return [quest.id, quest.title]; }));
   $scope.season = {
     view: "Challenges", search: "", statusFilter: "", acknowledged: false, operationId: seasonOps.defaultOperation,
     files: {profile: "", flags: ""}, loading: {profile: false, flags: false},
-    preview: null, status: "[READY] Open spd.dat to read your seasonal progress."
+    preview: null, lunchbox: {acknowledged: false, preview: null}, status: "[READY] Open spd.dat to read your seasonal progress."
   };
   $scope.seasonViews = ["Challenges", "Quest diagnostics", "Pass rewards"];
   $scope.seasonStatuses = ["In progress", "Ready to claim", "Claimed", "Not recorded", "Unknown", "Catalog"];
@@ -70,8 +118,21 @@ app.controller("seasonController", function ($scope) {
   function resetChange() {
     $scope.season.preview = null;
     $scope.season.acknowledged = false;
+    resetLunchbox();
+  }
+  function resetLunchbox() {
+    $scope.season.lunchbox.preview = null;
+    $scope.season.lunchbox.acknowledged = false;
   }
   function vaultContext() { return $scope.fileName && $scope.save ? $scope.save : null; }
+  function refreshLunchbox() {
+    var report = seasonOps.inspectFreeLunchbox(profile, vaultContext(), flags, lunchboxCatalog, $scope.fileName);
+    if (report.ok && ($scope.session?.dirty || $scope.session?.error)) {
+      report.ok = false;
+      report.reasons = ["Restore or reopen the original vault before preparing the paired export."];
+    }
+    $scope.seasonLunchboxReport = report;
+  }
   function refresh() {
     try {
       $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog,
@@ -82,6 +143,7 @@ app.controller("seasonController", function ($scope) {
       $scope.seasonReport.issues.push("Could not inspect this profile: " + error.message);
       $scope.season.status = "[BLOCKED] " + error.message;
     }
+    refreshLunchbox();
   }
   $scope.refreshSeason = refresh;
   $scope.seasonQuestTitle = function (id) { return questTitles.get(id) || id; };
@@ -198,9 +260,48 @@ app.controller("seasonController", function ($scope) {
       $scope.season.status = "[EXPORT READY] spd-edited.dat contains the verified " + plan.diff.before + " to " + target + " change. Follow the installation steps below.";
     } catch (error) { $scope.season.status = "[BLOCKED] " + error.message; }
   };
+  function prepareLunchbox() {
+    if ($scope.session?.loading || $scope.season.loading.profile || $scope.season.loading.flags)
+      throw Error("Wait for the selected files to finish loading.");
+    if (!$scope.season.lunchbox.acknowledged) throw Error("Confirm the conditions for this pass reward first.");
+    var vault = vaultContext();
+    var original = $scope.sessionOriginalVaultJSON && $scope.sessionOriginalVaultJSON();
+    if (!original || saveJSON.stringify(vault) !== original)
+      throw Error("Restore or reopen the original vault before preparing the paired export.");
+    return seasonOps.prepareFreeLunchbox(profile, vault, flags, lunchboxCatalog, $scope.fileName);
+  }
+  $scope.prepareSeasonLunchbox = function () {
+    try {
+      var plan = prepareLunchbox();
+      $scope.season.lunchbox.preview = {before: plan.before.boxCount, after: plan.before.boxCount + 1};
+      $scope.season.status = "[PREPARED] Review the lunchbox and Vault 4 claim before downloading the pair.";
+    } catch (error) {
+      $scope.season.lunchbox.preview = null;
+      $scope.season.status = "[BLOCKED] " + error.message;
+    }
+  };
+  $scope.downloadSeasonLunchbox = function () {
+    try {
+      if (!$scope.season.lunchbox.preview) throw Error("Prepare the pass reward first.");
+      var plan = prepareLunchbox();
+      var vault = seasonFiles.encode(plan.vault), progress = seasonFiles.encode(plan.profile);
+      seasonOps.verifyFreeLunchboxExport(profile, vaultContext(), seasonFiles.decode(progress), decodeVault(vault),
+        flags, lunchboxCatalog, $scope.fileName);
+      saveAs(seasonFiles.claimArchive(vault, progress), "ultracite-free-lunchbox.zip");
+      window.dispatchEvent(new window.CustomEvent("terminal:export"));
+      $scope.season.status = "[EXPORT READY] Install both files from the same archive with the game closed.";
+    } catch (error) { $scope.season.status = "[BLOCKED] " + error.message; }
+  };
+  $scope.discardSeasonLunchbox = function () {
+    resetLunchbox();
+    $scope.season.status = "[READY] Prepared pass reward discarded.";
+  };
   $scope.$watch("save", function () { resetChange(); refresh(); });
   $scope.$watch("section", function (section) { if (section === "seasonal") refresh(); });
   $scope.$watch("season.acknowledged", function (checked) { if (!checked) $scope.season.preview = null; });
+  $scope.$watch("session.revision", function () { resetLunchbox(); refreshLunchbox(); });
+  $scope.$watch("session.error", function () { resetLunchbox(); refreshLunchbox(); });
+  $scope.$watch("season.lunchbox.acknowledged", function (checked) { if (!checked) $scope.season.lunchbox.preview = null; });
   if ($scope.$on) $scope.$on("session:input-start", function () { resetChange(); refresh(); });
   if ($scope.registerSeasonSession) $scope.registerSeasonSession({replace: function (decoded, records) {
     ++sequence.profile; ++sequence.flags;

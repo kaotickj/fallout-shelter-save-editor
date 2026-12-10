@@ -148,10 +148,11 @@ public final class MainActivity extends Activity {
             return start(filename, true);
         }
         private boolean start(String filename, boolean binary) {
-            if (pending || payload!=null || binaryPayload!=null || filename==null || !filename.matches("(?i).{1,200}\\.(sav|dat|json|csv|bkp)")) return false;
+            boolean claimArchive=binary && "ultracite-free-lunchbox.zip".equals(filename);
+            if (pending || payload!=null || binaryPayload!=null || filename==null || (!claimArchive && !filename.matches("(?i).{1,200}\\.(sav|dat|json|csv|bkp)"))) return false;
             name=filename.replaceAll("[/\\\\\\p{Cntrl}]", "_");
             String lower=name.toLowerCase(java.util.Locale.ROOT);
-            mime=lower.endsWith(".json")?"application/json":lower.endsWith(".csv")?"text/csv":"application/octet-stream";
+            mime=claimArchive?"application/zip":lower.endsWith(".json")?"application/json":lower.endsWith(".csv")?"text/csv":"application/octet-stream";
             if (binary) binaryPayload=new ByteArrayOutputStream();
             else payload=new StringBuilder();
             binaryEnded=false;
