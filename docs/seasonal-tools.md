@@ -14,7 +14,7 @@ The reader distinguishes **Claimed**, **Ready to claim**, and saved progress. Pe
 
 The power-within-one-minute challenge has no saved rolling accumulator. Its target and recorded status can be shown, but its current live progress cannot be reconstructed. Unsupported seasons and inconsistent records are shown as unknown or diagnostic information, not joined silently to the known season.
 
-Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. The Ultracite Fever rerun supports guarded Free exports for the [rank-2 lunchbox](#ultracite-fever-rank-2-free-lunchbox) and [rank-3 700 Caps](#ultracite-fever-rank-3-free-700-caps).
+Pass rewards are identified by season, free/premium track and required rank. Their claim lists contain vault-slot values (0 through 3 for Vault1 through Vault4). The recorded-claims column lists every slot. The **Claimed** status applies to the slot identified by the imported vault filename. With a renamed file or no vault open, the recorded slot list is still available. Rank, challenge claims and pass reward delivery are different records. [Ultracite Fever pass reward exports](#ultracite-fever-pass-reward-exports)
 
 ## Ultracite Fever
 
@@ -33,8 +33,9 @@ claimed states are still shown. The original run is read-only. The rerun
 also supports the qualified [Build rooms](#ultracite-fever-build-rooms),
 [Upgrade rooms](#ultracite-fever-upgrade-rooms),
 [Level up dwellers](#ultracite-fever-level-up-dwellers),
-[Scrap weapons or outfits](#ultracite-fever-scrap-weapons-or-outfits), and
-[Sell Junk](#ultracite-fever-sell-junk) adjustments.
+[Scrap weapons or outfits](#ultracite-fever-scrap-weapons-or-outfits),
+[Sell Junk](#ultracite-fever-sell-junk), and
+[Successful rushes](#ultracite-fever-successful-rushes) adjustments.
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -46,11 +47,63 @@ had recorded no pass claims, so synthetic profiles covered positive slot
 claim badges. Both original companion downloads matched the imported files
 byte for byte.
 
+### Ultracite Fever pass reward exports
+
+In **Seasonal → Pass rewards**, choose an earned reward for Experimental
+Vault 4. Use matching `Vault4.sav`, `spd.dat`, and `nvf.dat` from the
+`UltraciteFever_27_03` rerun in Fallout Shelter 2.7.0, Steam build 25639016.
+The saved rank must meet the selected reward's rank, and its Vault 4 claim
+must be available. Use the imported vault without other pending edits.
+Premium and Prestige rewards require matching saved pass ownership in the
+profile, purchase history, and season flags. The export preserves those
+records.
+
+The paired ZIP contains the encrypted vault and profile. Back up the whole
+original set, including `nvf.dat` and the game's backup files. Install both
+files from the same ZIP with the game closed and Steam Cloud paused. To
+prepare another reward from the same vault, open both files from the last
+export together with the original `nvf.dat` so the next pair includes the
+earlier claim.
+
+The Free track covers regular lunchboxes, Mr. Handy boxes, pet carriers,
+Caps, the Burnmaster, the Scarlet Macaw, and both outfits. Storage grants
+require space and register the appropriate Survival Guide entry. The
+Scarlet Macaw uses the observed native specimen Oscar with 37% Damage
+Resistance, so repeated verification produces the same result. The game
+can roll a different legal pet when you claim it normally.
+
+Offline Steam build 25639016 was used to compare the nine additional Free
+rewards against native claims. The disposable in-season Vault 4 fixture had
+its earned rank seeded to 20 and was then saved by the game. Nine successive
+Chromium downloads recorded six regular lunchboxes, two Mr. Handy boxes, one
+pet carrier, 3,000 Caps, and one each of the Burnmaster, Scarlet Macaw, and
+Sturdy Wasteland Gear. Box order, the three equipment and pet discoveries,
+and the lifetime collection increments matched the in-game claims. The
+editor's final pair showed all nine tiles checked on first load and after
+a cold restart. Clicking each tile on both launches and using **Save &
+Exit** kept nine boxes, three stored items, 4,030 Caps, and exactly one
+Vault 4 claim per reward. Other reward rows and the matching season flags
+were preserved.
+
+The Premium and Prestige track covers Stimpaks, boxes, weapons, outfits,
+pets, the exterior and workshop themes, and two named waiting dwellers.
+Pets use their catalog name and minimum legal bonus for reproducible paired
+exports. The two named dwellers arrive at level 20, the low end of the
+installed build's legendary starting-level range. A new exterior arrives
+crafted, and a new workshop theme arrives as a complete recipe. Finishing
+a recipe adds it to the Survival Guide unlock list. Already completed
+themes stay as saved.
+
+All 25 Premium and Prestige pairs passed exact comparisons with synthetic
+owned-pass fixtures. This includes rejection when ownership records disagree
+and when a corresponding Vault 4 claim is already present. Native Steam
+testing of Premium and Prestige claims requires a matching owned rerun pass.
+
 ### Ultracite Fever rank-2 Free lunchbox
 
 Open matching `Vault4.sav`, `spd.dat`, and Free `nvf.dat` copies saved together
 after **Save & Exit** in Fallout Shelter 2.7.0, Steam build 25639016. This
-operation supports unclaimed rank-2 Free lunchboxes in Experimental Vault 4
+operation supports the unclaimed Free lunchbox from rank 2 in Experimental Vault 4
 for `UltraciteFever_27_03`. Use the imported vault without other pending edits.
 
 In **Seasonal → Pass rewards**, confirm the context and choose **Prepare
@@ -78,7 +131,7 @@ baseline.
 ### Ultracite Fever rank-3 Free 700 Caps
 
 Use the same Steam build, Experimental Vault 4 and matching rerun files as
-the rank-2 lunchbox export. The saved pass rank must be 3, and the rank-3 Free
+the rank-2 lunchbox export. The saved pass rank must be at least 3, and the rank-3 Free
 reward must be unclaimed in Vault 4. Open the imported vault without other
 pending edits.
 
@@ -101,6 +154,32 @@ reward already checked on first load. Clicking it on first load and again
 after a cold restart awarded no second payment. Both **Save & Exit**
 checks retained 1,730 Caps and one Vault 4 claim. The other reward rows,
 lunchbox count, and original `nvf.dat` matched the baseline.
+
+### Ultracite Fever rank-5 Free RobCo Factory Uniform
+
+Use the same Fallout Shelter 2.7.0 Steam build 25639016 context and matching
+Experimental Vault 4 rerun files as the other Free reward exports. The saved
+pass rank must be at least 5, the Free uniform reward must be unclaimed in Vault 4,
+and storage must have a free slot. Start with the imported vault and its
+matching profile and flags from the same **Save & Exit**.
+
+In **Seasonal → Pass rewards**, confirm the context and choose **Prepare
+uniform claim**. The preview shows the new number of stored uniforms and
+the Vault 4 claim. The export places one regular outfit in storage, adds one
+to the lifetime outfit count, and registers the uniform in the Survival Guide
+if it is new to that vault.
+
+**Download paired files** packages the verified encrypted vault and profile
+in `ultracite-free-uniform.zip`. Install both files from the same archive with
+the game closed and keep the matching original `nvf.dat`.
+
+A native claim and the actual Chromium download were tested from separate
+copies of the same rank-5 save on offline Steam build 25639016. Both placed
+one RobCo Factory Uniform in storage, registered it in the Survival Guide,
+and increased the lifetime outfit count by one. Storage usage rose from
+0 to 1 of 30 slots. The browser export showed the Free rank-5 reward checked
+on first load and after a cold restart. Clicking the tile again on either
+launch awarded no second uniform.
 
 ## Guarded challenge adjustments
 
@@ -249,6 +328,19 @@ Each native claim awarded three tokens and advanced the seasonal profile from
 rank 1 to rank 2. Both claims persisted through a cold restart and a second
 **Save & Exit**. The downloads changed only `currentItems` for **Sell Junk**,
 and all three original-file downloads matched the inputs byte for byte.
+
+### Ultracite Fever Successful rushes
+
+Select **Complete successful rushes** in the qualified `UltraciteFever_27_03`
+rerun. The day-0 challenge requires a saved counter of **0 of 8**. Prepare
+**7 of 8** to leave one successful rush, or **8 of 8** to reach the target.
+
+Both Chromium downloads used the same game-written Experimental Vault 4
+baseline on offline Steam build 25639016. At 7 of 8, one successful Power
+Plant rush made the reward available. At 8 of 8, it was available on fresh
+load. Each in-game claim awarded five tokens. Both claims persisted after
+Save & Exit, a cold restart and a second save. The downloads changed only
+`UC_SuccessfulRushes` → `r1` → `rushCount`.
 
 ### Install and verify
 

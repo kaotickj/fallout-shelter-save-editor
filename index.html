@@ -1472,24 +1472,28 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
         <h3 class="section-heading">Pass rewards</h3>
         <p>Reward claims are recorded per vault. {{seasonReport.summary.rewardSlot ? 'Status shown for Vault' + seasonReport.summary.rewardSlot + '.' : 'Open a file named Vault1 through Vault4 to see its slot status.'}}</p>
         <div ng-if="seasonReport.summary.profileLoaded && seasonReport.summary.seasonId === 'UltraciteFever_27_03'">
-          <div class="season-edit" ng-repeat="reward in seasonFreeRewards track by reward.id">
-            <h4>{{reward.title}}</h4>
-            <p ng-if="!reward.report.ok"><strong>Preparation unavailable.</strong> {{reward.report.reasons[0]}}</p>
-            <label class="season-confirm" ng-attr-for="season-{{reward.id}}-confirm">
-              <input ng-attr-id="season-{{reward.id}}-confirm" type="checkbox" ng-model="reward.acknowledged"
-                     ng-disabled="!reward.report.ok || session.loading || season.loading.profile || season.loading.flags">
+          <div class="season-edit">
+            <label for="season-pass-reward">Reward to prepare</label>
+            <select id="season-pass-reward" class="form-control" ng-model="season.passRewardId" ng-change="changeSeasonPassReward()"
+                    ng-disabled="session.loading || season.loading.profile || season.loading.flags">
+              <option ng-repeat="reward in seasonPassRewards track by reward.id" value="{{reward.id}}">{{reward.title}}</option>
+            </select>
+            <p ng-if="!seasonPassReward.report.ok"><strong>Preparation unavailable.</strong> {{seasonPassReward.report.reasons[0]}}</p>
+            <label class="season-confirm" ng-attr-for="season-{{seasonPassReward.id}}-confirm">
+              <input ng-attr-id="season-{{seasonPassReward.id}}-confirm" type="checkbox" ng-model="seasonPassReward.acknowledged"
+                     ng-disabled="!seasonPassReward.report.ok || session.loading || season.loading.profile || season.loading.flags">
               <span>I use Fallout Shelter 2.7.0, Steam build 25639016. I copied these files together after Save &amp; Exit, kept the originals, and closed the game with Steam Cloud paused.</span>
             </label>
             <div class="season-actions">
-              <button ng-attr-id="season-{{reward.id}}-prepare" type="button" class="btn btn-primary" ng-click="prepareSeasonFreeReward(reward)"
-                      ng-disabled="!reward.report.ok || !reward.acknowledged || reward.preview || session.loading">{{reward.action}}</button>
+              <button ng-attr-id="season-{{seasonPassReward.id}}-prepare" type="button" class="btn btn-primary" ng-click="prepareSeasonPassReward(seasonPassReward)"
+                      ng-disabled="!seasonPassReward.report.ok || !seasonPassReward.acknowledged || seasonPassReward.preview || session.loading">{{seasonPassReward.action}}</button>
             </div>
-            <div class="season-preview" ng-if="reward.preview">
+            <div class="season-preview" ng-if="seasonPassReward.preview">
               <h4>Prepared Vault 4 claim</h4>
-              <p>{{reward.balance}} changes from {{reward.preview.before}} to {{reward.preview.after}}. The Free rank-{{reward.rank}} reward is marked claimed in Vault 4.</p>
+              <p>{{seasonPassReward.balance}} changes from {{seasonPassReward.preview.before}} to {{seasonPassReward.preview.after}}. The paired export records the claim in Vault 4.</p>
               <div class="season-actions">
-                <button ng-attr-id="season-{{reward.id}}-download" type="button" class="btn btn-primary" ng-click="downloadSeasonFreeReward(reward)" ng-disabled="!reward.report.ok || session.loading">Download paired files</button>
-                <button type="button" class="btn btn-default" ng-click="discardSeasonFreeReward(reward)">Discard claim</button>
+                <button ng-attr-id="season-{{seasonPassReward.id}}-download" type="button" class="btn btn-primary" ng-click="downloadSeasonPassReward(seasonPassReward)" ng-disabled="!seasonPassReward.report.ok || session.loading">Download paired files</button>
+                <button type="button" class="btn btn-default" ng-click="discardSeasonPassReward()">Discard claim</button>
               </div>
             </div>
           </div>
@@ -1973,7 +1977,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
       <h3>Vault, dweller and inventory tools</h3>
       <p>Change caps, food, water, power and Nuka-Cola Quantums; edit dweller health, happiness and S.P.E.C.I.A.L. attributes; manage weapons, outfits and crafting recipes. Create and equip catalog pets, use supported pet repairs, add residents, unlock supported rooms and export dweller statistics. Delete an eligible assigned Mr. Handy with its room membership as one undoable edit. Box edits and other operations are guarded when a save structure is unsupported.</p>
       <h3>Missions and seasonal progress</h3>
-      <p>Complete or reset supported objectives, replay eligible quest-history entries, and inspect seasonal challenges, reward claims and quest prerequisites. The Seasonal tab supports guarded edits for Build rooms, Upgrade rooms, Level up dwellers, Scrap weapons or outfits, and Sell Junk in qualified Enclave and Ultracite Fever rerun saves. Claim rewards in game. Seasonal exports are separate from your vault save.</p>
+      <p>Complete or reset supported objectives, replay eligible quest-history entries, and inspect seasonal challenges, reward claims and quest prerequisites. The Seasonal tab supports guarded challenge progress exports for Enclave and the Ultracite Fever rerun. It can also prepare a paired vault and profile download for an earned pass reward in the Ultracite Fever rerun.</p>
       <h3>History, precision and recovery</h3>
       <p>Undo or redo vault edits, inspect exact change reports, and save your current vault in one click. Save handling preserves supported original numeric values and unknown fields. Download untouched original files or a recovery bundle containing those originals. History is kept only for the current session; the bundle does not include edited saves or undo history. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/editing-session.md">editing session and recovery guide</a>.</p>
       <h3>Getting started</h3>
@@ -2008,7 +2012,7 @@ Modified edition and additional inherited notices: see NOTICE.md and LICENSES/.
           </div>
           <div class="faq-answer">
             <h3>Can I complete objectives or replay quests?</h3>
-            <p>Missions can edit or replace supported objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded Enclave and Ultracite Fever progress adjustments. Claim rewards in game. Read the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a> before editing progress.</p>
+            <p>Missions can edit or replace supported objectives and replay eligible entries in the recorded questline history. Seasonal reads companion files, explains quest prerequisites and prepares guarded Enclave and Ultracite Fever progress adjustments. In the Ultracite Fever rerun, eligible pass rewards download as a paired vault and profile. See the <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/mission-tools.md">mission tool limits</a> and <a href="https://github.com/kaotickj/fallout-shelter-save-editor/blob/main/docs/seasonal-tools.md">seasonal tool guide</a>.</p>
           </div>
           <div class="faq-answer">
             <h3>Does it support version 2.7.0 and Experimental vaults?</h3>

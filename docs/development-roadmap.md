@@ -12,7 +12,7 @@ This is a development plan, not a list of released features or a claim of comple
 - **Recipe preservation:** append missing known unlocks without removing existing entries, with refreshable catalogs and a legacy option. See [recipe catalogs](recipe-catalog.md).
 - **Guarded mission and clock tools:** existing objective controls, dependency-aware replay of eligible completed quest tips, and a narrow future last-save timestamp correction. See [mission tools](mission-tools.md).
 - **Emergency recovery:** prepare room-state changes for the next game load while retaining the game's emergency and task bookkeeping. The observed game result and its limits are recorded in [compatibility](../COMPATIBILITY.md#emergency-clearing-implementation-decision).
-- **Seasonal inspection and five qualified challenge edits:** current-season challenge, reward and quest diagnostics; guarded one-action-remaining and completion-target exports for Sell Junk, Build Rooms, Upgrade Rooms, Level Up Dwellers and Scrap Weapons or Outfits, with controlled web-export game acceptance. See [seasonal tools](seasonal-tools.md).
+- **Seasonal inspection and guarded exports** include challenge, reward and quest diagnostics. Enclave and the Ultracite Fever rerun share five game-tested challenge edits, with Successful rushes also tested for the rerun. The rerun supports paired Free reward exports and editor-tested Premium and Prestige exports for existing pass owners. [Seasonal tools](seasonal-tools.md)
 - **A usable application around the edits:** the terminal interface, local file processing, converter, native packaging, accessibility work and optional radio remain part of the product.
 
 ## Priorities

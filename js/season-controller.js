@@ -105,38 +105,45 @@ app.controller("seasonController", function ($scope) {
   var profile = null, flags = null, sequence = {profile: 0, flags: 0};
   var accepted = {profile: null, flags: null};
   var readerCatalogs = Object.values(ultraciteSeasonCatalogs);
-  var freeRewardCatalog = ultraciteSeasonCatalogs.UltraciteFever_27_03;
+  var passRewardCatalog = ultraciteSeasonCatalogs.UltraciteFever_27_03;
   var questTitles = new Map(missionCatalog.map(function (quest) { return [quest.id, quest.title]; }));
+  var passRewards = $scope.seasonPassRewards = seasonOps.passRewardOptions.map(function (reward) {
+    return Object.assign({}, reward);
+  });
+  $scope.seasonPassReward = passRewards[0];
   $scope.season = {
     view: "Challenges", search: "", statusFilter: "", acknowledged: false, operationId: seasonOps.defaultOperation,
     files: {profile: "", flags: ""}, loading: {profile: false, flags: false},
-    preview: null, status: "[READY] Open spd.dat to read your seasonal progress."
+    passRewardId: $scope.seasonPassReward.id, preview: null, status: "[READY] Open spd.dat to read your seasonal progress."
   };
-  var freeRewards = $scope.seasonFreeRewards = [
-    {id: "lunchbox", rank: 2, title: "Rank 2 Free lunchbox", action: "Prepare lunchbox claim", balance: "Unopened box total"},
-    {id: "caps", rank: 3, title: "Rank 3 Free 700 Caps", action: "Prepare 700 Caps claim", balance: "Vault Caps"}
-  ];
   $scope.seasonViews = ["Challenges", "Quest diagnostics", "Pass rewards"];
   $scope.seasonStatuses = ["In progress", "Ready to claim", "Claimed", "Not recorded", "Unknown", "Catalog"];
 
   function resetChange() {
     $scope.season.preview = null;
     $scope.season.acknowledged = false;
-    freeRewards.forEach(resetFreeReward);
+    resetPassReward();
   }
-  function resetFreeReward(reward) {
+  function resetPassReward() {
+    var reward = $scope.seasonPassReward;
     reward.preview = null;
     reward.acknowledged = false;
   }
   function vaultContext() { return $scope.fileName && $scope.save ? $scope.save : null; }
-  function refreshFreeRewards() {
-    freeRewards.forEach(function (reward) {
-      reward.report = seasonOps.inspectFreeReward(profile, vaultContext(), flags, freeRewardCatalog, $scope.fileName, reward.id);
-      if (reward.report.ok && ($scope.session?.dirty || $scope.session?.error)) {
-        reward.report = {ok: false, reasons: ["Restore or reopen the original vault before preparing the paired export."]};
-      }
-    });
+  function refreshPassReward() {
+    var reward = $scope.seasonPassReward;
+    reward.report = seasonOps.inspectPassReward(profile, vaultContext(), flags, passRewardCatalog, $scope.fileName, reward.id);
+    if (reward.report.ok && ($scope.session?.dirty || $scope.session?.error)) {
+      reward.report = {ok: false, reasons: ["Restore or reopen the original vault before preparing the paired export."]};
+    }
   }
+  $scope.changeSeasonPassReward = function () {
+    resetPassReward();
+    $scope.seasonPassReward = passRewards.find(function (reward) { return reward.id === $scope.season.passRewardId; }) || passRewards[0];
+    $scope.season.passRewardId = $scope.seasonPassReward.id;
+    refreshPassReward();
+    $scope.season.status = "[READY] Confirm the conditions for the selected reward.";
+  };
   function refresh() {
     try {
       $scope.seasonReport = seasonOps.inspect(profile, vaultContext(), flags, seasonCatalog,
@@ -147,7 +154,7 @@ app.controller("seasonController", function ($scope) {
       $scope.seasonReport.issues.push("Could not inspect this profile: " + error.message);
       $scope.season.status = "[BLOCKED] " + error.message;
     }
-    refreshFreeRewards();
+    refreshPassReward();
   }
   $scope.refreshSeason = refresh;
   $scope.seasonQuestTitle = function (id) { return questTitles.get(id) || id; };
@@ -264,8 +271,8 @@ app.controller("seasonController", function ($scope) {
       $scope.season.status = "[EXPORT READY] spd-edited.dat contains the verified " + plan.diff.before + " to " + target + " change. Follow the installation steps below.";
     } catch (error) { $scope.season.status = "[BLOCKED] " + error.message; }
   };
-  function prepareFreeReward(reward) {
-    if (!freeRewards.includes(reward)) throw Error("Choose a supported Free track reward.");
+  function preparePassReward(reward) {
+    if (reward !== $scope.seasonPassReward) throw Error("Choose a supported pass reward.");
     if ($scope.session?.loading || $scope.season.loading.profile || $scope.season.loading.flags)
       throw Error("Wait for the selected files to finish loading.");
     if (!reward.acknowledged) throw Error("Confirm the conditions for this pass reward first.");
@@ -273,42 +280,43 @@ app.controller("seasonController", function ($scope) {
     var original = $scope.sessionOriginalVaultJSON && $scope.sessionOriginalVaultJSON();
     if (!original || saveJSON.stringify(vault) !== original)
       throw Error("Restore or reopen the original vault before preparing the paired export.");
-    return seasonOps.prepareFreeReward(profile, vault, flags, freeRewardCatalog, $scope.fileName, reward.id);
+    return seasonOps.preparePassReward(profile, vault, flags, passRewardCatalog, $scope.fileName, reward.id);
   }
-  $scope.prepareSeasonFreeReward = function (reward) {
+  $scope.prepareSeasonPassReward = function (reward) {
     try {
-      var plan = prepareFreeReward(reward);
+      var plan = preparePassReward(reward);
       reward.preview = {before: plan.before.amount, after: plan.after};
       $scope.season.status = "[PREPARED] Review the reward and Vault 4 claim before downloading the pair.";
     } catch (error) {
-      if (freeRewards.includes(reward)) reward.preview = null;
+      if (reward === $scope.seasonPassReward) reward.preview = null;
       $scope.season.status = "[BLOCKED] " + error.message;
     }
   };
-  $scope.downloadSeasonFreeReward = function (reward) {
+  $scope.downloadSeasonPassReward = function (reward) {
     try {
-      if (!freeRewards.includes(reward) || !reward.preview) throw Error("Prepare the pass reward first.");
-      var plan = prepareFreeReward(reward);
+      if (reward !== $scope.seasonPassReward || !reward.preview) throw Error("Prepare the pass reward first.");
+      var plan = preparePassReward(reward);
       var vault = seasonFiles.encode(plan.vault), progress = seasonFiles.encode(plan.profile);
-      seasonOps.verifyFreeRewardExport(profile, vaultContext(), seasonFiles.decode(progress), decodeVault(vault),
-        flags, freeRewardCatalog, $scope.fileName, reward.id);
-      saveAs(seasonFiles.claimArchive(vault, progress), "ultracite-free-" + reward.id + ".zip");
+      seasonOps.verifyPassRewardExport(profile, vaultContext(), seasonFiles.decode(progress), decodeVault(vault),
+        flags, passRewardCatalog, $scope.fileName, reward.id);
+      var filename = ["lunchbox", "caps", "uniform"].includes(reward.id) ? "ultracite-free-" + reward.id + ".zip" : "ultracite-pass-reward.zip";
+      saveAs(seasonFiles.claimArchive(vault, progress), filename);
       window.dispatchEvent(new window.CustomEvent("terminal:export"));
       $scope.season.status = "[EXPORT READY] Install both files from the same archive with the game closed.";
     } catch (error) { $scope.season.status = "[BLOCKED] " + error.message; }
   };
-  $scope.discardSeasonFreeReward = function (reward) {
-    resetFreeReward(reward);
+  $scope.discardSeasonPassReward = function () {
+    resetPassReward();
     $scope.season.status = "[READY] Prepared pass reward discarded.";
   };
   $scope.$watch("save", function () { resetChange(); refresh(); });
   $scope.$watch("section", function (section) { if (section === "seasonal") refresh(); });
   $scope.$watch("season.acknowledged", function (checked) { if (!checked) $scope.season.preview = null; });
-  function invalidateFreeRewards() { freeRewards.forEach(resetFreeReward); refreshFreeRewards(); }
-  $scope.$watch("session.revision", invalidateFreeRewards);
-  $scope.$watch("session.error", invalidateFreeRewards);
-  freeRewards.forEach(function (reward) {
-    $scope.$watch(function () { return reward.acknowledged; }, function (checked) { if (!checked) reward.preview = null; });
+  function invalidatePassReward() { resetPassReward(); refreshPassReward(); }
+  $scope.$watch("session.revision", invalidatePassReward);
+  $scope.$watch("session.error", invalidatePassReward);
+  $scope.$watch("seasonPassReward.acknowledged", function (checked) {
+    if (!checked) $scope.seasonPassReward.preview = null;
   });
   if ($scope.$on) $scope.$on("session:input-start", function () { resetChange(); refresh(); });
   if ($scope.registerSeasonSession) $scope.registerSeasonSession({replace: function (decoded, records) {

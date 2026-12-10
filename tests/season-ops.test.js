@@ -65,6 +65,11 @@ function runSeasonTests(ops, catalog, codec, assert) {
   assert.equal(row(view).status, "In progress");
   assert.equal(row(view).progressText, "0 / 50");
   assert.equal(row(view, "Enclave_WaterDelta").progressText, "0 / 5000");
+  assert.equal(row(view, "Enclave_SuccessfulRushes").status, "In progress");
+  assert.ok(!view.edit.options.some(function (entry) { return entry.id === "Enclave_SuccessfulRushes"; }));
+  assert.throws(function () {
+    ops.prepareProgress(state.profile, state.vault, state.nvf, 7, catalog, "Enclave_SuccessfulRushes");
+  }, /supported seasonal challenge/);
   assert.equal(row(view, "Enclave_CollectPowerWithinAMinute").status, "Unknown");
   assert.match(row(view, "Enclave_CollectPowerWithinAMinute").progressText, /not saved/);
   assert.deepEqual(view.rewards.free[0].claimedSlots, [0, 3]);
@@ -395,12 +400,14 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   const scrapId = "UC_ScrapWeaponsOrOutfits";
   const craftId = "UC_CraftWeapons";
   const sellId = "UC_SellJunk";
+  const rushId = "UC_SuccessfulRushes";
   const edits = [
     {id:buildId, title:"Build rooms", counter:"acceptedRoom", start:2, oneAway:29, completion:30},
     {id:upgradeId, title:"Upgrade rooms", counter:"acceptedRoom", start:2, oneAway:4, completion:5},
     {id:levelUpId, title:"Level up dwellers", counter:"currentDwellers", start:3, oneAway:99, completion:100},
     {id:scrapId, title:"Scrap weapons or outfits", counter:"currentNumberItems", start:0, oneAway:24, completion:25},
-    {id:sellId, title:"Sell Junk", counter:"currentItems", start:0, oneAway:49, completion:50}
+    {id:sellId, title:"Sell Junk", counter:"currentItems", start:0, oneAway:49, completion:50},
+    {id:rushId, title:"Complete successful rushes", counter:"rushCount", start:0, oneAway:7, completion:8}
   ];
   const catalog = catalogs[seasonId];
   const challenge = (profile, objectiveId) => profile.allSeasonChallenges.find(row => row.objectiveID === objectiveId);
@@ -491,6 +498,20 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   assert.equal(inspect(state, "Enclave_SellJunk").edit.operationId, buildId);
   assert.throws(() => prepare(state, 49, "Enclave_SellJunk", enclave), /seasonal profile must name Enclave_26_10/);
 
+  const rush = inspect(state, rushId);
+  assert.equal(rush.edit.oneAway, "Leave one successful rush remaining");
+  assert.equal(rush.edit.action, "Successfully rush one eligible production room in the vault.");
+
+  const wrongIncidentCounter = codec.parse(prepare(state, 7, rushId).text);
+  challenge(wrongIncidentCounter, "UC_StopIncidents").requirements[0].currentIncidents = 1;
+  assert.throws(() => ops.verifyExport(state.profile, wrongIncidentCounter, 7, catalog, rushId), /exactly the one intended counter change/);
+
+  const nonzeroRush = fixture();
+  challenge(nonzeroRush.profile, rushId).requirements[0].rushCount = 1;
+  assert.equal(inspect(nonzeroRush, rushId).edit.ok, false);
+  assert.equal(inspect(nonzeroRush, sellId).edit.ok, true);
+  assert.throws(() => prepare(nonzeroRush, 7, rushId), /counter of exactly 0/);
+
   const foreignSell = fixture();
   challenge(foreignSell.profile, sellId).objectiveID = "Enclave_SellJunk";
   assert.equal(inspect(foreignSell, sellId).edit.ok, false);
@@ -573,7 +594,8 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     assert.deepEqual(inspect(legacy, objectiveId).edit.options, []);
     assert.throws(() => prepare(legacy, oneAway, objectiveId, catalogs.UltraciteFever), /qualified UltraciteFever_27_03 catalog/);
   }
-  return "PASS: exact targets for five Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
+  assert.throws(() => prepare(legacy, 7, rushId), /seasonal profile must name UltraciteFever_27_03/);
+  return "PASS: exact targets for six Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
 }
 
 function runFreeRewardTests(ops, catalogs, codec, assert) {
@@ -620,7 +642,7 @@ function runFreeRewardTests(ops, catalogs, codec, assert) {
     const expected = {profile:clone(state.profile), vault:clone(state.vault)};
     reward(expected.profile).claimedList = [...slots, 3];
     expected.vault.vault.LunchBoxesCount = types.length + 1;
-    expected.vault.vault.LunchBoxesByType = [...types, 0];
+    expected.vault.vault.LunchBoxesByType = [0, ...types];
     expected.vault.vault.LunchBoxDeckNames = Array(types.length + 1).fill("Normal");
     assert.equal(codec.stringify(next.profile), codec.stringify(expected.profile));
     assert.equal(codec.stringify(next.vault), codec.stringify(expected.vault));
@@ -655,7 +677,6 @@ function runFreeRewardTests(ops, catalogs, codec, assert) {
     [state => { state.profile.schemaVersion = 1; }, /schema 2/],
     [state => { state.profile.currentSeason = "UltraciteFever"; }, /schema 2/],
     [state => { state.profile.currentLevel = 1; }, /earned rank 2/],
-    [state => { state.profile.currentLevel = 3; }, /earned rank 2/],
     [state => { state.profile.currentLevel = "2"; }, /earned rank 2/],
     [state => { state.profile.saveTime = 0; }, /positive saveTime/],
     [state => { state.vault.appVersion = "2.8.0"; }, /appVersion 2.7.0/],
@@ -759,7 +780,6 @@ function runFreeRewardTests(ops, catalogs, codec, assert) {
     [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[1].valueInt = 701; }, /qualified.*catalog entry/],
     [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[1] = state.catalog.rewards.premium[2]; }, /qualified.*catalog entry/],
     [state => { state.profile.currentLevel = 2; }, /earned rank 3/],
-    [state => { state.profile.currentLevel = 4; }, /earned rank 3/],
     [state => { state.flags.season.type = 2; }, /with type 0/],
     [state => { state.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
     [state => { state.profile.seasonsData[seasonId].freeRewardsList.shift(); }, /one supported rank 3 Free reward record/],
@@ -793,19 +813,381 @@ function runFreeRewardTests(ops, catalogs, codec, assert) {
   assert.equal(prepare(decimalWallet, "caps").after, 1900);
   decimalWallet.vault = codec.parse(codec.stringify(decimalWallet.vault).replace('"Nuka":1200.00', '"Nuka":1200.0000000000000000001'));
   assert.throws(() => prepare(decimalWallet, "caps"), /Caps balance/);
-  assert.throws(() => prepare(capsFixture(), "premium-rank-3"), /supported Free reward/);
-  assert.throws(() => prepare(capsFixture(), "lunchbox"), /earned rank 2/);
-  return "PASS: exact paired Free lunchbox and Caps reward exports, eligible slot claims, reward-specific guards, and immutable originals";
+  assert.throws(() => prepare(capsFixture(), "unknown-reward"), /supported pass reward/);
+  const priorRank = fixture([0, 2]);
+  priorRank.profile.currentLevel = 20;
+  assert.equal(prepare(priorRank, "lunchbox").after, 3,
+    "a higher earned rank can collect the still unclaimed rank-2 reward");
+  const uniformId = "RobCoFactoryUniform";
+  const outfit = {id:uniformId, type:"Outfit", hasBeenAssigned:false, hasRandonWeaponBeenAssigned:false};
+  const junk = {id:"ToyCar", type:"Junk"};
+  const recipe = {...outfit, extraData:{isRecipe:true}};
+  const ordinaryStock = count => Array.from({length:count}, () => ({...junk}));
+  function uniformFixture(items = [], guide = ["O9"], slots = []) {
+    const state = fixture();
+    state.profile.currentLevel = 5;
+    rewards(state.profile).push({levelRequired:5, claimedList:slots});
+    state.profile.seasonsData[seasonId].premiumRewardsList.push({levelRequired:5, claimedList:[0, 3]});
+    state.vault.vault.inventory = {items};
+    state.vault.vault.rooms = [];
+    state.vault.survivalW = {outfits:guide, recipes:[uniformId], weapons:["N1"]};
+    state.vault.StatsWindow = {vaultData:{collectedOutfits:7, collectedWeapons:9}};
+    return state;
+  }
+
+  for (const [items, guide, owned, position, expectedGuide] of [
+    [[junk, recipe], ["O9"], 0, 0, ["O9", "N165"]],
+    [[recipe, junk, {...outfit, hasBeenAssigned:true}, outfit], ["O165", "N9"], 2, 2, ["O165", "N9"]],
+    [[...ordinaryStock(19), recipe, {id:"Ultracite", type:"Junk"}], ["N165"], 0, 0, ["N165"]]
+  ]) {
+    const state = uniformFixture(items, guide, [2, 0]);
+    const original = originals(state);
+    const before = {amount:owned, claimedSlots:[2, 0]};
+    assert.deepEqual(inspect(state, "uniform"), {ok:true, reasons:[], before});
+    const next = prepare(state, "uniform");
+    assert.deepEqual(next.before, before);
+    assert.equal(next.after, owned + 1);
+    const expected = {profile:clone(state.profile), vault:clone(state.vault)};
+    reward(expected.profile, 5).claimedList.push(3);
+    expected.vault.vault.inventory.items.splice(position, 0, outfit);
+    expected.vault.survivalW.outfits = expectedGuide;
+    expected.vault.StatsWindow.vaultData.collectedOutfits++;
+    assert.equal(codec.stringify(next.profile), codec.stringify(expected.profile));
+    assert.equal(codec.stringify(next.vault), codec.stringify(expected.vault));
+    assert.equal(verify(state, next, "uniform"), true);
+    assert.equal(verify(state, {profile:codec.stringify(next.profile), vault:codec.stringify(next.vault)}, "uniform"), true);
+    assert.throws(() => verify(state, {...next, profile:state.profile}, "uniform"), /exactly the intended reward changes/);
+    assert.throws(() => prepare({...state, profile:next.profile, vault:next.vault}, "uniform"), /already been claimed in Vault4/);
+    assert.deepEqual(originals(state), original);
+  }
+
+  const outfitState = uniformFixture([junk]);
+  const outfitPair = prepare(outfitState, "uniform");
+  for (const tamper of [
+    result => { result.vault.vault.inventory.items.reverse(); },
+    result => { result.vault.vault.inventory.items[0].id = "RobCoRdSuit"; },
+    result => { result.vault.vault.inventory.items[0].hasBeenAssigned = true; },
+    result => { result.vault.vault.inventory.items[0].extraData = {isRecipe:true}; },
+    result => { result.vault.survivalW.outfits[1] = "O165"; },
+    result => { result.vault.StatsWindow.vaultData.collectedOutfits--; },
+    result => { result.vault.StatsWindow.vaultData.collectedWeapons++; },
+    result => { result.profile.seasonsData[seasonId].premiumRewardsList[1].claimedList.length = 0; }
+  ]) {
+    const changed = {profile:clone(outfitPair.profile), vault:clone(outfitPair.vault)};
+    tamper(changed);
+    assert.throws(() => verify(outfitState, changed, "uniform"), /exactly the intended reward changes/);
+  }
+
+  for (const [edit, expected] of [
+    [state => { state.catalog = catalogs.UltraciteFever; }, /qualified.*catalog entry/],
+    [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[2].valueInt = 1; }, /qualified.*catalog entry/],
+    [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[2].valueString = "RobCoRdSuit"; }, /qualified.*catalog entry/],
+    [state => { state.profile.currentLevel = 4; }, /earned rank 5/],
+    [state => { state.flags.season.type = 1; }, /with type 0/],
+    [state => { state.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
+    [state => { rewards(state.profile).pop(); }, /one supported rank 5 Free reward record/],
+    [state => { reward(state.profile, 5).claimedList = [3]; }, /already been claimed/],
+    [state => { state.vault.vault.inventory.items = ordinaryStock(20); }, /one inventory slot/],
+    [state => { state.vault.vault.inventory.items = ordinaryStock(21); }, /one inventory slot/],
+    [state => { state.vault.vault.inventory.items.push({id:uniformId, type:null}); }, /unsupported item record/],
+    [state => { state.vault.vault.rooms = [{type:"Storage", level:4, mergeLevel:1}]; }, /unsupported level or width/],
+    [state => { state.vault.survivalW.outfits = ["N165", "O165"]; }, /supported Survival Guide outfit list/],
+    [state => { delete state.vault.survivalW; }, /supported Survival Guide outfit list/],
+    [state => { state.vault.StatsWindow.vaultData.collectedOutfits = 2147483647; }, /exact lifetime outfit count/],
+    [state => { state.vault.StatsWindow.vaultData.collectedOutfits = "7"; }, /exact lifetime outfit count/]
+  ]) {
+    const blocked = uniformFixture();
+    edit(blocked);
+    const original = originals(blocked);
+    const view = inspect(blocked, "uniform");
+    assert.equal(view.ok, false);
+    assert.equal(view.before, null);
+    assert.match(view.reasons.join(" "), expected);
+    assert.throws(() => prepare(blocked, "uniform"), expected);
+    assert.deepEqual(originals(blocked), original);
+  }
+
+  const extraStorage = uniformFixture(ordinaryStock(20));
+  extraStorage.vault.vault.rooms = [{type:"Storage", level:1, mergeLevel:1}];
+  extraStorage.profile.currentLevel = 20;
+  assert.equal(prepare(extraStorage, "uniform").after, 1);
+  function remainingFixture() {
+    const state = uniformFixture([{...junk}], ["O43", "O165"]);
+    state.profile.currentLevel = 20;
+    const {seasonsData} = state.profile;
+    seasonsData[seasonId].freeRewardsList = catalog.rewards.free.map(({levelRequired}) => ({levelRequired, claimedList:[0]}));
+    seasonsData[seasonId].premiumRewardsList = catalog.rewards.premium.map(({levelRequired}) => ({levelRequired, claimedList:[1]}));
+    Object.assign(state.vault.vault, {LunchBoxesCount:2, LunchBoxesByType:[3,0], LunchBoxDeckNames:["Normal","Normal"]});
+    const capsVault = capsFixture().vault;
+    state.vault.vault.storage = capsVault.vault.storage;
+    Object.assign(state.vault.StatsWindow.vaultData, capsVault.StatsWindow.vaultData, {collectedPets:2});
+    Object.assign(state.vault.survivalW, {breeds:["O9"], pets:["O1"]});
+    return state;
+  }
+
+  function expectedBoxes(vault, type, quantity) {
+    const {vault:boxStore} = vault;
+    boxStore.LunchBoxesCount += quantity;
+    boxStore.LunchBoxesByType.unshift(...Array(quantity).fill(type));
+    boxStore.LunchBoxDeckNames.unshift(...Array(quantity).fill("Normal"));
+    return boxStore.LunchBoxesCount;
+  }
+
+  function expectedEquipment(vault, id, type) {
+    vault.vault.inventory.items.unshift({id, type, hasBeenAssigned:false, hasRandonWeaponBeenAssigned:false});
+    if (type === "Weapon") {
+      vault.survivalW.weapons.push("N40");
+      vault.StatsWindow.vaultData.collectedWeapons++;
+    } else vault.StatsWindow.vaultData.collectedOutfits++;
+    return 1;
+  }
+
+  const remaining = [
+    ["handy-7", 7, 1, vault => expectedBoxes(vault, 1, 1)],
+    ["burnmaster", 8, 1, vault => expectedEquipment(vault, "Flamer_Burnmaster", "Weapon")],
+    ["lunchboxes-10", 10, 3, vault => expectedBoxes(vault, 0, 3)],
+    ["pet-carrier", 12, 1, vault => expectedBoxes(vault, 2, 1)],
+    ["caps-13", 13, 3000, vault => {
+      vault.StatsWindow.vaultData.previousVResources.Nuka += 3000;
+      vault.StatsWindow.vaultData.collectedRes.Nuka += 3000;
+      vault.vault.storage.resources.Nuka += 3000;
+      return vault.vault.storage.resources.Nuka;
+    }],
+    ["macaw", 15, 1, vault => {
+      vault.vault.inventory.items.unshift({
+        id:"scarletmacaw_r", type:"Pet", hasBeenAssigned:false, hasRandonWeaponBeenAssigned:false,
+        extraData:{uniqueName:"Oscar", bonus:"Resistance", bonusValue:37}
+      });
+      vault.survivalW.breeds.push("N22");
+      vault.StatsWindow.vaultData.collectedPets++;
+      return 1;
+    }],
+    ["sturdy-gear", 17, 1, vault => expectedEquipment(vault, "HazmatSuit_Sturdy", "Outfit")],
+    ["lunchboxes-18", 18, 3, vault => expectedBoxes(vault, 0, 3)],
+    ["handy-20", 20, 1, vault => expectedBoxes(vault, 1, 1)]
+  ];
+  const optionRanks = [["lunchbox",2], ["caps",3], ["uniform",5], ...remaining.map(([id, rank]) => [id, rank])];
+  assert.ok(Object.isFrozen(ops.freeRewardOptions));
+  assert.deepEqual(ops.freeRewardOptions.map(({id,rank}) => [id,rank]), optionRanks);
+  for (const option of ops.freeRewardOptions) {
+    assert.ok(Object.isFrozen(option));
+    assert.deepEqual(Object.keys(option), ["id","rank","title","action","balance"]);
+  }
+
+  let current = remainingFixture();
+  for (const [id, rank, gain, change] of remaining) {
+    const original = originals(current);
+    const denied = {...current, profile:clone(current.profile)};
+    denied.profile.currentLevel = rank - 1;
+    assert.throws(() => prepare(denied, id), new RegExp("earned rank " + rank));
+    const inspected = inspect(current, id);
+    assert.equal(inspected.ok, true, inspected.reasons.join(" "));
+    assert.deepEqual(inspected.before.claimedSlots, [0]);
+    const next = prepare(current, id);
+    assert.equal(next.after, next.before.amount + gain);
+    const expected = {profile:clone(current.profile), vault:clone(current.vault)};
+    reward(expected.profile, rank).claimedList.push(3);
+    assert.equal(change(expected.vault), next.after);
+    assert.equal(codec.stringify(next.vault), codec.stringify(expected.vault));
+    assert.equal(codec.stringify(next.profile), codec.stringify(expected.profile));
+    assert.equal(verify(current, next, id), true);
+    assert.throws(() => verify(current, {...next, vault:current.vault}, id), /exactly the intended reward changes/);
+    assert.deepEqual(originals(current), original);
+    current = {...current, profile:next.profile, vault:next.vault};
+    assert.throws(() => prepare(current, id), /already been claimed/);
+  }
+  assert.equal(current.profile.currentLevel, 20);
+  assert.deepEqual(current.vault.vault.LunchBoxesByType, [1,0,0,0,2,0,0,0,1,3,0]);
+  assert.deepEqual(current.vault.survivalW.outfits, ["O43", "O165"]);
+
+  const badHandyCatalog = remainingFixture();
+  badHandyCatalog.catalog = structuredClone(catalog);
+  badHandyCatalog.catalog.rewards.free.find(({levelRequired}) => levelRequired === 7).valueInt = 1;
+  assert.throws(() => prepare(badHandyCatalog, "handy-7"), /qualified.*catalog entry/);
+  const full = remainingFixture();
+  full.vault.vault.inventory.items = ordinaryStock(20);
+  assert.throws(() => prepare(full, "burnmaster"), /one inventory slot/);
+  assert.throws(() => prepare(full, "sturdy-gear"), /one inventory slot/);
+  assert.throws(() => prepare(full, "macaw"), /one inventory slot/);
+  assert.equal(prepare(full, "lunchboxes-10").after, 5, "unopened boxes do not consume vault inventory slots");
+
+  const familiarBreed = remainingFixture();
+  familiarBreed.vault.survivalW.breeds.push("O22");
+  const petPair = prepare(familiarBreed, "macaw");
+  assert.deepEqual(petPair.vault.survivalW.breeds, ["O9","O22"]);
+  assert.deepEqual(petPair.vault.survivalW.pets, ["O1"]);
+  const tamperedPet = {profile:clone(petPair.profile), vault:clone(petPair.vault)};
+  tamperedPet.vault.vault.inventory.items[0].extraData.bonusValue = 40;
+  assert.throws(() => verify(familiarBreed, tamperedPet, "macaw"), /exactly the intended reward changes/);
+  return "PASS: exact paired Free reward exports, sequential rank-20 claims, reward-specific guards, and immutable originals";
+}
+
+function runPremiumRewardTests(ops, catalogs, codec, assert, starter, items, pets, overseer) {
+  const seasonId = "UltraciteFever_27_03", catalog = catalogs[seasonId];
+  const clone = value => codec.parse(codec.stringify(value));
+  const rewardList = profile => profile.seasonsData[seasonId].premiumRewardsList;
+  const recordFor = (profile, rank) => rewardList(profile).find(entry => entry.levelRequired === rank);
+  const fixture = (plus = false) => {
+    const vault = clone(starter);
+    Object.assign(vault, {appVersion:"2.7.0", seasonId});
+    vault.vault.VaultMode = "Normal";
+    vault.vault.inventory.items = [];
+    vault.vault.LunchBoxesCount = 1;
+    vault.vault.LunchBoxesByType = [5];
+    vault.vault.LunchBoxDeckNames = ["UltraciteFever_Premium"];
+    const ownership = {ID:seasonId, Premium:true, PremiumPlus:plus};
+    vault.vault.SeasonPassLunchboxClaims = {SeasonPassLunchboxClaims:[clone(ownership)]};
+    for (const key of ["weapons", "outfits", "breeds", "pets", "dwellers"]) vault.survivalW[key] = [];
+    vault.survivalW.collectedThemes = {themeList:[]};
+    const profile = codec.parse('{"saveTime":638000000000123456,"exactExtra":9007199254740997}');
+    Object.assign(profile, {schemaVersion:2, currentSeason:seasonId, currentLevel:25, currentTokens:0,
+      purchaseHistory:{SeasonPassLunchboxClaims:[ownership]}, seasonsData:{[seasonId]:{
+        isPremium:true, isPremiumPlus:plus, maxRankAchieved:25,
+        freeRewardsList:catalog.rewards.free.map(({levelRequired}) => ({levelRequired, claimedList:[0]})),
+        premiumRewardsList:catalog.rewards.premium.map(({levelRequired}) => ({levelRequired, claimedList:[1]}))
+      }}});
+    return {profile, vault, flags:{season:{id:seasonId, type:plus ? 2 : 1}}};
+  };
+  const inspect = ({profile, vault, flags}, rank) =>
+    ops.inspectPassReward(profile, vault, flags, catalog, "Vault4.sav", "premium-" + rank);
+  const prepare = ({profile, vault, flags}, rank) =>
+    ops.preparePassReward(profile, vault, flags, catalog, "Vault4.sav", "premium-" + rank);
+  const verify = (state, out, rank) => ops.verifyPassRewardExport(state.profile, state.vault, out.profile, out.vault,
+    state.flags, catalog, "Vault4.sav", "premium-" + rank);
+
+  function expectedDelivery(vault, definition) {
+    const {rewardType, valueInt, valueString, levelRequired} = definition;
+    const stats = vault.StatsWindow.vaultData;
+    switch (rewardType) {
+      case "stimpack":
+        vault.vault.storage.resources.StimPack += valueInt;
+        return;
+      case "lunchbox": {
+        const type = {regular:0, mrhandy:1, petcarrier:2}[valueString];
+        vault.vault.LunchBoxesCount += valueInt;
+        vault.vault.LunchBoxesByType.unshift(...Array(valueInt).fill(type));
+        vault.vault.LunchBoxDeckNames.unshift(...Array(valueInt).fill("Normal"));
+        return;
+      }
+      case "theme": {
+        const exterior = levelRequired === 4;
+        const entry = overseer.makeItem(valueString, "Theme");
+        entry.extraData = {partsCollectedCount:9, IsCraftingInProgress:false, IsCrafted:exterior,
+          IsClaimed:false, IsClaimedInCraftingRoom:exterior, IsNew:true};
+        vault.survivalW.collectedThemes.themeList.push(entry);
+        vault.survivalW.recipes.push(valueString);
+        return;
+      }
+      case "dweller": {
+        const valdez = levelRequired === 9, id = valdez ? "L_ScribeValdez" : "L_Vault76Overseer";
+        const dweller = overseer.create(vault, items, {uniqueId:id});
+        Object.assign(dweller.experience, {currentLevel:20, experienceValue:364500});
+        const hp = valdez ? 200 : 219;
+        Object.assign(dweller.health, {maxHealth:hp, healthValue:hp, lastLevelUpdated:20});
+        if (valdez) {
+          dweller.stats.stats[4].mod = 3;
+          dweller.stats.stats[6].mod = 2;
+        } else dweller.stats.stats[2].mod = 5;
+        vault.survivalW.dwellers.push("N" + id);
+        const outfit = "N" + (valdez ? "93" : "105"), weapon = "N" + (valdez ? "80" : "196");
+        if (!vault.survivalW.outfits.includes(outfit)) vault.survivalW.outfits.push(outfit);
+        if (!vault.survivalW.weapons.includes(weapon)) vault.survivalW.weapons.push(weapon);
+        stats.collectedOutfits++;
+        stats.collectedWeapons++;
+        return;
+      }
+      case "pet": {
+        const def = pets.pets.find(row => row.id === valueString);
+        const entry = overseer.makeItem(valueString, "Pet");
+        entry.extraData = {uniqueName:def.name, bonus:def.bonus, bonusValue:def.min};
+        vault.vault.inventory.items.unshift(entry);
+        (levelRequired === 5 ? vault.survivalW.breeds : vault.survivalW.pets).push(levelRequired === 5 ? "N9" : "N83");
+        stats.collectedPets++;
+        return;
+      }
+      default: {
+        const weapon = rewardType === "weapon", section = weapon ? "weapons" : "outfits";
+        const def = items[section].find(entry => entry.id === valueString);
+        vault.vault.inventory.items.unshift(overseer.makeItem(valueString, weapon ? "Weapon" : "Outfit"));
+        vault.survivalW[section].push("N" + def.code);
+        stats[weapon ? "collectedWeapons" : "collectedOutfits"]++;
+      }
+    }
+  }
+
+  let state = fixture();
+  for (const definition of catalog.rewards.premium) {
+    const rank = definition.levelRequired;
+    const originals = [state.vault, state.profile, state.flags].map(value => codec.stringify(value));
+    const expected = {profile:clone(state.profile), vault:clone(state.vault)};
+    recordFor(expected.profile, rank).claimedList.push(3);
+    expectedDelivery(expected.vault, definition);
+    const out = prepare(state, rank);
+    assert.equal(codec.stringify(out.vault), codec.stringify(expected.vault), "Premium vault rank " + rank);
+    assert.equal(codec.stringify(out.profile), codec.stringify(expected.profile), "Premium profile rank " + rank);
+    assert.equal(verify(state, out, rank), true);
+    assert.deepEqual([state.vault, state.profile, state.flags].map(value => codec.stringify(value)), originals);
+    assert.throws(() => prepare({...state, profile:out.profile, vault:out.vault}, rank), /already been claimed/);
+    state = {...state, profile:out.profile, vault:out.vault};
+  }
+  assert.equal(prepare(fixture(true), 25).after, 2);
+  const unknownDeck = fixture();
+  unknownDeck.vault.vault.LunchBoxDeckNames[0] = "Unknown_Premium";
+  assert.throws(() => prepare(unknownDeck, 25), /unsupported box type or deck/);
+  const invalidBoxHistory = fixture();
+  invalidBoxHistory.vault.vault.SeasonPassLunchboxClaims.SeasonPassLunchboxClaims[0].Premium = "yes";
+  assert.throws(() => prepare(invalidBoxHistory, 25), /saved purchase box history/);
+  for (const corrupt of [
+    state => { state.flags.season.type = 0; },
+    state => { state.flags.season.type = 2; },
+    state => { state.profile.purchaseHistory.SeasonPassLunchboxClaims = []; },
+    state => { state.profile.seasonsData[seasonId].isPremium = false; },
+    state => { state.profile.purchaseHistory.SeasonPassLunchboxClaims.push({ID:seasonId, Premium:true, PremiumPlus:false}); }
+  ]) {
+    const denied = fixture();
+    corrupt(denied);
+    assert.equal(inspect(denied, 25).ok, false);
+    assert.throws(() => prepare(denied, 25), /already records ownership/);
+  }
+  const below = fixture();
+  below.profile.currentLevel = 24;
+  assert.throws(() => prepare(below, 25), /earned rank 25/);
+  const full = fixture();
+  while (full.vault.dwellerSpawner.dwellersWaiting.length < 10) full.vault.dwellerSpawner.dwellersWaiting.push({charType:"MrHandy"});
+  assert.throws(() => prepare(full, 9), /Entrance queue is full/);
+  const workshop = fixture();
+  const themeId = "WeaponFactory_Ultracite", existing = overseer.makeItem(themeId, "Theme");
+  existing.extraData = {partsCollectedCount:3, IsCraftingInProgress:false, IsCrafted:false,
+    IsClaimed:false, IsClaimedInCraftingRoom:false, IsNew:false};
+  workshop.vault.survivalW.collectedThemes.themeList.push(existing);
+  const completed = prepare(workshop, 20);
+  const guide = completed.vault.survivalW;
+  const expectedTheme = {...existing, extraData:{...existing.extraData, partsCollectedCount:12}};
+  assert.deepEqual(guide.collectedThemes.themeList, [expectedTheme]);
+  assert.deepEqual(guide.recipes, [...workshop.vault.survivalW.recipes, themeId]);
+  workshop.vault = completed.vault;
+  assert.equal(codec.stringify(prepare(workshop, 20).vault), codec.stringify(workshop.vault));
+  delete workshop.vault.survivalW.recipes;
+  assert.throws(() => prepare(workshop, 20), /Survival Guide recipe list/);
+  return "PASS: all 25 synthetic Premium and Prestige paired exports, saved entitlement guards, and exact delivery and isolation";
 }
 
 if (typeof module !== "undefined" && require.main === module) {
   var fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), root = path.join(__dirname, "..");
   function load(file, name) { return new Function(fs.readFileSync(path.join(root, file), "utf8") + "\nreturn " + name + ";")(); }
   var codec = load("js/save-json.js", "saveJSON");
-  var ops = new Function("saveJSON", fs.readFileSync(path.join(root, "js/season-ops.js"), "utf8") + "\nreturn seasonOps;")(codec);
+  var capacity = require("../js/vault-room-capacity.js")(codec);
+  var overseer = load("js/overseer-ops.js", "overseerOps");
+  var pets = load("js/pet-catalog.js", "shelterPetCatalog");
+  var overseerData = load("js/overseer-catalog.js", "overseerCatalog");
+  var batch = require("../js/dweller-batch.js")(codec);
+  var ops = new Function("saveJSON", "vaultRoomCapacity", "overseerOps", "shelterPetCatalog", "overseerCatalog", "dwellerBatch",
+    fs.readFileSync(path.join(root, "js/season-ops.js"), "utf8") + "\nreturn seasonOps;")(codec, capacity, overseer, pets, overseerData, batch);
   var enclave = load("js/season-catalog.js", "seasonCatalog");
   console.log(runSeasonTests(ops, enclave, codec, assert));
   var catalogs = load("js/ultracite-season-catalog.js", "ultraciteSeasonCatalogs");
   console.log(runFeverEditTests(ops, enclave, catalogs, codec, assert));
   console.log(runFreeRewardTests(ops, catalogs, codec, assert));
+  var starter = codec.parse(fs.readFileSync(path.join(root, "presets/PlannerStarter.json"), "utf8"));
+  console.log(runPremiumRewardTests(ops, catalogs, codec, assert, starter, overseerData, pets, overseer));
 }
