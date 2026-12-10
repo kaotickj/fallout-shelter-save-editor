@@ -325,7 +325,7 @@ const exportUltraciteLevelUpDwellers=(page,files)=>exportUltraciteTargets(page,f
 const exportUltraciteScrapItems=(page,files)=>exportUltraciteTargets(page,files,feverScrap);
 const exportUltraciteSellJunk=(page,files)=>exportUltraciteTargets(page,files,feverSellJunk);
 
-async function loadUltraciteFreeLunchbox(page,{vault,profile,flags},vaultFilename="Vault4.sav"){
+async function loadUltraciteRewards(page,{vault,profile,flags},vaultFilename="Vault4.sav"){
   await inputVaultBytes(page,vaultFilename,vault);
   await openSeason(page);
   await inputCompanionBytes(page,"profile","spd.dat",profile);
@@ -333,22 +333,25 @@ async function loadUltraciteFreeLunchbox(page,{vault,profile,flags},vaultFilenam
   await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
 }
 
-async function prepareUltraciteFreeLunchbox(page){
-  await page.locator("#season-lunchbox-confirm").check();
-  await page.locator("#season-lunchbox-prepare").click();
-  await page.locator("#season-lunchbox-download").waitFor();
+async function prepareUltraciteFreeReward(page,reward){
+  await page.locator(`#season-${reward}-confirm`).check();
+  await page.locator(`#season-${reward}-prepare`).click();
+  await page.locator(`#season-${reward}-download`).waitFor();
 }
 
-async function exportUltraciteFreeLunchbox(page,files){
-  await loadUltraciteFreeLunchbox(page,files);
-  await prepareUltraciteFreeLunchbox(page);
-  const archive=await downloadBytes(page,page.locator("#season-lunchbox-download"),"ultracite-free-lunchbox.zip");
+async function exportUltraciteFreeReward(page,files,reward){
+  await loadUltraciteRewards(page,files);
+  await prepareUltraciteFreeReward(page,reward);
+  const archive=await downloadBytes(page,page.locator(`#season-${reward}-download`),`ultracite-free-${reward}.zip`);
   await unchangedFeverOriginals(page,files);
   return archive;
 }
 
-function unzipLunchboxPair(bytes){
-  const directory=fs.mkdtempSync(path.join(os.tmpdir(),"fsse-season-lunchbox-"));
+const exportUltraciteFreeLunchbox=(page,files)=>exportUltraciteFreeReward(page,files,"lunchbox");
+const exportUltraciteFreeCaps=(page,files)=>exportUltraciteFreeReward(page,files,"caps");
+
+function unzipRewardPair(bytes){
+  const directory=fs.mkdtempSync(path.join(os.tmpdir(),"fsse-season-reward-"));
   const archive=path.join(directory,"reward.zip");
   try{
     fs.writeFileSync(archive,bytes);
@@ -362,11 +365,19 @@ function unzipLunchboxPair(bytes){
   }
 }
 
-async function noLunchboxExport(page,label){
-  assert.equal(await page.locator("#season-lunchbox-download").count(),0,label+": no stale download");
-  const confirm=page.locator("#season-lunchbox-confirm");
+async function verifyRewardPair(page,files,{vault,profile}){
+  for(const [key,expected] of [["vault",vault],["profile",profile]]){
+    const encrypted=files[key].toString("utf8");
+    assert.match(encrypted,/^[A-Za-z0-9+/]+={0,2}$/,"Archive entries must remain encrypted");
+    assert.equal(canonical(await decryptedText(page,encrypted)),exactJSON.stringify(expected),"The paired export must preserve all other fields and exact numeric values");
+  }
+}
+
+async function noRewardExport(page,reward,label){
+  assert.equal(await page.locator(`#season-${reward}-download`).count(),0,label+": no stale download");
+  const confirm=page.locator(`#season-${reward}-confirm`);
   if(await confirm.count())assert.equal(await confirm.isChecked(),false,label+": acknowledgement cleared");
-  const prepare=page.locator("#season-lunchbox-prepare");
+  const prepare=page.locator(`#season-${reward}-prepare`);
   if(await prepare.count())assert.equal(await prepare.isDisabled(),true,label+": preparation disabled");
 }
 
@@ -407,41 +418,37 @@ async function ultraciteFreeLunchbox(page,vaultText){
     profile:Buffer.from(await encryptText(page,profileOriginal)),
     flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
   };
-  await loadUltraciteFreeLunchbox(page,files);
-  await noLunchboxExport(page,"the paired export requires explicit acknowledgement");
-  await prepareUltraciteFreeLunchbox(page);
+  await loadUltraciteRewards(page,files);
+  await noRewardExport(page,"lunchbox","the paired export requires explicit acknowledgement");
+  await prepareUltraciteFreeReward(page,"lunchbox");
   await audit(page,"prepared free lunchbox pair");
   await page.setViewportSize({width:320,height:844});
   await noOverflow(page,"320px free lunchbox pair preview");
   await page.setViewportSize({width:1440,height:1000});
 
-  const matchedFiles=unzipLunchboxPair(await exportUltraciteFreeLunchbox(page,files));
+  const matchedFiles=unzipRewardPair(await exportUltraciteFreeLunchbox(page,files));
   const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
   expectedVault.vault.LunchBoxesCount++;
   expectedVault.vault.LunchBoxesByType.push(0);
   expectedVault.vault.LunchBoxDeckNames.push("Normal");
   expectedProfile.seasonsData[feverEdition].freeRewardsList[1].claimedList.push(3);
-  for(const [key,expected] of [["vault",expectedVault],["profile",expectedProfile]]){
-    const encrypted=matchedFiles[key].toString("utf8");
-    assert.match(encrypted,/^[A-Za-z0-9+/]+={0,2}$/,"Archive entries must remain encrypted");
-    assert.equal(canonical(await decryptedText(page,encrypted)),exactJSON.stringify(expected),"The paired export must preserve all other fields and exact numeric values");
-  }
+  await verifyRewardPair(page,matchedFiles,{vault:expectedVault,profile:expectedProfile});
 
-  await loadUltraciteFreeLunchbox(page,{...matchedFiles,flags:files.flags});
-  await noLunchboxExport(page,"re-importing the matched pair blocks a duplicate grant");
+  await loadUltraciteRewards(page,{...matchedFiles,flags:files.flags});
+  await noRewardExport(page,"lunchbox","re-importing the matched pair blocks a duplicate grant");
   assert.equal(await page.locator("#season-lunchbox-confirm").isDisabled(),true);
   await page.getByText(/already been claimed in Vault4/).waitFor();
-  await loadUltraciteFreeLunchbox(page,files,"Vault3.sav");
-  await noLunchboxExport(page,"the paired export only supports Vault4");
+  await loadUltraciteRewards(page,files,"Vault3.sav");
+  await noRewardExport(page,"lunchbox","the paired export only supports Vault4");
   await page.getByText("Preparation unavailable. Editing requires the matching Experimental Vault4.sav.",{exact:true}).waitFor();
 
-  await loadUltraciteFreeLunchbox(page,files);
-  await prepareUltraciteFreeLunchbox(page);
+  await loadUltraciteRewards(page,files);
+  await prepareUltraciteFreeReward(page,"lunchbox");
   await inputCompanion(page,"flags","nvf-premium.dat",JSON.stringify({season:{id:feverEdition,type:1}}));
-  await noLunchboxExport(page,"replacing flags with Premium clears the preview");
+  await noRewardExport(page,"lunchbox","replacing flags with Premium clears the preview");
   await inputCompanionBytes(page,"flags","nvf.dat",files.flags);
-  await noLunchboxExport(page,"restoring the matched flags requires a new acknowledgement");
-  await prepareUltraciteFreeLunchbox(page);
+  await noRewardExport(page,"lunchbox","restoring the matched flags requires a new acknowledgement");
+  await prepareUltraciteFreeReward(page,"lunchbox");
   await page.locator("#vault-tab").click();
   const caps=page.getByLabel("Caps",{exact:true}).first();
   await caps.fill("1234");
@@ -449,25 +456,78 @@ async function ultraciteFreeLunchbox(page,vaultText){
   await page.waitForFunction(()=>angular.element(document.body).scope().save.vault.storage.resources.Nuka===1234);
   await openSeason(page);
   await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
-  await noLunchboxExport(page,"changing the working vault clears the preview");
+  await noRewardExport(page,"lunchbox","changing the working vault clears the preview");
   await page.locator("#changes-tab").click();
   await page.locator("#session-undo").click();
   await openSeason(page);
   await page.getByRole("button",{name:"Pass rewards",exact:true}).click();
-  await noLunchboxExport(page,"undo does not restore a stale acknowledgement");
+  await noRewardExport(page,"lunchbox","undo does not restore a stale acknowledgement");
 
   const originalId="UltraciteFever";
   vaultModel.seasonId=originalId;
   profileModel.currentSeason=originalId;
   profileModel.seasonsData={[originalId]:profileModel.seasonsData[feverEdition]};
-  await loadUltraciteFreeLunchbox(page,{
+  await loadUltraciteRewards(page,{
     vault:Buffer.from(await encryptText(page,exactJSON.stringify(vaultModel))),
     profile:Buffer.from(await encryptText(page,textWithExactNumbers(profileModel))),
     flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:originalId,type:0}})))
   });
-  await noLunchboxExport(page,"the original Ultracite Fever edition stays read-only");
+  await noRewardExport(page,"lunchbox","the original Ultracite Fever edition stays read-only");
   assert.equal(await page.locator("#season-lunchbox-confirm").count(),0);
   console.log("PASS Ultracite Fever rank-2 free lunchbox matched ZIP, exact originals and counters, duplicate prevention, stale preview invalidation and unsupported contexts");
+}
+
+async function ultraciteFreeCaps(page,vaultText){
+  const {vaultModel,profileModel}=feverModels(vaultText);
+  const initialCaps=1850,initialCollectedCaps=4200;
+  vaultModel.vault.storage.resources.Nuka=initialCaps;
+  vaultModel.StatsWindow.vaultData.collectedRes.Nuka=initialCollectedCaps;
+  vaultModel.StatsWindow.vaultData.previousVResources.Nuka=initialCaps;
+  Object.assign(vaultModel.vault,{
+    LunchBoxesCount:1,LunchBoxesByType:[0],LunchBoxDeckNames:["Normal"],
+    SeasonPassLunchboxClaims:{SeasonPassLunchboxClaims:[]}
+  });
+  profileModel.currentLevel=3;
+  profileModel.seasonsData[feverEdition]={
+    maxRankAchieved:3,
+    freeRewardsList:[{levelRequired:1,claimedList:[1]},{levelRequired:2,claimedList:[2,3]},{levelRequired:3,claimedList:[0,2]}],
+    premiumRewardsList:[{levelRequired:3,claimedList:[1]}]
+  };
+  const vaultOriginal=exactJSON.stringify(vaultModel),profileOriginal=textWithExactNumbers(profileModel);
+  const files={
+    vault:Buffer.from(await encryptText(page,vaultOriginal)),
+    profile:Buffer.from(await encryptText(page,profileOriginal)),
+    flags:Buffer.from(await encryptText(page,JSON.stringify({season:{id:feverEdition,type:0}})))
+  };
+  await loadUltraciteRewards(page,files);
+  await noRewardExport(page,"caps","the paired Caps export requires explicit acknowledgement");
+  await prepareUltraciteFreeReward(page,"caps");
+  await audit(page,"prepared free Caps pair");
+  await page.setViewportSize({width:320,height:844});
+  await noOverflow(page,"320px free Caps pair preview");
+  await page.setViewportSize({width:1440,height:1000});
+  await inputCompanion(page,"flags","nvf-premium.dat",JSON.stringify({season:{id:feverEdition,type:1}}));
+  await noRewardExport(page,"caps","replacing Free flags with Premium clears the Caps preview");
+  await inputCompanionBytes(page,"flags","nvf.dat",files.flags);
+  await noRewardExport(page,"caps","restoring the matched flags requires a fresh Caps acknowledgement");
+
+  const matchedFiles=unzipRewardPair(await exportUltraciteFreeCaps(page,files));
+  const expectedVault=exactJSON.parse(vaultOriginal),expectedProfile=exactJSON.parse(profileOriginal);
+  expectedVault.vault.storage.resources.Nuka=initialCaps+700;
+  expectedVault.StatsWindow.vaultData.collectedRes.Nuka=initialCollectedCaps+700;
+  expectedVault.StatsWindow.vaultData.previousVResources.Nuka=initialCaps+700;
+  expectedProfile.seasonsData[feverEdition].freeRewardsList[2].claimedList.push(3);
+  await verifyRewardPair(page,matchedFiles,{vault:expectedVault,profile:expectedProfile});
+
+  await loadUltraciteRewards(page,{...matchedFiles,flags:files.flags});
+  await noRewardExport(page,"caps","re-importing the matched pair blocks a duplicate Caps grant");
+  assert.equal(await page.locator("#season-caps-confirm").isDisabled(),true);
+  for(const [track,rank,status] of [["Free","3","Claimed"],["Free","2","Claimed"],["Premium","3","Eligibility unknown"]]){
+    const region=page.getByRole("region",{name:`${track} pass rewards`,exact:true});
+    const row=region.getByRole("row").filter({has:page.getByRole("cell",{name:rank,exact:true})});
+    assert.equal((await row.locator(".season-meta").innerText()).trim(),status);
+  }
+  console.log("PASS Ultracite Fever rank-3 Free Caps changes only the wallet, two Caps statistics and the Free Vault 4 claim, preserves originals and other rewards, invalidates stale previews and blocks duplicates");
 }
 
 async function ultraciteWriter(page,vaultText){
@@ -795,6 +855,7 @@ async function main(){
         await ultraciteReader(page,vaultText,profileText,flagsText);
         await ultraciteWriter(page,vaultText);
         await ultraciteFreeLunchbox(page,vaultText);
+        await ultraciteFreeCaps(page,vaultText);
       }
       assert.deepEqual(errors,[],width+"px browser errors");
       assert.deepEqual(dialogs,expectedDialogs,width+"px unexpected blocking dialogs");
@@ -807,5 +868,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteFreeLunchbox};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteFreeLunchbox,exportUltraciteFreeCaps};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

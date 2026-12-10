@@ -576,12 +576,12 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   return "PASS: exact targets for five Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
 }
 
-function runFreeLunchboxTests(ops, catalogs, codec, assert) {
+function runFreeRewardTests(ops, catalogs, codec, assert) {
   const seasonId = "UltraciteFever_27_03";
   const catalog = catalogs[seasonId];
   const clone = value => codec.parse(codec.stringify(value));
   const rewards = profile => profile.seasonsData[seasonId].freeRewardsList;
-  const reward = profile => rewards(profile).find(record => record.levelRequired === 2);
+  const reward = (profile, rank = 2) => rewards(profile).find(record => record.levelRequired === rank);
 
   function fixture(types = [], slots = []) {
     const profile = codec.parse('{"saveTime":638000000000123456,"unknown":[9007199254740993,0.123456789012345678901]}');
@@ -601,19 +601,22 @@ function runFreeLunchboxTests(ops, catalogs, codec, assert) {
     return {profile, vault, flags:{season:{id:seasonId, type:0}}, filename:"Vault4.sav", catalog};
   }
 
-  const inspect = ({profile, vault, flags, catalog, filename}) => ops.inspectFreeLunchbox(profile, vault, flags, catalog, filename);
-  const prepare = ({profile, vault, flags, catalog, filename}) => ops.prepareFreeLunchbox(profile, vault, flags, catalog, filename);
-  const verify = ({profile, vault, flags, catalog, filename}, exported) =>
-    ops.verifyFreeLunchboxExport(profile, vault, exported.profile, exported.vault, flags, catalog, filename);
+  const inspect = ({profile, vault, flags, catalog, filename}, rewardId = "lunchbox") =>
+    ops.inspectFreeReward(profile, vault, flags, catalog, filename, rewardId);
+  const prepare = ({profile, vault, flags, catalog, filename}, rewardId = "lunchbox") =>
+    ops.prepareFreeReward(profile, vault, flags, catalog, filename, rewardId);
+  const verify = ({profile, vault, flags, catalog, filename}, exported, rewardId = "lunchbox") =>
+    ops.verifyFreeRewardExport(profile, vault, exported.profile, exported.vault, flags, catalog, filename, rewardId);
   const originals = ({profile, vault, flags}) => [profile, vault, flags].map(value => codec.stringify(value));
 
   for (const [types, slots] of [[[], []], [[3, 0, 2, 1], [2, 0, 1]]]) {
     const state = fixture(types, slots);
-    const before = {boxCount:types.length, claimedSlots:slots};
+    const before = {amount:types.length, claimedSlots:slots};
     const original = originals(state);
     assert.deepEqual(inspect(state), {ok:true, reasons:[], before});
     const next = prepare(state);
     assert.deepEqual(next.before, before);
+    assert.equal(next.after, types.length + 1);
     const expected = {profile:clone(state.profile), vault:clone(state.vault)};
     reward(expected.profile).claimedList = [...slots, 3];
     expected.vault.vault.LunchBoxesCount = types.length + 1;
@@ -697,7 +700,102 @@ function runFreeLunchboxTests(ops, catalogs, codec, assert) {
   const exportedTypes = fixture([0]);
   exportedTypes.vault = codec.parse(codec.stringify(exportedTypes.vault).replace('"LunchBoxesByType":[0]', '"LunchBoxesByType":[0.0]'));
   assert.throws(() => prepare(exportedTypes), /ordinary box types/);
-  return "PASS: exact paired Free lunchbox reward exports, slot claims, ordinary queue guards, and immutable originals";
+  function capsFixture(amount = 1200, slots = []) {
+    const state = fixture([0, 2], [3]);
+    state.profile.currentLevel = 3;
+    reward(state.profile, 3).claimedList = slots.slice();
+    state.profile.seasonsData[seasonId].premiumRewardsList.push({levelRequired:3, claimedList:[0, 3]});
+    state.profile.allSeasonChallenges.push({objectiveID:"UC_CollectCaps", requirements:[{requirementID:"r1", nukaCount:8, satisfied:false}], completed:false, incrementLevel:0});
+    state.vault.vault.storage = {resources:{Nuka:amount, NukaColaQuantum:5}, bonus:{Nuka:9}};
+    state.vault.StatsWindow = {vaultData:{collectedRes:{Nuka:2450, Food:25}, previousVResources:{Nuka:amount, Food:12}}};
+    return state;
+  }
+
+  for (const [amount, slots] of [[0, []], [1200, [2, 0]]]) {
+    const state = capsFixture(amount, slots);
+    const original = originals(state);
+    const before = {amount, claimedSlots:slots};
+    assert.deepEqual(inspect(state, "caps"), {ok:true, reasons:[], before});
+    const next = prepare(state, "caps");
+    assert.deepEqual(next.before, before);
+    assert.equal(next.after, amount + 700);
+    const expected = {profile:clone(state.profile), vault:clone(state.vault)};
+    reward(expected.profile, 3).claimedList = [...slots, 3];
+    expected.vault.vault.storage.resources.Nuka = amount + 700;
+    expected.vault.StatsWindow.vaultData.collectedRes.Nuka = 3150;
+    expected.vault.StatsWindow.vaultData.previousVResources.Nuka = amount + 700;
+    assert.equal(codec.stringify(next.profile), codec.stringify(expected.profile));
+    assert.equal(codec.stringify(next.vault), codec.stringify(expected.vault));
+    assert.equal(verify(state, next, "caps"), true);
+    assert.equal(verify(state, {profile:codec.stringify(next.profile), vault:codec.stringify(next.vault)}, "caps"), true);
+    assert.throws(() => verify(state, {...next, profile:state.profile}, "caps"), /exactly the intended reward changes/);
+    assert.throws(() => verify(state, {...next, vault:state.vault}, "caps"), /exactly the intended reward changes/);
+    assert.throws(() => prepare({...state, profile:next.profile, vault:next.vault}, "caps"), /already been claimed in Vault4/);
+    assert.deepEqual(originals(state), original);
+  }
+
+  assert.equal(prepare(capsFixture(33554432), "caps").after, 33555132,
+    "complete reward at a large balance when the native amount is still exact");
+  const capState = capsFixture();
+  const capPair = prepare(capState, "caps");
+  for (const tamper of [
+    result => { reward(result.profile, 2).claimedList.push(1); },
+    result => { result.profile.seasonsData[seasonId].premiumRewardsList[1].claimedList.length = 0; },
+    result => { result.profile.allSeasonChallenges[0].requirements[0].nukaCount += 700; },
+    result => { result.vault.vault.storage.resources.Nuka--; },
+    result => { result.vault.vault.storage.bonus.Nuka++; },
+    result => { result.vault.StatsWindow.vaultData.collectedRes.Nuka--; },
+    result => { result.vault.StatsWindow.vaultData.collectedRes.Food++; },
+    result => { result.vault.StatsWindow.vaultData.previousVResources.Nuka--; },
+    result => { result.vault.vault.LunchBoxesByType[0] = 1; }
+  ]) {
+    const changed = {profile:clone(capPair.profile), vault:clone(capPair.vault)};
+    tamper(changed);
+    assert.throws(() => verify(capState, changed, "caps"), /exactly the intended reward changes/);
+  }
+
+  for (const [edit, expected] of [
+    [state => { state.catalog = catalogs.UltraciteFever; }, /qualified.*catalog entry/],
+    [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[1].valueInt = 701; }, /qualified.*catalog entry/],
+    [state => { state.catalog = structuredClone(catalog); state.catalog.rewards.free[1] = state.catalog.rewards.premium[2]; }, /qualified.*catalog entry/],
+    [state => { state.profile.currentLevel = 2; }, /earned rank 3/],
+    [state => { state.profile.currentLevel = 4; }, /earned rank 3/],
+    [state => { state.flags.season.type = 2; }, /with type 0/],
+    [state => { state.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
+    [state => { state.profile.seasonsData[seasonId].freeRewardsList.shift(); }, /one supported rank 3 Free reward record/],
+    [state => { rewards(state.profile).push(reward(state.profile, 3)); }, /one supported rank 3 Free reward record/],
+    [state => { reward(state.profile, 3).claimedList = [1, 1]; }, /invalid or duplicate claim slot/],
+    [state => { reward(state.profile, 3).claimedList = [3]; }, /already been claimed/],
+    [state => { delete state.vault.vault.storage.resources.Nuka; }, /Caps balance/],
+    [state => { state.vault.vault.storage.resources.Nuka = -1; }, /Caps balance/],
+    [state => { state.vault.vault.storage.resources.Nuka = 0.5; }, /Caps balance/],
+    [state => { state.vault.vault.storage.resources.Nuka = "1200"; }, /Caps balance/],
+    [state => { state.vault.vault.storage.resources.Nuka = 16777217; }, /Caps balance/],
+    [state => { state.vault.vault.storage.resources.Nuka = 67108864; }, /Caps balance/],
+    [state => { delete state.vault.StatsWindow; }, /exact saved Caps statistics/],
+    [state => { state.vault.StatsWindow.vaultData.collectedRes.Nuka = 67108864; }, /exact saved Caps statistics/],
+    [state => { state.vault.StatsWindow.vaultData.previousVResources.Nuka--; }, /previous Caps total differ/]
+  ]) {
+    const blocked = capsFixture();
+    edit(blocked);
+    const before = originals(blocked);
+    const view = inspect(blocked, "caps");
+    assert.equal(view.ok, false);
+    assert.equal(view.before, null);
+    assert.match(view.reasons.join(" "), expected);
+    assert.throws(() => prepare(blocked, "caps"), expected);
+    assert.deepEqual(originals(blocked), before);
+  }
+
+  const decimalWallet = capsFixture();
+  decimalWallet.vault = codec.parse(codec.stringify(decimalWallet.vault)
+    .replaceAll('"Nuka":1200', '"Nuka":1200.00').replace('"Nuka":2450', '"Nuka":2450.00'));
+  assert.equal(prepare(decimalWallet, "caps").after, 1900);
+  decimalWallet.vault = codec.parse(codec.stringify(decimalWallet.vault).replace('"Nuka":1200.00', '"Nuka":1200.0000000000000000001'));
+  assert.throws(() => prepare(decimalWallet, "caps"), /Caps balance/);
+  assert.throws(() => prepare(capsFixture(), "premium-rank-3"), /supported Free reward/);
+  assert.throws(() => prepare(capsFixture(), "lunchbox"), /earned rank 2/);
+  return "PASS: exact paired Free lunchbox and Caps reward exports, eligible slot claims, reward-specific guards, and immutable originals";
 }
 
 if (typeof module !== "undefined" && require.main === module) {
@@ -709,5 +807,5 @@ if (typeof module !== "undefined" && require.main === module) {
   console.log(runSeasonTests(ops, enclave, codec, assert));
   var catalogs = load("js/ultracite-season-catalog.js", "ultraciteSeasonCatalogs");
   console.log(runFeverEditTests(ops, enclave, catalogs, codec, assert));
-  console.log(runFreeLunchboxTests(ops, catalogs, codec, assert));
+  console.log(runFreeRewardTests(ops, catalogs, codec, assert));
 }
