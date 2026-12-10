@@ -392,10 +392,13 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   const upgradeId = "UC_UpgradeRooms";
   const levelUpId = "UC_LevelUpDwellers";
   const wastelandId = "UC_LevelUpInWasteland";
+  const scrapId = "UC_ScrapWeaponsOrOutfits";
+  const craftId = "UC_CraftWeapons";
   const edits = [
     {id:buildId, title:"Build rooms", counter:"acceptedRoom", start:2, oneAway:29, completion:30},
     {id:upgradeId, title:"Upgrade rooms", counter:"acceptedRoom", start:2, oneAway:4, completion:5},
-    {id:levelUpId, title:"Level up dwellers", counter:"currentDwellers", start:3, oneAway:99, completion:100}
+    {id:levelUpId, title:"Level up dwellers", counter:"currentDwellers", start:3, oneAway:99, completion:100},
+    {id:scrapId, title:"Scrap weapons or outfits", counter:"currentNumberItems", start:0, oneAway:24, completion:25}
   ];
   const catalog = catalogs[seasonId];
   const challenge = (profile, objectiveId) => profile.allSeasonChallenges.find(row => row.objectiveID === objectiveId);
@@ -416,6 +419,7 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     });
     for (const {id, counter, start} of edits) challenge(profile, id).requirements[0][counter] = start;
     challenge(profile, wastelandId).requirements[0].currentDwellers = 3;
+    challenge(profile, craftId).requirements[0].currentNumberItems = 2;
     const vault = codec.parse('{"timeMgr":{"timeSaveDate":638000000000000011}}');
     Object.assign(vault, {appVersion:" 2.7.0 ", seasonId, vault:{VaultMode:"Normal"}});
     return {profile, vault, flags:{season:{id:seasonId, type:0}}, filename:"Vault4.sav"};
@@ -477,12 +481,25 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   assert.throws(() => prepare(state, 29, upgradeId), /targets 4 and 5/);
   assert.throws(() => prepare(state, 4, buildId), /targets 29 and 30/);
   assert.throws(() => prepare(state, 99, wastelandId), /supported seasonal challenge/);
+  assert.throws(() => prepare(state, 24, craftId), /supported seasonal challenge/);
   assert.throws(() => prepare(state, 29, "Enclave_BuildRooms", catalog), /qualified Enclave_26_10 catalog/);
   assert.throws(() => prepare(state, 99, "Enclave_LevelUpDwellers", catalog), /qualified Enclave_26_10 catalog/);
+  assert.throws(() => prepare(state, 49, "Enclave_ScrapItems", catalog), /qualified Enclave_26_10 catalog/);
+  assert.throws(() => prepare(state, 50, scrapId), /targets 24 and 25/);
 
   const wrongDwellerCounter = codec.parse(prepare(state, 99, levelUpId).text);
   challenge(wrongDwellerCounter, wastelandId).requirements[0].currentDwellers = 99;
   assert.throws(() => ops.verifyExport(state.profile, wrongDwellerCounter, 99, catalog, levelUpId), /exactly the one intended counter change/);
+
+  const wrongCraftCounter = codec.parse(prepare(state, 24, scrapId).text);
+  challenge(wrongCraftCounter, craftId).requirements[0].currentNumberItems = 24;
+  assert.throws(() => ops.verifyExport(state.profile, wrongCraftCounter, 24, catalog, scrapId), /exactly the one intended counter change/);
+
+  const nonzeroScrap = fixture();
+  challenge(nonzeroScrap.profile, scrapId).requirements[0].currentNumberItems = 1;
+  assert.equal(inspect(nonzeroScrap, scrapId).edit.ok, false);
+  assert.equal(inspect(nonzeroScrap, levelUpId).edit.ok, true);
+  assert.throws(() => prepare(nonzeroScrap, 24, scrapId), /counter of exactly 0/);
 
   for (const [change, expected] of [
     [s => { s.filename = "Vault3.sav"; }, /Experimental Vault4.sav/],
@@ -541,7 +558,7 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     assert.deepEqual(inspect(legacy, objectiveId).edit.options, []);
     assert.throws(() => prepare(legacy, oneAway, objectiveId, catalogs.UltraciteFever), /qualified UltraciteFever_27_03 catalog/);
   }
-  return "PASS: exact Ultracite Fever Build Rooms, Upgrade Rooms, and Level Up Dwellers exports, independent qualifications, slot and season guards, and read-only original season";
+  return "PASS: exact Ultracite Fever Build Rooms, Upgrade Rooms, Level Up Dwellers, and Scrap Weapons or Outfits exports, independent qualifications, slot and season guards, and read-only original season";
 }
 
 if (typeof module !== "undefined" && require.main === module) {

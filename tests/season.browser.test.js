@@ -25,7 +25,8 @@ const feverEdition="UltraciteFever_27_03";
 const feverBuild={id:"UC_BuildRooms",title:"Build rooms",counter:"acceptedRoom",start:2,goal:30,oneAway:"Leave one room build remaining"};
 const feverUpgrade={id:"UC_UpgradeRooms",title:"Upgrade rooms",counter:"acceptedRoom",start:2,goal:5,oneAway:"Leave one room upgrade remaining"};
 const feverLevelUp={id:"UC_LevelUpDwellers",title:"Level up dwellers",counter:"currentDwellers",start:3,goal:100,oneAway:"Leave one dweller level-up remaining"};
-const feverCases=[feverBuild,feverUpgrade,feverLevelUp];
+const feverScrap={id:"UC_ScrapWeaponsOrOutfits",title:"Scrap weapons or outfits",counter:"currentNumberItems",start:0,goal:25,oneAway:"Leave one scrap remaining"};
+const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap];
 const feverCatalogs=new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8")+
   "\nreturn ultraciteSeasonCatalogs;")();
 const numericTokens={
@@ -318,6 +319,7 @@ async function exportUltraciteTargets(page,files,operation){
 const exportUltraciteBuildRooms=(page,files)=>exportUltraciteTargets(page,files,feverBuild);
 const exportUltraciteUpgradeRooms=(page,files)=>exportUltraciteTargets(page,files,feverUpgrade);
 const exportUltraciteLevelUpDwellers=(page,files)=>exportUltraciteTargets(page,files,feverLevelUp);
+const exportUltraciteScrapItems=(page,files)=>exportUltraciteTargets(page,files,feverScrap);
 
 async function ultraciteWriter(page,vaultText){
   const vaultModel=exactJSON.parse(vaultText);
@@ -332,6 +334,7 @@ async function ultraciteWriter(page,vaultText){
       const editable=feverCases.find(operation=>operation.id===definition.id);
       if(editable)requirement[editable.counter]=editable.start;
       if(definition.id==="UC_LevelUpInWasteland")requirement.currentDwellers=feverLevelUp.start;
+      if(definition.id==="UC_CraftWeapons")requirement.currentNumberItems=7;
       return {objectiveID:definition.id,requirements:[requirement],completed:false,incrementLevel:0};
     }),
     completed:[],claimed:[],
@@ -369,6 +372,16 @@ async function ultraciteWriter(page,vaultText){
   const levelUp=await exportFeverTargets(page,profile,feverLevelUp);
   assert.equal(levelUp.oneAway.equals(levelUp.completion),false);
   await unchangedFeverOriginals(page,files);
+  await selectOperation(page,feverScrap);
+  await blocked(page,"switching to Scrap weapons or outfits clears the Level up dwellers preview",feverScrap);
+  await prepare(page,24,feverScrap);
+  await selectOperation(page,feverLevelUp);
+  await blocked(page,"switching to Level up dwellers clears the Scrap weapons or outfits preview",feverLevelUp);
+  await selectOperation(page,feverScrap);
+  await blocked(page,"switching back requires a fresh Scrap weapons or outfits acknowledgement",feverScrap);
+  const scrap=await exportFeverTargets(page,profile,feverScrap);
+  assert.equal(scrap.oneAway.equals(scrap.completion),false);
+  await unchangedFeverOriginals(page,files);
   assert.equal(canonical(await decryptedText(page,await downloadVault(page,"Vault4.sav"))),matchingVault);
 
   await page.setViewportSize({width:320,height:844});
@@ -378,32 +391,32 @@ async function ultraciteWriter(page,vaultText){
   await page.locator("#season-flags-file").setInputFiles({name:"profile-in-flags.dat",mimeType:"application/octet-stream",buffer:profile});
   await page.waitForFunction(()=>document.getElementById("season-status").textContent.includes("[BLOCKED]")&&
     document.getElementById("season-status").textContent.includes("profile-in-flags.dat"));
-  await blocked(page,"wrong companion role invalidates the Level up dwellers preview",feverLevelUp);
+  await blocked(page,"wrong companion role invalidates the scrap preview",feverScrap);
   assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"rejected flags leave the accepted flags available for fresh confirmation");
   await unchangedFeverOriginals(page,files);
-  await prepare(page,99,feverLevelUp);
+  await prepare(page,24,feverScrap);
   await inputCompanion(page,"flags","nvf-premium.dat",JSON.stringify({season:{id:feverEdition,type:1}}));
-  await blocked(page,"premium flags invalidate the Level up dwellers preview",feverLevelUp);
+  await blocked(page,"premium flags invalidate the scrap preview",feverScrap);
   assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
   await inputCompanionBytes(page,"flags","nvf.dat",flags);
-  await blocked(page,"restoring Free flags requires fresh acknowledgement",feverLevelUp);
+  await blocked(page,"restoring Free flags requires fresh acknowledgement",feverScrap);
 
-  await prepare(page,99,feverLevelUp);
+  await prepare(page,24,feverScrap);
   await inputVaultBytes(page,"Vault3.sav",vault);
   await openSeason(page);
-  await blocked(page,"another vault slot invalidates the Level up dwellers preview",feverLevelUp);
+  await blocked(page,"another vault slot invalidates the scrap preview",feverScrap);
   assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
   await inputVaultBytes(page,"Vault4.sav",vault);
   await openSeason(page);
-  await blocked(page,"restoring Vault4 requires fresh acknowledgement",feverLevelUp);
+  await blocked(page,"restoring Vault4 requires fresh acknowledgement",feverScrap);
 
-  await prepare(page,100,feverLevelUp);
-  await inputCompanion(page,"profile","spd-unqualified-start.dat",changedProfile(profileText,4,feverLevelUp));
-  await blocked(page,"unqualified counter invalidates the Level up dwellers preview",feverLevelUp);
-  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true,"the Wasteland counter cannot qualify the vault level-up edit");
-  await selectOperation(page,feverUpgrade);
-  await blocked(page,"switching challenges requires fresh acknowledgement",feverUpgrade);
-  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Level up dwellers start does not block Upgrade rooms");
+  await prepare(page,25,feverScrap);
+  await inputCompanion(page,"profile","spd-unqualified-start.dat",changedProfile(profileText,1,feverScrap));
+  await blocked(page,"unqualified counter invalidates the scrap preview",feverScrap);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true,"only the qualified zero baseline permits a scrap edit");
+  await selectOperation(page,feverLevelUp);
+  await blocked(page,"switching challenges requires fresh acknowledgement",feverLevelUp);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified scrap counter does not block Level up dwellers");
 
   const originalId="UltraciteFever";
   vaultModel.seasonId=originalId;
@@ -416,7 +429,7 @@ async function ultraciteWriter(page,vaultText){
   await page.locator("#season-read-only").waitFor();
   assert.equal(await page.locator(".season-edit").count(),0,"even a complete matching original Fever save stays read-only");
   await noExport(page,"original Fever has no export");
-  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5 and Level up dwellers 99/100 exports, immutable originals, context guards and stale preview invalidation");
+  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5, Level up dwellers 99/100 and Scrap weapons or outfits 24/25 exports, immutable originals, context guards and stale preview invalidation");
 }
 
 async function ultraciteReader(page, vaultText, profileText, flagsText) {
@@ -632,5 +645,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});

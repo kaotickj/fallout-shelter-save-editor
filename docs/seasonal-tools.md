@@ -31,8 +31,9 @@ The rolling Ultracite collection challenge and ten-hour Wasteland activity do
 not have partial progress counters in this file. Their saved pending and
 claimed states are still shown. The original run is read-only. The rerun
 also supports the qualified [Build rooms](#ultracite-fever-build-rooms),
-[Upgrade rooms](#ultracite-fever-upgrade-rooms), and
-[Level up dwellers](#ultracite-fever-level-up-dwellers) adjustments.
+[Upgrade rooms](#ultracite-fever-upgrade-rooms),
+[Level up dwellers](#ultracite-fever-level-up-dwellers), and
+[Scrap weapons or outfits](#ultracite-fever-scrap-weapons-or-outfits) adjustments.
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -141,6 +142,32 @@ through a cold restart and a second **Save & Exit**. The Wasteland level-up
 counter stayed at zero in both cases. The downloads changed only
 `currentDwellers` for **Level up dwellers**, and all three original-file
 downloads matched the inputs byte for byte.
+
+### Ultracite Fever Scrap weapons or outfits
+
+Select **Scrap weapons or outfits** in the same qualified
+`UltraciteFever_27_03` rerun context. The challenge unlocks on day 21 and
+requires a saved counter of exactly **0 of 25**. **Leave one scrap remaining**
+sets `UC_ScrapWeaponsOrOutfits` → `r1` → `currentNumberItems` to **24**.
+Scrap one stored weapon or outfit in the game with enough free storage for
+the recovered junk. **Set progress to the completion target** sets the
+counter to **25**. Check the pending challenge on the next fresh launch and
+collect its reward in the game.
+
+Both Chromium downloads used the same game-written 0-of-25 baseline. The
+Steam test enabled the built-in rerun in an isolated game copy and used a
+process-local date after the day-21 unlock.
+
+| Downloaded counter | Offline Steam result before claiming |
+| --- | --- |
+| 24 | Scrapping one Rusty .32 Pistol brought the challenge to 25 and made the reward claimable. The stored outfit remained in the vault. |
+| 25 | The reward was claimable on fresh load, with both stored items intact. |
+
+Each native claim awarded three tokens and advanced the seasonal profile from
+rank 1 to rank 2. Both claims persisted through a cold restart and a second
+**Save & Exit**. The downloads changed only `currentNumberItems` for **Scrap
+weapons or outfits**. All three original-file downloads matched the inputs
+byte for byte.
 
 ### Install and verify
 
