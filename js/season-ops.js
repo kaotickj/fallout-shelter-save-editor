@@ -27,7 +27,17 @@ var seasonOps = (function () {
     {id:"UC_SellJunk", seasonId:FEVER, title:"Sell Junk", className:"RequirementSellItems", counter:"currentItems", start:0, target:50,
       oneAway:"Leave one junk sale remaining", action:"Sell one junk item from storage."},
     {id:"UC_SuccessfulRushes", seasonId:FEVER, title:"Complete successful rushes", className:"RequirementRush", counter:"rushCount", start:0, target:8,
-      oneAway:"Leave one successful rush remaining", action:"Successfully rush one eligible production room in the vault."}
+      oneAway:"Leave one successful rush remaining", action:"Successfully rush one eligible production room in the vault."},
+    {id:"UC_StopIncidents", seasonId:FEVER, title:"Stop incidents", className:"RequirementStopIncident", counter:"currentIncidents", start:0, target:20,
+      oneAway:"Leave one incident remaining", action:"Resolve one real vault incident without an objective multiplier pet."},
+    {id:"UC_BabyDwellers", seasonId:FEVER, title:"Have baby dwellers", className:"RequirementBabies", counter:"currentBabies", start:0, target:12,
+      oneAway:"Leave one birth remaining", action:"Collect one birth from a dweller without an objective multiplier pet."},
+    {id:"UC_RaiseDwellerEndurance", seasonId:FEVER, title:"Raise dweller Endurance", className:"RequirementRaiseSpecialLevel",
+      counter:"currentSpecialLevels", start:0, target:12, specificSpecialStat:"Endurance",
+      oneAway:"Leave one Endurance level remaining", action:"Collect one Endurance training level in a Fitness Room from a dweller without an objective multiplier pet."},
+    {id:"UC_RaiseSpecialStat", seasonId:FEVER, title:"Raise SPECIAL stats", className:"RequirementRaiseSpecialLevel",
+      counter:"currentSpecialLevels", start:0, target:30, specificSpecialStat:"None",
+      oneAway:"Leave one SPECIAL level remaining", action:"Collect one training level in a SPECIAL room from a dweller without an objective multiplier pet."}
   ];
   var DEFAULT_OPERATION = operations[0].id;
   function operationFor(id) {
@@ -96,7 +106,8 @@ var seasonOps = (function () {
     var matches = catalog.challenges.filter(function (row) { return object(row) && row.id === operation.id; });
     if (matches.length !== 1 || matches[0].requirementId !== REQUIREMENT ||
         matches[0].className !== operation.className || matches[0].counter !== operation.counter ||
-        matches[0].target !== operation.target || own(matches[0], "resource")) {
+        matches[0].target !== operation.target || matches[0].specificSpecialStat !== operation.specificSpecialStat ||
+        own(matches[0], "resource")) {
       add(issues, "The " + operation.title + " catalog definition does not match the qualified operation."); return null;
     }
     return matches[0];
@@ -152,8 +163,17 @@ var seasonOps = (function () {
       if (record.completed !== false || exact(record, "incrementLevel") !== 0n)
         add(reasons, title + " must have false completion and incrementLevel 0.");
       if (Array.isArray(record.requirements) && record.requirements.length === 1) requirement = record.requirements[0];
-      if (!exactKeys(requirement, ["requirementID", "satisfied", operation.counter]) || requirement.requirementID !== REQUIREMENT)
+      var requirementKeys = ["requirementID", "satisfied", operation.counter];
+      var incident = operation.className === "RequirementStopIncident";
+      if (incident) requirementKeys.push("failedRequirement");
+      if (operation.specificSpecialStat) requirementKeys.push("specificSpecialStat", "dwellers");
+      if (!exactKeys(requirement, requirementKeys) || requirement.requirementID !== REQUIREMENT)
         add(reasons, title + " requires exactly the qualified r1 counter record.");
+      if (incident && requirement?.failedRequirement !== false)
+        add(reasons, title + " requires a saved failedRequirement of false.");
+      if (operation.specificSpecialStat && (requirement?.specificSpecialStat !== operation.specificSpecialStat ||
+          !Array.isArray(requirement.dwellers) || requirement.dwellers.length !== 0))
+        add(reasons, title + " requires the saved " + operation.specificSpecialStat + " qualifier and an empty dweller history.");
       if (!requirement || requirement.satisfied !== false) add(reasons, "The " + title + " requirement must have satisfied false.");
       if (!requirement || exact(requirement, operation.counter) !== BigInt(operation.start))
         add(reasons, "The qualified edit requires a saved " + title + " counter of exactly " + operation.start + ".");

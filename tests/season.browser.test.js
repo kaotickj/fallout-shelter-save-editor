@@ -30,7 +30,11 @@ const feverLevelUp={id:"UC_LevelUpDwellers",title:"Level up dwellers",counter:"c
 const feverScrap={id:"UC_ScrapWeaponsOrOutfits",title:"Scrap weapons or outfits",counter:"currentNumberItems",start:0,goal:25,oneAway:"Leave one scrap remaining"};
 const feverSellJunk={id:"UC_SellJunk",title:"Sell Junk",counter:"currentItems",start:0,goal:50,oneAway:"Leave one junk sale remaining"};
 const feverRush={id:"UC_SuccessfulRushes",title:"Complete successful rushes",counter:"rushCount",start:0,goal:8,oneAway:"Leave one successful rush remaining"};
-const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap,feverSellJunk,feverRush];
+const feverStopIncidents={id:"UC_StopIncidents",title:"Stop incidents",counter:"currentIncidents",start:0,goal:20,oneAway:"Leave one incident remaining"};
+const feverBirths={id:"UC_BabyDwellers",title:"Have baby dwellers",counter:"currentBabies",start:0,goal:12,oneAway:"Leave one birth remaining"};
+const feverEndurance={id:"UC_RaiseDwellerEndurance",title:"Raise dweller Endurance",counter:"currentSpecialLevels",start:0,goal:12,oneAway:"Leave one Endurance level remaining"};
+const feverSpecial={id:"UC_RaiseSpecialStat",title:"Raise SPECIAL stats",counter:"currentSpecialLevels",start:0,goal:30,oneAway:"Leave one SPECIAL level remaining"};
+const feverCases=[feverBuild,feverUpgrade,feverLevelUp,feverScrap,feverSellJunk,feverRush,feverStopIncidents,feverBirths,feverEndurance,feverSpecial];
 const feverCatalogs=new Function(fs.readFileSync(path.join(root,"js/ultracite-season-catalog.js"),"utf8")+
   "\nreturn ultraciteSeasonCatalogs;")();
 const numericTokens={
@@ -326,6 +330,10 @@ const exportUltraciteLevelUpDwellers=(page,files)=>exportUltraciteTargets(page,f
 const exportUltraciteScrapItems=(page,files)=>exportUltraciteTargets(page,files,feverScrap);
 const exportUltraciteSellJunk=(page,files)=>exportUltraciteTargets(page,files,feverSellJunk);
 const exportUltraciteSuccessfulRushes=(page,files)=>exportUltraciteTargets(page,files,feverRush);
+const exportUltraciteStopIncidents=(page,files)=>exportUltraciteTargets(page,files,feverStopIncidents);
+const exportUltraciteBabyDwellers=(page,files)=>exportUltraciteTargets(page,files,feverBirths);
+const exportUltraciteRaiseEndurance=(page,files)=>exportUltraciteTargets(page,files,feverEndurance);
+const exportUltraciteRaiseSpecial=(page,files)=>exportUltraciteTargets(page,files,feverSpecial);
 
 async function loadUltraciteRewards(page,{vault,profile,flags},vaultFilename="Vault4.sav"){
   await inputVaultBytes(page,vaultFilename,vault);
@@ -431,6 +439,11 @@ function feverModels(vaultText){
       if(editable)requirement[editable.counter]=editable.start;
       if(definition.id==="UC_LevelUpInWasteland")requirement.currentDwellers=feverLevelUp.start;
       if(definition.id==="UC_CraftWeapons")requirement.currentNumberItems=7;
+      if(definition.id===feverStopIncidents.id)requirement.failedRequirement=false;
+      if(typeof definition.specificSpecialStat==="string"){
+        requirement.specificSpecialStat=definition.specificSpecialStat;
+        requirement.dwellers=[];
+      }
       return {objectiveID:definition.id,requirements:[requirement],completed:false,incrementLevel:0};
     }),
     completed:[],claimed:[],
@@ -1010,6 +1023,121 @@ async function ultraciteWriter(page,vaultText){
   await selectOperation(page,feverSellJunk);
   assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified successful rush count leaves Sell Junk available");
 
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await selectOperation(page,feverRush);
+  await prepare(page,8,feverRush);
+  await selectOperation(page,feverStopIncidents);
+  await blocked(page,"switching to Stop incidents clears the Successful Rushes preview",feverStopIncidents);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverStopIncidents.id);
+  await instructions.locator("summary").click();
+  await instructions.getByText("Resolve one real vault incident without an objective multiplier pet.",{exact:true}).waitFor();
+  await instructions.locator("summary").click();
+  const incidents=await exportFeverTargets(page,profile,feverStopIncidents);
+  assert.equal(incidents.oneAway.equals(incidents.completion),false);
+  await unchangedFeverOriginals(page,files);
+
+  const failedIncident=exactJSON.parse(profileText);
+  const requirement=failedIncident.allSeasonChallenges.find(row=>row.objectiveID===feverStopIncidents.id).requirements[0];
+  requirement.failedRequirement=true;
+  await inputCompanion(page,"profile","spd-failed-incident.dat",exactJSON.stringify(failedIncident));
+  await blocked(page,"a failed incident requirement clears the Stop incidents preview",feverStopIncidents);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  delete requirement.failedRequirement;
+  await inputCompanion(page,"profile","spd-missing-incident-flag.dat",exactJSON.stringify(failedIncident));
+  await blocked(page,"Stop incidents requires its saved failure flag",feverStopIncidents);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await inputCompanion(page,"profile","spd-unqualified-incident-start.dat",changedProfile(profileText,1,feverStopIncidents));
+  await blocked(page,"a nonzero incident count blocks adjustment",feverStopIncidents);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await selectOperation(page,feverRush);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified incident count leaves Successful Rushes available");
+
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await selectOperation(page,feverStopIncidents);
+  await prepare(page,20,feverStopIncidents);
+  await selectOperation(page,feverBirths);
+  await blocked(page,"switching to Have baby dwellers clears the Stop incidents preview",feverBirths);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverBirths.id);
+  await instructions.locator("summary").click();
+  await instructions.getByText("Collect one birth from a dweller without an objective multiplier pet.",{exact:true}).waitFor();
+  await instructions.locator("summary").click();
+  const births=await exportFeverTargets(page,profile,feverBirths);
+  assert.equal(births.oneAway.equals(births.completion),false);
+  await unchangedFeverOriginals(page,files);
+
+  const claimedBirths=exactJSON.parse(profileText);
+  claimedBirths.claimed.push(feverBirths.id);
+  await inputCompanion(page,"profile","spd-claimed-births.dat",exactJSON.stringify(claimedBirths));
+  await blocked(page,"an already claimed birth reward clears the Have baby dwellers preview",feverBirths);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await inputCompanion(page,"profile","spd-unqualified-births-start.dat",changedProfile(profileText,1,feverBirths));
+  await blocked(page,"a nonzero birth count blocks adjustment",feverBirths);
+  assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  await selectOperation(page,feverStopIncidents);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified birth count leaves Stop incidents available");
+
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await selectOperation(page,feverBirths);
+  await prepare(page,12,feverBirths);
+  await selectOperation(page,feverEndurance);
+  await blocked(page,"switching to Raise dweller Endurance clears the Have baby dwellers preview",feverEndurance);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverEndurance.id);
+  await instructions.locator("summary").click();
+  await instructions.getByText("Collect one Endurance training level in a Fitness Room from a dweller without an objective multiplier pet.",{exact:true}).waitFor();
+  await instructions.locator("summary").click();
+  const endurance=await exportFeverTargets(page,profile,feverEndurance);
+  assert.equal(endurance.oneAway.equals(endurance.completion),false);
+  await unchangedFeverOriginals(page,files);
+
+  for(const [name,mutate] of [
+    ["wrong stat",row=>{row.specificSpecialStat="Strength";}],
+    ["missing stat",row=>{delete row.specificSpecialStat;}],
+    ["nonempty history",row=>{row.dwellers.push({dwellerId:1});}],
+    ["missing history",row=>{delete row.dwellers;}],
+    ["unknown requirement field",row=>{row.syntheticUnexpectedField=false;}],
+    ["nonzero counter",row=>{row.currentSpecialLevels=1;}]
+  ]){
+    const invalidEndurance=exactJSON.parse(profileText);
+    const row=invalidEndurance.allSeasonChallenges.find(challenge=>challenge.objectiveID===feverEndurance.id).requirements[0];
+    mutate(row);
+    await inputCompanion(page,"profile",`spd-endurance-${name.replaceAll(" ","-")}.dat`,exactJSON.stringify(invalidEndurance));
+    await blocked(page,`Endurance ${name} blocks adjustment`,feverEndurance);
+    assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  }
+  await selectOperation(page,feverBirths);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Endurance counter leaves Have baby dwellers available");
+
+  await selectOperation(page,feverSpecial);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Endurance counter leaves Raise SPECIAL stats available");
+  await inputCompanionBytes(page,"profile","spd.dat",profile);
+  await selectOperation(page,feverEndurance);
+  await prepare(page,12,feverEndurance);
+  await selectOperation(page,feverSpecial);
+  await blocked(page,"switching to Raise SPECIAL stats clears the Endurance preview",feverSpecial);
+  assert.equal((await page.locator("#season-operation").inputValue()).split(":").at(-1),feverSpecial.id);
+  await instructions.locator("summary").click();
+  await instructions.getByText("Collect one training level in a SPECIAL room from a dweller without an objective multiplier pet.",{exact:true}).waitFor();
+  await instructions.locator("summary").click();
+  const special=await exportFeverTargets(page,profile,feverSpecial);
+  assert.equal(special.oneAway.equals(special.completion),false);
+  await unchangedFeverOriginals(page,files);
+
+  for(const [name,mutate] of [
+    ["Endurance qualifier",row=>{row.specificSpecialStat="Endurance";}],
+    ["missing qualifier",row=>{delete row.specificSpecialStat;}],
+    ["nonempty history",row=>{row.dwellers.push({dwellerId:1});}],
+    ["nonzero counter",row=>{row.currentSpecialLevels=1;}]
+  ]){
+    const invalidSpecial=exactJSON.parse(profileText);
+    const row=invalidSpecial.allSeasonChallenges.find(challenge=>challenge.objectiveID===feverSpecial.id).requirements[0];
+    mutate(row);
+    await inputCompanion(page,"profile",`spd-special-${name.replaceAll(" ","-")}.dat`,exactJSON.stringify(invalidSpecial));
+    await blocked(page,`Raise SPECIAL stats ${name} blocks adjustment`,feverSpecial);
+    assert.equal(await page.locator("#season-context-confirm").isDisabled(),true);
+  }
+  await selectOperation(page,feverEndurance);
+  assert.equal(await page.locator("#season-context-confirm").isEnabled(),true,"an unqualified Raise SPECIAL stats counter leaves Endurance available");
+
   const originalId="UltraciteFever";
   vaultModel.seasonId=originalId;
   profileModel.currentSeason=originalId;
@@ -1021,7 +1149,7 @@ async function ultraciteWriter(page,vaultText){
   await page.locator("#season-read-only").waitFor();
   assert.equal(await page.locator(".season-edit").count(),0,"even a complete matching original Fever save stays read-only");
   await noExport(page,"original Fever has no export");
-  console.log("PASS Ultracite Fever exact Build rooms 29/30, Upgrade rooms 4/5, Level up dwellers 99/100, Scrap weapons or outfits 24/25, Sell Junk 49/50 and Successful Rushes 7/8 exports, immutable originals, context guards and stale preview invalidation");
+  console.log("PASS Ultracite Fever ten exact challenge target pairs, including Raise SPECIAL stats 29/30 and 30/30 independently of Endurance, immutable originals, context guards and stale preview invalidation");
 }
 
 async function ultraciteReader(page, vaultText, profileText, flagsText) {
@@ -1242,5 +1370,5 @@ async function main(){
     await new Promise(resolve=>server.close(resolve));
   }
 }
-module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteSuccessfulRushes,exportUltraciteFreeLunchbox,exportUltraciteFreeCaps,exportUltraciteFreeUniform,exportUltraciteFreeReward,exportUltraciteFreeRewardSequence};
+module.exports={exportUltraciteBuildRooms,exportUltraciteUpgradeRooms,exportUltraciteLevelUpDwellers,exportUltraciteScrapItems,exportUltraciteSellJunk,exportUltraciteSuccessfulRushes,exportUltraciteStopIncidents,exportUltraciteBabyDwellers,exportUltraciteRaiseEndurance,exportUltraciteRaiseSpecial,exportUltraciteFreeLunchbox,exportUltraciteFreeCaps,exportUltraciteFreeUniform,exportUltraciteFreeReward,exportUltraciteFreeRewardSequence};
 if(require.main===module)main().catch(error=>{console.error(error);server.close();process.exitCode=1;});
