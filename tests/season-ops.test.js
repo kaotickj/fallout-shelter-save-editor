@@ -401,13 +401,21 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   const craftId = "UC_CraftWeapons";
   const sellId = "UC_SellJunk";
   const rushId = "UC_SuccessfulRushes";
+  const incidentsId = "UC_StopIncidents";
+  const birthsId = "UC_BabyDwellers";
+  const enduranceId = "UC_RaiseDwellerEndurance";
+  const anySpecialId = "UC_RaiseSpecialStat";
   const edits = [
     {id:buildId, title:"Build rooms", counter:"acceptedRoom", start:2, oneAway:29, completion:30},
     {id:upgradeId, title:"Upgrade rooms", counter:"acceptedRoom", start:2, oneAway:4, completion:5},
     {id:levelUpId, title:"Level up dwellers", counter:"currentDwellers", start:3, oneAway:99, completion:100},
     {id:scrapId, title:"Scrap weapons or outfits", counter:"currentNumberItems", start:0, oneAway:24, completion:25},
     {id:sellId, title:"Sell Junk", counter:"currentItems", start:0, oneAway:49, completion:50},
-    {id:rushId, title:"Complete successful rushes", counter:"rushCount", start:0, oneAway:7, completion:8}
+    {id:rushId, title:"Complete successful rushes", counter:"rushCount", start:0, oneAway:7, completion:8},
+    {id:incidentsId, title:"Stop incidents", counter:"currentIncidents", start:0, oneAway:19, completion:20},
+    {id:birthsId, title:"Have baby dwellers", counter:"currentBabies", start:0, oneAway:11, completion:12},
+    {id:enduranceId, title:"Raise dweller Endurance", counter:"currentSpecialLevels", start:0, oneAway:11, completion:12},
+    {id:anySpecialId, title:"Raise SPECIAL stats", counter:"currentSpecialLevels", start:0, oneAway:29, completion:30}
   ];
   const catalog = catalogs[seasonId];
   const challenge = (profile, objectiveId) => profile.allSeasonChallenges.find(row => row.objectiveID === objectiveId);
@@ -422,7 +430,11 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
         const requirement = {requirementID:"r1", satisfied:false};
         if (definition.counter) requirement[definition.counter] = definition.resource ? {[definition.resource]:0} : 0;
         if (definition.className === "RequirementCollectCaps") requirement.isAchievement = false;
-        if (definition.specificSpecialStat) requirement.specificSpecialStat = definition.specificSpecialStat;
+        if (definition.className === "RequirementStopIncident") requirement.failedRequirement = false;
+        if (definition.specificSpecialStat) {
+          requirement.specificSpecialStat = definition.specificSpecialStat;
+          requirement.dwellers = [];
+        }
         return {objectiveID:definition.id, requirements:[requirement], completed:false, incrementLevel:0};
       })
     });
@@ -502,9 +514,59 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
   assert.equal(rush.edit.oneAway, "Leave one successful rush remaining");
   assert.equal(rush.edit.action, "Successfully rush one eligible production room in the vault.");
 
+  const stoppedIncidents = inspect(state, incidentsId);
+  assert.equal(stoppedIncidents.edit.oneAway, "Leave one incident remaining");
+  assert.equal(stoppedIncidents.edit.action, "Resolve one real vault incident without an objective multiplier pet.");
+  const failedIncidents = fixture();
+  const failedRequirement = challenge(failedIncidents.profile, incidentsId).requirements[0];
+  failedRequirement.failedRequirement = true;
+  assert.throws(() => prepare(failedIncidents, 19, incidentsId), /saved failedRequirement of false/);
+  assert.equal(inspect(failedIncidents, rushId).edit.ok, true);
+  delete failedRequirement.failedRequirement;
+  assert.throws(() => prepare(failedIncidents, 19, incidentsId), /qualified r1 counter record/);
+  const incidentOutput = prepare(state, 19, incidentsId).profile;
+  challenge(incidentOutput, incidentsId).requirements[0].failedRequirement = true;
+  assert.throws(() => ops.verifyExport(state.profile, incidentOutput, 19, catalog, incidentsId), /exactly the one intended counter change/);
+
   const wrongIncidentCounter = codec.parse(prepare(state, 7, rushId).text);
-  challenge(wrongIncidentCounter, "UC_StopIncidents").requirements[0].currentIncidents = 1;
+  challenge(wrongIncidentCounter, incidentsId).requirements[0].currentIncidents = 1;
   assert.throws(() => ops.verifyExport(state.profile, wrongIncidentCounter, 7, catalog, rushId), /exactly the one intended counter change/);
+
+  const births = inspect(state, birthsId);
+  assert.equal(births.edit.oneAway, "Leave one birth remaining");
+  assert.equal(births.edit.action, "Collect one birth from a dweller without an objective multiplier pet.");
+  const wrongBirthExport = codec.parse(prepare(state, 11, birthsId).text);
+  challenge(wrongBirthExport, incidentsId).requirements[0].currentIncidents = 1;
+  assert.throws(() => ops.verifyExport(state.profile, wrongBirthExport, 11, catalog, birthsId), /exactly the one intended counter change/);
+
+  const endurance = inspect(state, enduranceId);
+  assert.equal(endurance.edit.oneAway, "Leave one Endurance level remaining");
+  assert.equal(endurance.edit.action, "Collect one Endurance training level in a Fitness Room from a dweller without an objective multiplier pet.");
+  const special = inspect(state, anySpecialId);
+  assert.equal(special.edit.oneAway, "Leave one SPECIAL level remaining");
+  assert.equal(special.edit.action, "Collect one training level in a SPECIAL room from a dweller without an objective multiplier pet.");
+  for (const [selected, other, qualifier, wrongQualifier, target] of [
+    [enduranceId, anySpecialId, "Endurance", "None", 11],
+    [anySpecialId, enduranceId, "None", "Endurance", 29]
+  ]) {
+    for (const change of [
+      requirement => { requirement.specificSpecialStat = wrongQualifier; },
+      requirement => { delete requirement.specificSpecialStat; },
+      requirement => { requirement.dwellers = [1]; },
+      requirement => { delete requirement.dwellers; }
+    ]) {
+      const unqualified = fixture();
+      change(challenge(unqualified.profile, selected).requirements[0]);
+      assert.throws(() => prepare(unqualified, target, selected), new RegExp(`saved ${qualifier} qualifier and an empty dweller history`));
+      assert.equal(inspect(unqualified, other).edit.ok, true);
+    }
+    const wrongCatalog = structuredClone(catalog);
+    wrongCatalog.challenges.find(row => row.id === selected).specificSpecialStat = wrongQualifier;
+    assert.throws(() => prepare(state, target, selected, wrongCatalog), /catalog definition does not match/);
+    const wrongExport = codec.parse(prepare(state, target, selected).text);
+    challenge(wrongExport, other).requirements[0].currentSpecialLevels = 1;
+    assert.throws(() => ops.verifyExport(state.profile, wrongExport, target, catalog, selected), /exactly the one intended counter change/);
+  }
 
   const nonzeroRush = fixture();
   challenge(nonzeroRush.profile, rushId).requirements[0].rushCount = 1;
@@ -595,7 +657,7 @@ function runFeverEditTests(ops, enclave, catalogs, codec, assert) {
     assert.throws(() => prepare(legacy, oneAway, objectiveId, catalogs.UltraciteFever), /qualified UltraciteFever_27_03 catalog/);
   }
   assert.throws(() => prepare(legacy, 7, rushId), /seasonal profile must name UltraciteFever_27_03/);
-  return "PASS: exact targets for six Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
+  return "PASS: exact targets for ten Ultracite Fever progress edits, independent qualifications, slot and season guards, and read-only original season";
 }
 
 function runFreeRewardTests(ops, catalogs, codec, assert) {

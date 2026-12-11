@@ -34,8 +34,12 @@ also supports the qualified [Build rooms](#ultracite-fever-build-rooms),
 [Upgrade rooms](#ultracite-fever-upgrade-rooms),
 [Level up dwellers](#ultracite-fever-level-up-dwellers),
 [Scrap weapons or outfits](#ultracite-fever-scrap-weapons-or-outfits),
-[Sell Junk](#ultracite-fever-sell-junk), and
-[Successful rushes](#ultracite-fever-successful-rushes) adjustments.
+[Sell Junk](#ultracite-fever-sell-junk),
+[Successful rushes](#ultracite-fever-successful-rushes),
+[Stop incidents](#ultracite-fever-stop-incidents),
+[Have baby dwellers](#ultracite-fever-have-baby-dwellers),
+[Raise dweller Endurance](#ultracite-fever-raise-dweller-endurance), and
+[Raise SPECIAL stats](#ultracite-fever-raise-special-stats) adjustments.
 
 An offline Steam test on build 25639016 enabled the built-in rerun in a
 disposable copy of the game and used a process-local date inside the season.
@@ -46,6 +50,20 @@ to 2 of 30, which Chromium read from the next game-written profile. The game
 had recorded no pass claims, so synthetic profiles covered positive slot
 claim badges. Both original companion downloads matched the imported files
 byte for byte.
+
+### Ultracite Fever challenges without progress editing
+
+The rerun has ten progress edits and 22 read-only challenges. Explore the
+wasteland for 10 hours and Collect Ultracite within one minute have no saved
+partial progress counter in `spd.dat`. The other 20 have counters that the
+editor can display. The original Ultracite Fever run remains read-only.
+
+| Unlock day | Read-only challenges |
+| --- | --- |
+| 0 | Build an Ultracite Mine, Assign dwellers to an Ultracite Mine, Equip dwellers with Ultracite weapons, Find the Mysterious Stranger, Collect power |
+| 7 | Explore the wasteland for 10 hours, Collect caps in the wasteland, Craft common Ultracite weapons, Kill enemies with Ultracite weapons, Collect Ultracite |
+| 14 | Level up dwellers in the wasteland, Kill Scorched in the vault, Craft rare Ultracite weapons, Complete Overseer's Office quests, Craft weapons |
+| 21 | Collect Ultracite within one minute, Kill creatures in the wasteland, Perform critical hits on quests, Craft legendary Ultracite weapons, Win battles on quests, Craft legendary outfits, Collect caps |
 
 ### Ultracite Fever pass reward exports
 
@@ -341,6 +359,125 @@ Plant rush made the reward available. At 8 of 8, it was available on fresh
 load. Each in-game claim awarded five tokens. Both claims persisted after
 Save & Exit, a cold restart and a second save. The downloads changed only
 `UC_SuccessfulRushes` → `r1` → `rushCount`.
+
+### Ultracite Fever Stop incidents
+
+Select **Stop incidents** in the `UltraciteFever_27_03` rerun. This
+challenge unlocks on day 7. The editor requires a saved counter of **0 of
+20** and `failedRequirement: false`. Prepare **19 of 20** to
+leave one incident, or **20 of 20** to reach the completion target. The
+export changes only `UC_StopIncidents` → `r1` → `currentIncidents`.
+
+At 19 of 20, resolve a real vault incident without an objective multiplier
+pet so the game records one incident. Use a fresh game process for either
+export and collect the challenge reward in the game.
+
+The native control used a disposable Experimental Vault 4 on offline Steam
+build 25639016. The game wrote the initial 0 of 20 profile in the active
+rerun. Staffed dwellers put out a fire caused by a failed Power Generator
+rush, and the next save recorded 1 of 20 with no change to the claim or
+tokens.
+
+Both Chromium downloads used that same game-written baseline and were
+installed in separate offline copies. At **19 of 20**, the reward stayed
+unavailable until dwellers extinguished a fire from a failed rush. At
+**20 of 20**, the game showed the reward as claimable on first load.
+Each claim awarded eight tokens and advanced the test profile from rank 1
+to rank 3. Both claims survived a cold restart, and clicking either tile
+again awarded nothing. The game reset the raw counter to zero on reload
+while retaining the claimed status and the single claim in its ledger.
+
+### Ultracite Fever Have baby dwellers
+
+Select **Have baby dwellers** in the `UltraciteFever_27_03` rerun. The
+day-0 challenge requires a saved counter of **0 of 12**. Prepare **11 of
+12** to leave one birth, or **12 of 12** to reach the completion target.
+The export changes only `UC_BabyDwellers` → `r1` → `currentBabies`.
+
+At 11 of 12, tap the ready birth icon and finish the newborn dialog in a
+vault with room for the child. Use a mother with no pet that multiplies
+births or objective progress. The game records the birth when it creates
+the child. Collect the challenge reward in the game.
+
+The offline Steam test used a disposable Experimental Vault 4 on build
+25639016. The fixture started with an active pregnancy and a shortened
+timer. The game processed the timer and wrote the birth-ready baseline with
+the challenge still at 0 of 12. In a separate control, tapping the birth
+icon and confirming the name created one child. The next save recorded 1
+of 12 without changing the claim or token balance.
+
+Both Chromium downloads used that baseline. At **11 of 12**, the reward
+became claimable after confirming the name of one newborn. At **12 of
+12**, the reward was claimable on first load and the vault still had a
+pending birth. Each claim awarded eight tokens and advanced the profile
+from rank 1 to rank 3. Both claims survived a cold restart. Clicking the
+claimed tile again awarded nothing, and the vaults still had one newborn
+and zero newborns, respectively. The reload reset the temporary counter to
+zero while preserving the single claim in each profile.
+
+### Ultracite Fever Raise dweller Endurance
+
+Select **Raise dweller Endurance** in the `UltraciteFever_27_03` rerun.
+This challenge unlocks on day 7. The editor requires **0 of 12**, the saved
+`Endurance` qualifier, and an empty list of credited dwellers. Prepare
+**11 of 12** to leave one level remaining, or **12 of 12** to reach the
+completion target. The export changes only `UC_RaiseDwellerEndurance` →
+`r1` → `currentSpecialLevels`.
+
+At 11 of 12, collect one finished Endurance training level in a Fitness
+Room. Use a dweller who has yet to earn credit for this challenge and has
+no objective multiplier pet. The game records the dweller when the level
+is collected. Collect the challenge reward in the game.
+
+The offline Steam test used a disposable Experimental Vault 4 on build
+25639016. The fixture started with one trainee near the Endurance 2
+threshold. A native Fitness Room tick raised Endurance from 1 to 2 and
+made the training badge available. The game saved that baseline with the
+challenge still at 0 of 12 and an empty dweller history. In a separate
+unedited control, collecting the badge advanced the counter to 1 of 12
+and saved one credited dweller.
+
+In the **11 of 12** Chromium export, collecting that badge advanced the
+challenge to 12 of 12 and added the trainee to the saved history. The
+broader Raise SPECIAL stats counter stayed at zero. The **12 of 12**
+export made the reward claimable on first load and left the training badge
+available. Each claim awarded eight tokens and advanced the test profile
+from rank 1 to rank 3. Both claims survived a cold restart, and clicking
+the claimed tiles again awarded nothing. The game reset the progress
+counter and dweller history on reload while retaining the single claim
+in each profile.
+
+### Ultracite Fever Raise SPECIAL stats
+
+Select **Raise SPECIAL stats** in the `UltraciteFever_27_03` rerun. This
+challenge unlocks on day 14. The editor requires **0 of 30**, the saved
+`None` qualifier for any SPECIAL stat, and an empty list of credited
+dwellers. Prepare **29 of 30** to leave one level or **30 of 30** to reach
+the completion target. The export changes only `UC_RaiseSpecialStat` →
+`r1` → `currentSpecialLevels`.
+
+At 29 of 30, collect a finished training level from a dweller who has yet
+to earn credit for this challenge and has no objective multiplier pet. The
+game credits a dweller once across all seven SPECIAL stats. Collect the
+challenge reward in the game.
+
+The offline Steam test used a disposable Experimental Vault 4 on build
+25639016 on day 17 of the rerun. One Gym trainee started just below
+Strength 2. The game raised the stat and saved the ready badge with the
+challenge at 0 of 30 and an empty dweller history. An unedited control
+advanced the challenge to 1 of 30 when the badge was collected. It saved
+one credited dweller and kept the separate Endurance challenge at zero.
+Both Chromium downloads used the same baseline.
+
+At **29 of 30**, collecting one Strength level made the reward claimable
+and saved one credited dweller. The pending reward could still be claimed
+after saving and reopening the game. Endurance stayed at zero. At **30 of
+30**, the reward was claimable on first load. Claiming it left the pending
+Strength badge, dweller stats, and Endurance challenge unchanged. Each
+claim awarded eight tokens and advanced the profile from rank 1 to rank
+3. Both claims survived a cold restart, and a repeat click awarded
+nothing. On reload, the game reset the general challenge counter and
+dweller history while keeping the single claim in each profile.
 
 ### Install and verify
 
